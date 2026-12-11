@@ -325,10 +325,10 @@ découpage** plutôt que d'inventer une taxonomie. Noter que 6.3 (écran RGPD/co
 
 | Outil | Version | | Outil | Version |
 |---|---|---|---|---|
-| PHP | 8.5.7 (NTS) | | Symfony (framework) | **8.1.0 stable** |
-| Composer | 2.10.1 | | API Platform | 4.3.14 |
+| PHP | 8.5.7 (NTS) | | Symfony (framework) | **8.2.1 stable** |
+| Composer | 2.10.1 | | API Platform | 5.0.14 |
 | Symfony CLI | 5.17.1 | | lexik/jwt | 3.2.0 |
-| Node / npm | 25.9.0 / 11.12.1 | | Mercure / bundle | 0.7.2 / 0.4.2 |
+| Node / npm | 25.9.0 / 11.12.1 | | Mercure / bundle | 0.10.0 / 0.7.0 |
 | Docker / Compose | 29.5.3 / v5.1.4 | | Flutter / Dart | 3.50.1 / 3.14.0 |
 | PostgreSQL (client) | 16.14 | | git | 2.43.0 |
 

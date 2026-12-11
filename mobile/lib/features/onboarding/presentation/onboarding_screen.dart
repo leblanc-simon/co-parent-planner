@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../l10n/app_localizations.dart';
 import '../../../routing/routes.dart';
 import '../../auth/presentation/widgets/auth_scaffold.dart';

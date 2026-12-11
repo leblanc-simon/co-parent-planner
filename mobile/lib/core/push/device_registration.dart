@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../api/generated/export.dart' as api;
+import '../../api/generated/exports.dart' as api;
 import '../error/api_exception.dart';
 import '../network/api_clients.dart';
 import '../storage/secure_storage.dart';

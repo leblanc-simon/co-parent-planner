@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/storage/storage_providers.dart';
 import 'package:coparentplanner/features/family/data/family_repository.dart';
@@ -6,7 +6,7 @@ import 'package:coparentplanner/features/onboarding/presentation/create_family_s
 import 'package:coparentplanner/features/onboarding/presentation/join_family_screen.dart';
 import 'package:coparentplanner/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

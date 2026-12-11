@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/session/session_scope.dart';
 import '../../../core/util/civil_date.dart';
 import '../../agenda/data/agenda_repository.dart';

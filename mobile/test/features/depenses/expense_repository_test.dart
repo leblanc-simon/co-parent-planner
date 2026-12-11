@@ -173,14 +173,13 @@ void main() {
         expect(adapter.requests.single.method, 'PATCH');
         expect(adapter.requests.single.path, '/api/expenses/e-1');
 
-        // Le modèle généré sérialise **toutes** ses clés, les non renseignées à `null`.
-        // C'est sans danger parce que le serveur traite `null` comme « inchangé » et jamais
-        // comme « efface » (`ExpenseWriter::update`) — un test fonctionnel backend fixe cette
-        // convention en envoyant exactement ce corps.
-        final body = adapter.requests.single.data as Map<String, dynamic>;
-        expect(body['settled'], isTrue);
-        expect(body['title'], isNull);
-        expect(body['amountCents'], isNull);
+        // Le client généré (swagger_parser 2) omet les clés non renseignées : le corps
+        // ne porte que le règlement. Le serveur traiterait de toute façon `null` comme
+        // « inchangé », jamais comme « efface » (`ExpenseWriter::update`).
+        final body = jsonDecode(
+          adapter.requests.single.data as String,
+        ) as Map<String, dynamic>;
+        expect(body, {'settled': true});
         expect(updated.settled, isTrue);
       },
     );

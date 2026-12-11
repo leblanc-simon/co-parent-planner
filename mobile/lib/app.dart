@@ -29,10 +29,12 @@ class _CoParentPlannerAppState extends ConsumerState<CoParentPlannerApp> {
     _deepLinks = DeepLinkHandler(ref.read(goRouterProvider));
     unawaited(_deepLinks!.start());
 
-    // Push (Lot 11) : le contrôleur suit la session dès maintenant (il
-    // enregistre l'appareil à la connexion), le gestionnaire capte les taps —
-    // y compris celui qui vient de lancer l'app.
-    ref.read(pushControllerProvider);
+    // Push (Lot 11) : la session est suivie dès maintenant (l'appareil est
+    // enregistré à la connexion), le gestionnaire capte les taps — y compris
+    // celui qui vient de lancer l'app. Écoutés et non simplement lus : sans
+    // écouteur, Riverpod met un provider en pause et ses `ref.listen` aussi.
+    ref.listenManual(pushSessionSyncProvider, (_, _) {});
+    ref.listenManual(pushMessageHandlerProvider, (_, _) {});
     unawaited(ref.read(pushMessageHandlerProvider).start());
     // Permission retirée dans les réglages système pendant que l'app était
     // en arrière-plan : constatée au retour (US-PUSH-6).

@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/error/api_exception.dart';
 import '../../../core/error/error_text.dart';
 import '../../../core/session/session_scope.dart';
@@ -172,7 +173,7 @@ class _BalanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final balance = ref.watch(expenseBalanceProvider).valueOrNull;
+    final balance = ref.watch(expenseBalanceProvider).value;
 
     if (balance == null) {
       return _Card(
@@ -489,7 +490,7 @@ class _CategoryBreakdown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final balance = ref.watch(expenseBalanceProvider).valueOrNull;
+    final balance = ref.watch(expenseBalanceProvider).value;
     if (balance == null) return const SizedBox.shrink();
 
     return _Card(
@@ -640,9 +641,9 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final members = ref.watch(familyMembersProvider).valueOrNull ?? const [];
+    final members = ref.watch(familyMembersProvider).value ?? const [];
     final parents = members.where((m) => m.role == 'parent').toList();
-    final children = ref.watch(familyChildrenProvider).valueOrNull ?? const [];
+    final children = ref.watch(familyChildrenProvider).value ?? const [];
     _payerId ??= parents.isEmpty ? null : parents.first.id;
 
     return Padding(

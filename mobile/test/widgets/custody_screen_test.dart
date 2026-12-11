@@ -1,6 +1,6 @@
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:coparentplanner/core/sync/read_cache.dart';
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/agenda/data/agenda_repository.dart';
 import 'package:coparentplanner/features/agenda/data/overlay_repository.dart';
 import 'package:coparentplanner/features/custody/application/day_detail.dart';
@@ -10,7 +10,7 @@ import 'package:coparentplanner/features/custody/presentation/custody_settings_s
 import 'package:coparentplanner/features/family/application/family_context.dart';
 import 'package:coparentplanner/features/members/data/members_repository.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -105,7 +105,7 @@ void main() {
     when(() => repo.listColors(any(), any())).thenAnswer((_) async => const []);
   });
 
-  List<Override> overrides({bool intact = false}) => [
+  List<Override> overrides({bool intact = false, DateTime? today}) => [
     custodyRepositoryProvider.overrideWithValue(repo),
     overlayRepositoryProvider.overrideWithValue(emptyOverlayRepository()),
     membersRepositoryProvider.overrideWithValue(membersRepo),
@@ -119,7 +119,7 @@ void main() {
     // « Aujourd'hui » figé au 1er juillet 2026 : les jours du jeu de données sont
     // alors à venir, donc échangeables (l'API refuse une exception rétroactive, et
     // le bouton est présenté inerte sur un jour passé).
-    todayProvider.overrideWithValue(DateTime(2026, 7)),
+    todayProvider.overrideWithValue(today ?? DateTime(2026, 7)),
     familyContextProvider.overrideWith(
       intact ? _IntactFamilyContext.new : _FixedFamilyContext.new,
     ),
@@ -944,10 +944,7 @@ void main() {
       tester,
       const CustodyScreen(),
       // « Aujourd'hui » après les jours du jeu de données.
-      overrides: [
-        ...overrides(),
-        todayProvider.overrideWithValue(DateTime(2026, 7, 20)),
-      ],
+      overrides: overrides(today: DateTime(2026, 7, 20)),
     );
     await tester.pumpAndSettle();
 

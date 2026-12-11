@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:coparentplanner/core/sync/read_cache.dart';
 import 'package:coparentplanner/features/agenda/data/agenda_repository.dart';
@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/mocks.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 class _FixedFamilyContext extends FamilyContextController {
   @override
@@ -31,6 +33,7 @@ void main() {
 
   ProviderContainer container() {
     final c = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [
         agendaRepositoryProvider.overrideWithValue(repo),
         currentUserIdProvider.overrideWithValue('u-test'),
@@ -148,6 +151,7 @@ void main() {
 
   test('sans session, aucun appel réseau', () async {
     final c = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [
         agendaRepositoryProvider.overrideWithValue(repo),
         currentUserIdProvider.overrideWithValue(null),

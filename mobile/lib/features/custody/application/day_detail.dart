@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/util/civil_date.dart';
 import '../../family/application/family_context.dart';
 import '../data/custody_repository.dart';
@@ -179,12 +179,11 @@ const _handoverLookaheadDays = 45;
 final custodyDayDetailProvider =
     FutureProvider.family<CustodyDayDetail, String>((ref, dateKey) async {
       final family = ref.watch(familyContextProvider);
-      final pattern = ref.watch(familyCustodyPatternProvider).valueOrNull;
-      final days = ref.watch(familyCustodyDaysProvider).valueOrNull ?? const [];
+      final pattern = ref.watch(familyCustodyPatternProvider).value;
+      final days = ref.watch(familyCustodyDaysProvider).value ?? const [];
       final exceptions =
-          ref.watch(familyCustodyExceptionsProvider).valueOrNull ?? const [];
-      final holidays =
-          ref.watch(familyHolidaysProvider).valueOrNull ?? const [];
+          ref.watch(familyCustodyExceptionsProvider).value ?? const [];
+      final holidays = ref.watch(familyHolidaysProvider).value ?? const [];
 
       // La veille est chargée avec le mois (`custodyDaysWindow`) : elle porte le parent qui rend
       // les enfants, sans lequel un jour d'échange ne peut pas être décrit.

@@ -1,12 +1,12 @@
 import 'package:coparentplanner/core/session/session_scope.dart';
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/children/data/children_repository.dart';
 import 'package:coparentplanner/features/children/presentation/child_detail_screen.dart';
 import 'package:coparentplanner/features/children/presentation/children_screen.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
 import 'package:coparentplanner/features/members/data/members_repository.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

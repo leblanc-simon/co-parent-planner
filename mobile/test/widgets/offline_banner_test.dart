@@ -7,7 +7,7 @@ import 'package:coparentplanner/core/widgets/offline_banner.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump.dart';

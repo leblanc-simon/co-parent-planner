@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/storage/drift/database.dart';
 import 'package:coparentplanner/core/sync/outbox_status.dart';
 import 'package:coparentplanner/core/sync/pending_local.dart';

@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../api/generated/export.dart' as api;
+import '../../api/generated/exports.dart' as api;
 import 'network_providers.dart';
 
 /// Regroupe les clients retrofit generes dont le Lot 0 a besoin, tous construits

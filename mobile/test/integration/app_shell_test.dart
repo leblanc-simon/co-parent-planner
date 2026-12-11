@@ -1,6 +1,7 @@
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:coparentplanner/core/network/network_providers.dart';
 import 'package:coparentplanner/core/storage/storage_providers.dart';
+import 'package:coparentplanner/core/sync/sync_providers.dart';
 import 'package:coparentplanner/features/auth/application/auth_controller.dart';
 import 'package:coparentplanner/features/auth/application/auth_state.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
@@ -11,12 +12,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/members/data/members_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/mocks.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 const _user = UserProfile(
   id: 'u',
@@ -51,6 +54,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          retry: noProviderRetry,
           overrides: [
             authControllerProvider.overrideWith(
               () => _AuthStub(const AuthAuthenticated(_user)),
@@ -66,6 +70,13 @@ void main() {
               ),
             ),
             secureStorageProvider.overrideWithValue(FakeSecureStorage()),
+            // Flux drift du bandeau hors-ligne : leur fermeture au démontage
+            // arme une minuterie que le test ne verrait jamais partir.
+            pendingSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+            rejectedSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+            rejectedSyncEntriesProvider.overrideWith(
+              (ref) => Stream.value(const []),
+            ),
           ],
           child: Consumer(
             builder: (c, ref, _) {
@@ -120,6 +131,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: noProviderRetry,
         overrides: [
           authControllerProvider.overrideWith(
             () => _AuthStub(const AuthAuthenticated(_user)),
@@ -136,6 +148,13 @@ void main() {
             ),
           ),
           secureStorageProvider.overrideWithValue(FakeSecureStorage()),
+          // Flux drift du bandeau hors-ligne : leur fermeture au démontage
+          // arme une minuterie que le test ne verrait jamais partir.
+          pendingSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+          rejectedSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+          rejectedSyncEntriesProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
         ],
         child: Consumer(
           builder: (c, ref, _) => MaterialApp.router(
@@ -201,6 +220,7 @@ void main() {
 
   test('smoke des providers reseau/routing : non nuls', () {
     final container = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [secureStorageProvider.overrideWithValue(FakeSecureStorage())],
     );
     addTearDown(container.dispose);

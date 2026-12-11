@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/network/api_clients.dart';
 import 'package:coparentplanner/core/network/interceptors/idempotency_interceptor.dart';

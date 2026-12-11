@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/custody/application/current_custody.dart';
 import 'package:coparentplanner/features/custody/application/day_detail.dart';
 import 'package:coparentplanner/features/custody/data/custody_repository.dart';
@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/mocks.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 /// Garde du jour telle que l'accueil l'annonce (constat C59) : chez quel parent,
 /// est-ce le membre courant, et quand se fait la prochaine transmission.
@@ -84,6 +86,7 @@ void main() {
     api.CustodyPattern? withPattern = pattern,
   }) async {
     final container = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [
         familyContextProvider.overrideWith(() => _FixedFamily(type)),
         custodyRepositoryProvider.overrideWithValue(repo),

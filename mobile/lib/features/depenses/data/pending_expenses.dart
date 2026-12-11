@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/storage/drift/database.dart';
 import '../../../core/sync/pending_local.dart';
 

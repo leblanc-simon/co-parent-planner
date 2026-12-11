@@ -1,4 +1,4 @@
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 
 /// Tranche d'une journée de garde : de [fromMinutes] (inclus) à [toMinutes] (exclu), minutes
 /// écoulées depuis minuit local, chez un parent et pour une raison donnée.

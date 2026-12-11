@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/util/civil_date.dart';
 import '../../family/application/family_context.dart';
 import '../../members/data/members_repository.dart';
@@ -101,7 +101,7 @@ final currentCustodyProvider = FutureProvider<CurrentCustody?>((ref) async {
   final handoverSlot = slotOf(handover?.segment.parentId, pattern);
 
   final members =
-      ref.watch(familyMembersProvider).valueOrNull ?? const <api.Member>[];
+      ref.watch(familyMembersProvider).value ?? const <api.Member>[];
   var isSelf = false;
   for (final m in members) {
     if (m.self && m.id == parentId) isSelf = true;

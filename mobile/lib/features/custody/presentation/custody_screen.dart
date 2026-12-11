@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/error/api_exception.dart';
 import '../../../core/error/error_text.dart';
 import '../../../core/theme/button_styles.dart';
@@ -198,7 +198,7 @@ class _CustodyBody extends ConsumerWidget {
           // rien à commenter.
           hasSharedDay: anyHandoverDay(
             pattern,
-            daysAsync.valueOrNull ?? const [],
+            daysAsync.value ?? const [],
             ref.watch(custodyMonthProvider),
           ),
         ),
@@ -585,7 +585,7 @@ class _DayCell extends ConsumerWidget {
     final (bg, borderColor) = (tint.soft, tint.border);
     // Journée partagée : dégradé à arêtes franches, une teinte par tranche. La bordure reste celle
     // du parent majoritaire — c'est à lui que la journée est comptée.
-    final pattern = ref.watch(familyCustodyPatternProvider).valueOrNull;
+    final pattern = ref.watch(familyCustodyPatternProvider).value;
     final shared = inMonth && segments.length > 1;
     final boundaries = <double>[];
     final gradient = !shared
@@ -1587,8 +1587,8 @@ class _CustodyDaySheetState extends ConsumerState<CustodyDaySheet> {
 
   /// Nom du parent qui récupérerait la journée, pour l'annoncer dans la feuille d'échange.
   String _swapTargetName(AppL10n l) {
-    final detail = ref.read(custodyDayDetailProvider(widget.date)).valueOrNull;
-    final pattern = ref.read(familyCustodyPatternProvider).valueOrNull;
+    final detail = ref.read(custodyDayDetailProvider(widget.date)).value;
+    final pattern = ref.read(familyCustodyPatternProvider).value;
     final slot = slotOf(detail?.swapTargetId, pattern);
 
     return slot == null
@@ -1639,7 +1639,7 @@ class _CustodyDaySheetState extends ConsumerState<CustodyDaySheet> {
     final canEdit = ref.watch(custodyCanEditProvider);
     final canSeeAgenda = ref.watch(agendaCanViewProvider);
     final sheetTint = ref.watch(custodyPaletteProvider).forSlot(slot);
-    final pattern = ref.watch(familyCustodyPatternProvider).valueOrNull;
+    final pattern = ref.watch(familyCustodyPatternProvider).value;
     // Jour déjà échangé : le geste d'échange se change en annulation (cf.
     // `CustodyDayDetail.revertibleException`).
     final revertible = detail.revertibleException;

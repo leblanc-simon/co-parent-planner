@@ -6,6 +6,7 @@ import 'core/push/firebase_push_gateway.dart';
 import 'core/push/push_controller.dart';
 import 'features/auth/application/auth_controller.dart';
 import 'features/family/application/family_context.dart';
+import 'core/state/provider_retry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,6 +16,7 @@ Future<void> main() async {
   final push = await FirebasePushGateway.initialize();
 
   final container = ProviderContainer(
+    retry: noProviderRetry,
     overrides: [pushGatewayProvider.overrideWithValue(push)],
   );
 

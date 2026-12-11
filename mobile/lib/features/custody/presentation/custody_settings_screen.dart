@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/error/api_exception.dart';
 import '../../../core/error/error_text.dart';
 import '../../../core/theme/app_colors.dart';
@@ -227,7 +227,7 @@ class _CustodySettingsScreenState extends ConsumerState<CustodySettingsScreen> {
           final parents = members
               .where((m) => m.role == 'parent')
               .toList(growable: false);
-          _prefill(patternAsync.valueOrNull, parents);
+          _prefill(patternAsync.value, parents);
 
           return _form(l, parents);
         },
@@ -429,8 +429,7 @@ class _CustodySettingsScreenState extends ConsumerState<CustodySettingsScreen> {
         ],
         // Sans droit d'édition NI rythme configuré, la section des couleurs n'a aucun parent à
         // colorer : l'écran serait entièrement blanc. On dit ce qui manque plutôt que rien.
-        if (!canEdit &&
-            ref.watch(familyCustodyPatternProvider).valueOrNull == null)
+        if (!canEdit && ref.watch(familyCustodyPatternProvider).value == null)
           Text(
             l.custodyNoPattern,
             style: const TextStyle(color: AppColors.muted),
@@ -596,7 +595,7 @@ class _CustodyColorsSectionState extends ConsumerState<_CustodyColorsSection> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    final pattern = ref.watch(familyCustodyPatternProvider).valueOrNull;
+    final pattern = ref.watch(familyCustodyPatternProvider).value;
     final palette = ref.watch(custodyPaletteProvider);
     final parentA = pattern?.parentAMembershipId;
     final parentB = pattern?.parentBMembershipId;

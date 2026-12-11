@@ -62,11 +62,14 @@ class PushController extends Notifier<PushState> {
   @override
   PushState build() {
     final gateway = ref.watch(pushGatewayProvider);
-    ref.listen<String?>(currentUserIdProvider, (previous, next) {
-      if (next != null && next != previous) unawaited(refresh());
-    }, fireImmediately: true);
     _tokenRefresh = gateway.onTokenRefresh.listen(_onTokenRefresh);
     ref.onDispose(() => _tokenRefresh?.cancel());
+    // Session déjà ouverte à la construction : même alignement qu'à la
+    // connexion. La session est lue, pas écoutée — les ouvertures suivantes
+    // passent par [pushSessionSyncProvider].
+    if (ref.read(currentUserIdProvider) != null) {
+      unawaited(Future(() => ref.mounted ? refresh() : null));
+    }
     return PushState(
       permission: gateway.isAvailable
           ? PushPermission.notDetermined
@@ -78,6 +81,7 @@ class PushController extends Notifier<PushState> {
   /// Appelée à l'ouverture de session et au retour au premier plan.
   Future<void> refresh() async {
     final permission = await _gateway.permission();
+    if (!ref.mounted) return;
     state = state.copyWith(permission: permission);
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
@@ -147,3 +151,20 @@ class PushController extends Notifier<PushState> {
 final pushControllerProvider = NotifierProvider<PushController, PushState>(
   PushController.new,
 );
+
+/// Suit la session pour le [PushController] : enregistre l'appareil à chaque
+/// ouverture de session. Séparé du contrôleur, que `AuthController` appelle
+/// à la déconnexion : si le contrôleur écoutait lui-même la session, les deux
+/// dépendraient l'un de l'autre, ce que Riverpod refuse.
+///
+/// Doit rester **écouté** (`app.dart`) : un provider sans écouteur est mis en
+/// pause et ne verrait pas la connexion.
+final pushSessionSyncProvider = Provider<void>((ref) {
+  // Construit le contrôleur, qui s'aligne seul sur une session déjà ouverte.
+  ref.read(pushControllerProvider);
+  ref.listen<String?>(currentUserIdProvider, (previous, next) {
+    if (next != null && next != previous) {
+      unawaited(ref.read(pushControllerProvider.notifier).refresh());
+    }
+  });
+});

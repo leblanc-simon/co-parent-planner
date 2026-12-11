@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/storage/storage_providers.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fakes.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 class MockFamilyRepository extends Mock implements FamilyRepository {}
 
@@ -23,6 +25,7 @@ void main() {
   setUp(() {
     repo = MockFamilyRepository();
     container = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [
         familyRepositoryProvider.overrideWithValue(repo),
         secureStorageProvider.overrideWithValue(FakeSecureStorage()),

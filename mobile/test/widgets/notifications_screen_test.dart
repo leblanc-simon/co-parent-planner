@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/push/device_registration.dart';
 import 'package:coparentplanner/core/push/push_controller.dart';
@@ -9,7 +9,7 @@ import 'package:coparentplanner/features/notifications/data/notification_prefs_r
 import 'package:coparentplanner/features/notifications/presentation/notifications_screen.dart';
 import 'package:coparentplanner/core/widgets/error_banner.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

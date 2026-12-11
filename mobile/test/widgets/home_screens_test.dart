@@ -1,7 +1,7 @@
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:coparentplanner/core/theme/app_colors.dart';
 import 'package:coparentplanner/core/sync/read_cache.dart';
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/agenda/data/agenda_repository.dart';
 import 'package:coparentplanner/features/exchanges/data/exchanges_repository.dart';
 import 'package:coparentplanner/features/auth/application/auth_controller.dart';
@@ -11,7 +11,7 @@ import 'package:coparentplanner/features/family/application/family_context.dart'
 import 'package:coparentplanner/features/home/shell/home_tab.dart';
 import 'package:coparentplanner/features/home/shell/settings_tab.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump.dart';

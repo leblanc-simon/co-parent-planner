@@ -92,6 +92,10 @@ class FirebasePushGateway implements PushGateway {
   @override
   Future<String?> token() async {
     try {
+      // Firebase Messaging 17 deprecie le jeton FCM au profit du FID
+      // (`register()` / `onRegistered`, envoi « direct-send ») : bascule qui
+      // touche aussi l'envoi backend (FcmPushSender) et se valide sur appareil.
+      // ignore: deprecated_member_use
       return await _messaging.getToken();
     } catch (e) {
       // Simulateur iOS (pas de jeton APNs), Android sans services Google.
@@ -103,6 +107,7 @@ class FirebasePushGateway implements PushGateway {
   @override
   Future<void> deleteToken() async {
     try {
+      // ignore: deprecated_member_use — cf. token().
       await _messaging.deleteToken();
     } catch (_) {
       // Hors-ligne : Google n'a pas pu être prévenu ; la révocation serveur
@@ -111,6 +116,7 @@ class FirebasePushGateway implements PushGateway {
   }
 
   @override
+  // ignore: deprecated_member_use — cf. token().
   Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
 
   @override

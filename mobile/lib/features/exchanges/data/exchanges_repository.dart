@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/error/api_exception.dart';
 import '../../../core/network/api_clients.dart';
 import '../../../core/session/session_scope.dart';
@@ -72,11 +72,11 @@ class ExchangesRepository {
               ? null
               : [
                   for (var i = 0; i < options.length; i++)
-                    <String, dynamic>{
-                      'label': options[i].label,
+                    {
+                      'label': _optionValue(options[i].label),
                       if (options[i].sub != null && options[i].sub!.isNotEmpty)
-                        'sub': options[i].sub,
-                      'position': i,
+                        'sub': _optionValue(options[i].sub),
+                      'position': _optionValue(i),
                     },
                 ],
         ),
@@ -203,3 +203,8 @@ final exchangeDetailProvider = FutureProvider.family<api.Exchange, String>((
   ref.watch(currentUserIdProvider); // recalcul à la bascule de compte (C22)
   return ref.watch(exchangesRepositoryProvider).detail(exchangeId);
 });
+
+/// Valeur d'une option envoyée à la création : le contrat la type en union
+/// `integer | string | null`, que le client généré représente par une enveloppe.
+api.ExchangeCreateExchangeRequestOptionsItemValue _optionValue(Object? value) =>
+    api.ExchangeCreateExchangeRequestOptionsItemValue.fromJson(value);

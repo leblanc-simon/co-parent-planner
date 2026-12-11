@@ -4,7 +4,7 @@ import 'dart:collection';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/push/push_controller.dart';
 import '../../../core/push/push_destination.dart';
 import '../../../core/push/push_gateway.dart';

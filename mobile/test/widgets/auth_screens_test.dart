@@ -5,7 +5,7 @@ import 'package:coparentplanner/features/auth/presentation/forgot_password_scree
 import 'package:coparentplanner/features/auth/presentation/login_screen.dart';
 import 'package:coparentplanner/features/auth/presentation/register_screen.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

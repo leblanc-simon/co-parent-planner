@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/storage/drift/database.dart';
 import 'package:coparentplanner/core/storage/storage_providers.dart';
@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fakes.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
@@ -39,6 +41,7 @@ void main() {
     when(() => families.listMyFamilies()).thenAnswer((_) async => const []);
     db = AppDatabase.forTesting(NativeDatabase.memory());
     container = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [
         authRepositoryProvider.overrideWithValue(repo),
         familyRepositoryProvider.overrideWithValue(families),

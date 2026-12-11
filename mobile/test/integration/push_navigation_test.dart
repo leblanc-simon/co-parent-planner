@@ -1,9 +1,10 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/push/push_controller.dart';
 import 'package:coparentplanner/core/push/push_gateway.dart';
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:coparentplanner/core/storage/storage_providers.dart';
+import 'package:coparentplanner/core/sync/sync_providers.dart';
 import 'package:coparentplanner/features/auth/application/auth_controller.dart';
 import 'package:coparentplanner/features/auth/application/auth_state.dart';
 import 'package:coparentplanner/features/exchanges/application/exchanges_realtime.dart';
@@ -25,6 +26,8 @@ import 'package:mocktail/mocktail.dart';
 import '../helpers/fake_push_gateway.dart';
 import '../helpers/fakes.dart';
 import '../helpers/mocks.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 const _user = UserProfile(
   id: 'u',
@@ -101,6 +104,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: noProviderRetry,
         overrides: [
           authControllerProvider.overrideWith(
             () => _AuthStub(const AuthAuthenticated(_user)),
@@ -108,6 +112,13 @@ void main() {
           currentUserIdProvider.overrideWithValue('u'),
           familyContextProvider.overrideWith(_FamilyStub.new),
           secureStorageProvider.overrideWithValue(FakeSecureStorage()),
+          // Flux drift du bandeau hors-ligne : leur fermeture au démontage
+          // arme une minuterie que le test ne verrait jamais partir.
+          pendingSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+          rejectedSyncCountProvider.overrideWith((ref) => Stream.value(0)),
+          rejectedSyncEntriesProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
           membersRepositoryProvider.overrideWithValue(members),
           exchangesRepositoryProvider.overrideWithValue(exchanges),
           // Pas de hub Mercure en test : ses reprises à attente croissante

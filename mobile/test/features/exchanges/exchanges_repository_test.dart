@@ -1,4 +1,6 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'dart:convert';
+
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/network/api_clients.dart';
 import 'package:coparentplanner/core/storage/drift/database.dart';
@@ -201,9 +203,9 @@ void _httpContract() {
 
     expect(updated.status, 'decided');
     expect(adapter.requests.single.method, 'PATCH');
-    final body = adapter.requests.single.data as Map<String, dynamic>;
-    expect(body['status'], 'decided');
-    expect(body['decidedOptionId'], isNull);
-    expect(body['deadline'], isNull);
+    final body = jsonDecode(
+      adapter.requests.single.data as String,
+    ) as Map<String, dynamic>;
+    expect(body, {'status': 'decided'});
   });
 }

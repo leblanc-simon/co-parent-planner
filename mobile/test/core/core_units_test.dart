@@ -12,6 +12,8 @@ import 'package:mocktail/mocktail.dart';
 
 import '../helpers/fakes.dart';
 
+import 'package:coparentplanner/core/state/provider_retry.dart';
+
 class MockFss extends Mock implements FlutterSecureStorage {}
 
 void main() {
@@ -81,7 +83,7 @@ void main() {
     late ProviderContainer container;
 
     setUp(() {
-      container = ProviderContainer();
+      container = ProviderContainer(retry: noProviderRetry);
       addTearDown(container.dispose);
     });
 
@@ -115,6 +117,7 @@ void main() {
     setUp(() {
       storage = FakeSecureStorage();
       container = ProviderContainer(
+        retry: noProviderRetry,
         overrides: [secureStorageProvider.overrideWithValue(storage)],
       );
       addTearDown(container.dispose);

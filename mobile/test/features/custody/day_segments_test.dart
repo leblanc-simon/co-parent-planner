@@ -1,4 +1,4 @@
-import 'package:coparentplanner/api/generated/export.dart' as api;
+import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/custody/application/day_segments.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -48,11 +48,7 @@ abstract interface class SecureStorage {
 
 class FlutterSecureStorageAdapter implements SecureStorage {
   FlutterSecureStorageAdapter([FlutterSecureStorage? storage])
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
-          );
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 

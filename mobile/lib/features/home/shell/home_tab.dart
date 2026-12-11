@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shapes.dart';
 import '../../../core/theme/app_typography.dart';
@@ -195,7 +195,7 @@ class _CustodyHeroCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
-    final custody = ref.watch(currentCustodyProvider).valueOrNull;
+    final custody = ref.watch(currentCustodyProvider).value;
     final slot = custody?.slot;
     final parent = switch (custody?.parentName) {
       final String name when name.isNotEmpty => name,

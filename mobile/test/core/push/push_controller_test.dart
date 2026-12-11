@@ -3,11 +3,14 @@ import 'package:coparentplanner/core/push/push_controller.dart';
 import 'package:coparentplanner/core/push/push_gateway.dart';
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_push_gateway.dart';
 import '../../helpers/mocks.dart';
+
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 final _signedIn = StateProvider<String?>((_) => null);
 
@@ -39,6 +42,7 @@ void main() {
 
   Future<PushController> start({String? userId}) async {
     container = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [
         pushGatewayProvider.overrideWithValue(gateway),
         deviceRegistrationProvider.overrideWithValue(registration),
@@ -47,7 +51,7 @@ void main() {
     );
     addTearDown(container.dispose);
     container.read(_signedIn.notifier).state = userId;
-    container.read(pushControllerProvider);
+    container.listen(pushSessionSyncProvider, (_, _) {});
     await pumpEventQueue();
     return container.read(pushControllerProvider.notifier);
   }

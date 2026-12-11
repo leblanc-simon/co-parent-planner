@@ -6,7 +6,7 @@ import 'package:coparentplanner/features/auth/presentation/check_email_screen.da
 import 'package:coparentplanner/features/auth/presentation/reset_password_screen.dart';
 import 'package:coparentplanner/features/auth/presentation/verify_email_screen.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

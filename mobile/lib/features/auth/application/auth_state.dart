@@ -1,4 +1,4 @@
-import '../../../api/generated/export.dart' as api;
+import '../../../api/generated/exports.dart' as api;
 
 /// Profil de l'utilisateur connecte (mappe depuis `GET /api/me`).
 class UserProfile {

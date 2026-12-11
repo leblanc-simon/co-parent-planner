@@ -3,7 +3,9 @@ import 'package:coparentplanner/l10n/app_localizations.dart';
 import 'package:coparentplanner/l10n/localizations_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:coparentplanner/core/state/provider_retry.dart';
 
 /// Monte un ecran isole dans un MaterialApp localise (fr-FR) + ProviderScope.
 Future<void> pumpScreen(
@@ -22,6 +24,7 @@ Future<void> pumpScreen(
 
   await tester.pumpWidget(
     ProviderScope(
+      retry: noProviderRetry,
       overrides: overrides,
       child: MaterialApp(
         // Le theme reel, et non celui de Material par defaut : sans lui, les

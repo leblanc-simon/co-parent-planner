@@ -528,7 +528,7 @@ flutter run \
   `secrets`) et dans le groupe `ios_signing` de Codemagic ; le `Fastfile` les relaie en
   `--dart-define` (§E). Absentes, le build reste valide, push éteint.
 - **Plateformes** : iOS **15.0** minimum (exigence de `firebase_messaging`) ; Android 7.0 (API 24,
-  défaut Flutter). La permission Android 13+ `POST_NOTIFICATIONS` est fusionnée depuis le plugin.
+  défaut Flutter, et minimum de `firebase_messaging` 17 comme de `flutter_secure_storage` 11). La permission Android 13+ `POST_NOTIFICATIONS` est fusionnée depuis le plugin.
 - **Nouvelles dépendances Flutter** : `firebase_core`, `firebase_messaging`, `device_info_plus`,
   `package_info_plus` (`flutter pub get`). Aucune n'a de hook natif qui gêne `build_runner`.
 

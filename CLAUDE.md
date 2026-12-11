@@ -12,7 +12,7 @@ Avant toute implémentation, lire `specs/cdc.md` en entier. En cas d'ambiguïté
 
 Ne pas remettre en cause ces choix sans demande explicite de l'utilisateur :
 
-- **Backend** : Symfony 8.1 + API Platform 4 + Doctrine ORM + Mercure + Messenger, PostgreSQL 16. Héberge **à la fois** l'API REST (pour le mobile) et le front web.
+- **Backend** : Symfony 8.2 + API Platform 5 + Doctrine ORM + Mercure + Messenger, PostgreSQL 16. Héberge **à la fois** l'API REST (pour le mobile) et le front web.
 - **Front web** : Symfony UX server-rendered — **Twig + Turbo + Stimulus + AssetMapper**. **Aucun framework JS** (pas de React/Vue). Le temps réel web passe par **Turbo Streams over Mercure** (fragments HTML poussés, pas de JS dédié).
 - **App mobile** : Flutter (Dart), iOS + Android. Client HTTP **généré depuis l'OpenAPI** exporté par le backend. Offline riche (Drift + outbox pattern) côté mobile uniquement.
 - **Génération de garde** : **matérialisation en base** (`CustodyDay`, un par jour) par un moteur idempotent, sur horizon glissant ~18 mois — pas de calcul à la volée.
@@ -56,7 +56,8 @@ Implémentation séquentielle, chaque lot livré en web ET mobile, conditionnant
 
 > Avancement détaillé et point de reprise : **`PROGRESS.md`** à la racine.
 
-Backend Symfony 8.1 dans `/backend`. La base de dev tourne via Docker ; le binaire `symfony`
+Backend Symfony 8.2 / API Platform 5 dans `/backend` (contrat OpenAPI **3.2** ; tests API sur
+`ApiPlatform\Test\ApiTestCase`, paquet `api-platform/test`). La base de dev tourne via Docker ; le binaire `symfony`
 injecte l'env (port DB auto). **Le conteneur DB doit tourner pour les tests fonctionnels.**
 
 ```bash
@@ -84,8 +85,12 @@ cd infra && docker compose up --build              # app: http://localhost:8000
 App mobile Flutter dans `/mobile` (Dart 3.14 / Flutter 3.50). Material et Cupertino viennent
 des paquets `material_ui` / `cupertino_ui` (`package:flutter/material.dart` est déprécié) ; les
 délégués de localisation passent par `appLocalizationsDelegates`, pas `AppL10n.localizationsDelegates`. Le client HTTP est **généré
-depuis l'OpenAPI** par `swagger_parser` (pur Dart, **aucune JVM/openapi-generator**) → clients
-retrofit/dio + modèles json_serializable dans `lib/api/generated/` (**commité, jamais édité à la main**).
+depuis l'OpenAPI** par `swagger_parser` 2 (pur Dart, **aucune JVM/openapi-generator**) → clients
+retrofit/dio + modèles json_serializable dans `lib/api/generated/` (**commité, jamais édité à la main**,
+un dossier par tag, point d'entrée `exports.dart`). Riverpod 3 : toute racine (`ProviderScope`,
+`ProviderContainer`, tests compris) passe `retry: noProviderRetry` (pas de relance automatique des
+providers en erreur) ; un provider qui porte des `ref.listen` doit être **écouté**, pas seulement lu
+(sans écouteur il est mis en pause) ; `StateProvider` vient de `flutter_riverpod/legacy.dart`.
 
 ```bash
 cd mobile && flutter pub get
@@ -94,7 +99,7 @@ dart run swagger_parser
 dart run build_runner build --delete-conflicting-outputs
 flutter gen-l10n                                       # ARB -> AppL10n (i18n)
 dart analyze                                           # 0 issue (exclut lib/api/generated)
-flutter test --coverage                                # tests ; couverture ≥ 70% (D8), 84,3% actuel
+flutter test --coverage                                # tests ; couverture ≥ 70% (D8), 83,1% actuel
 ```
 
 E2E web (Playwright) dans `/web-e2e` (parcours inscription → vérif e-mail Mailpit → connexion) :

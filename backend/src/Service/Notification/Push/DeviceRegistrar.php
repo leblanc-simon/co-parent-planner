@@ -16,18 +16,18 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Cycle de vie des jetons d'appareil (Lot 11 §3.1–3.2).
+ * Cycle de vie des enregistrements d'appareil (Lot 11 §3.1–3.2).
  *
- * Trois invariants, tenus sous un verrou consultatif sur l'empreinte du jeton — deux requêtes du
+ * Trois invariants, tenus sous un verrou consultatif sur l'empreinte du FID — deux requêtes du
  * même appareil au démarrage ne créent jamais deux lignes :
- *  1. **au plus un enregistrement actif par valeur de jeton** (index unique partiel) ;
- *  2. **un jeton ne sert qu'un compte** : réenregistré par un autre utilisateur (téléphone passé
+ *  1. **au plus un enregistrement actif par FID** (index unique partiel) ;
+ *  2. **un FID ne sert qu'un compte** : réenregistré par un autre utilisateur (téléphone passé
  *     de main en main, changement de compte), l'ancien enregistrement est révoqué — un push n'arrive
  *     jamais sur le mauvais compte ;
- *  3. **un seul jeton actif par installation** : quand l'OS fait tourner le jeton, l'ancien est
+ *  3. **un seul FID actif par installation** : quand Firebase fait tourner le FID, l'ancien est
  *     révoqué dès que l'app présente le nouveau avec le même `installationId`.
  *
- * Le journal d'audit ne reçoit que l'identifiant et la plateforme, jamais le jeton.
+ * Le journal d'audit ne reçoit que l'identifiant et la plateforme, jamais le FID.
  */
 final class DeviceRegistrar
 {
@@ -43,18 +43,18 @@ final class DeviceRegistrar
     public function register(User $user, RegisterDeviceRequest $request, ?string $ip): DeviceToken
     {
         $platform = DevicePlatform::from((string) $request->platform);
-        $token = trim((string) $request->token);
-        $hash = $this->blindIndex->hashExact($token);
+        $fid = trim((string) $request->fid);
+        $hash = $this->blindIndex->hashExact($fid);
         $installationId = self::blankToNull($request->installationId);
 
-        return $this->em->wrapInTransaction(function () use ($user, $platform, $token, $hash, $installationId, $request, $ip): DeviceToken {
+        return $this->em->wrapInTransaction(function () use ($user, $platform, $fid, $hash, $installationId, $request, $ip): DeviceToken {
             $this->em->getConnection()->executeStatement(
                 'SELECT pg_advisory_xact_lock(hashtext(:k))',
                 ['k' => 'device:'.$hash],
             );
             $now = $this->clock->now();
 
-            $existing = $this->devices->findActiveByTokenHash($hash);
+            $existing = $this->devices->findActiveByFidHash($hash);
             if (null !== $existing && $existing->getUser()->getId()->equals($user->getId())) {
                 $this->describe($existing, $request, $installationId)->seen($now);
 
@@ -73,14 +73,14 @@ final class DeviceRegistrar
             }
 
             if (null !== $installationId) {
-                // Rotation : l'installation présentait un autre jeton, qui ne sera plus jamais servi.
+                // Rotation : l'installation présentait un autre FID, qui ne sera plus jamais servi.
                 $this->devices->findActiveByInstallation($user, $installationId)?->revoke($now);
             }
             // Les révocations doivent atteindre la base avant l'insertion : l'index unique partiel
             // ne tolère pas deux lignes actives pour la même empreinte, même le temps d'un flush.
             $this->em->flush();
 
-            $device = $this->describe(new DeviceToken($user, $platform, $token, $hash), $request, $installationId)->seen($now);
+            $device = $this->describe(new DeviceToken($user, $platform, $fid, $hash), $request, $installationId)->seen($now);
             $this->em->persist($device);
             $this->audit->persist(
                 AuditAction::DeviceRegistered,

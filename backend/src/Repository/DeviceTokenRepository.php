@@ -22,9 +22,9 @@ class DeviceTokenRepository extends ServiceEntityRepository
         parent::__construct($registry, DeviceToken::class);
     }
 
-    public function findActiveByTokenHash(string $tokenHash): ?DeviceToken
+    public function findActiveByFidHash(string $fidHash): ?DeviceToken
     {
-        return $this->findOneBy(['tokenHash' => $tokenHash, 'status' => DeviceTokenStatus::Active]);
+        return $this->findOneBy(['fidHash' => $fidHash, 'status' => DeviceTokenStatus::Active]);
     }
 
     public function findActiveByInstallation(User $user, string $installationId): ?DeviceToken
@@ -88,8 +88,8 @@ class DeviceTokenRepository extends ServiceEntityRepository
     }
 
     /**
-     * Jetons purgeables (Lot 11 §5.4) : révoqués ou invalidés avant `$retiredBefore`, et jetons
-     * encore actifs dont l'appareil ne s'est plus manifesté depuis `$dormantBefore`.
+     * Appareils purgeables (Lot 11 §5.4) : révoqués ou invalidés avant `$retiredBefore`, et
+     * enregistrements encore actifs dont l'appareil ne s'est plus manifesté depuis `$dormantBefore`.
      */
     public function countPurgeable(\DateTimeImmutable $retiredBefore, \DateTimeImmutable $dormantBefore): int
     {

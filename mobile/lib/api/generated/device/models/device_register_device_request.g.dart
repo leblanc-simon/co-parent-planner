@@ -11,12 +11,12 @@ DeviceRegisterDeviceRequest _$DeviceRegisterDeviceRequestFromJson(
 ) {
   $checkKeys(
     json,
-    requiredKeys: const ['platform', 'token'],
+    requiredKeys: const ['platform', 'fid'],
     disallowNullValues: const ['platform'],
   );
   return DeviceRegisterDeviceRequest(
     platform: DeviceRegisterDeviceRequest._read_platform(json['platform']),
-    token: json['token'] as String?,
+    fid: json['fid'] as String?,
     installationId: json['installationId'] as String?,
     appVersion: json['appVersion'] as String?,
     deviceModel: json['deviceModel'] as String?,
@@ -35,7 +35,7 @@ Map<String, dynamic> _$DeviceRegisterDeviceRequestToJson(
   DeviceRegisterDeviceRequest instance,
 ) => <String, dynamic>{
   'platform': ?DeviceRegisterDeviceRequest._write_platform(instance.platform),
-  'token': instance.token,
+  'fid': instance.fid,
   'installationId': ?instance.installationId,
   'appVersion': ?instance.appVersion,
   'deviceModel': ?instance.deviceModel,

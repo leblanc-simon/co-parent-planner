@@ -62,5 +62,10 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<!-- Push : inscription par FID (Firebase Installation ID, envoi « direct-send »),
+	     le jeton FCM étant déprécié. Sans ce drapeau, register() et onRegistered
+	     restent inertes. -->
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 </dict>
 </plist>

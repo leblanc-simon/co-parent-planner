@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final class DeviceApiLot11Test extends ApiAuthTestCase
 {
-    private const string TOKEN = 'fcm-Token_AbC:123-appareil-de-test';
+    private const string FID = 'fId-AbC_123xyz-appareil-test';
 
     private function devices(): DeviceTokenRepository
     {
@@ -36,7 +36,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
 
         return array_values(array_filter(
             $this->devices()->findAll(),
-            static fn (DeviceToken $d): bool => $d->getToken() === $token,
+            static fn (DeviceToken $d): bool => $d->getFid() === $token,
         ));
     }
 
@@ -45,7 +45,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
         [$client, $token] = $this->authenticatedClient('dev-create@example.com');
 
         $res = $client->request('POST', '/api/me/devices', [
-            'json' => ['platform' => 'ios', 'token' => self::TOKEN, 'installationId' => 'inst-1', 'appVersion' => '2.0.0', 'deviceModel' => 'iPhone 15', 'locale' => 'fr-FR'],
+            'json' => ['platform' => 'ios', 'fid' => self::FID, 'installationId' => 'inst-1', 'appVersion' => '2.0.0', 'deviceModel' => 'iPhone 15', 'locale' => 'fr-FR'],
             'headers' => $this->bearer($token),
         ]);
 
@@ -55,9 +55,10 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
         self::assertSame('active', $body['status']);
         self::assertSame('iPhone 15', $body['deviceModel']);
         self::assertArrayNotHasKey('token', $body);
-        self::assertStringNotContainsString(self::TOKEN, $res->getContent());
+        self::assertArrayNotHasKey('fid', $body);
+        self::assertStringNotContainsString(self::FID, $res->getContent());
 
-        $rows = $this->rowsFor(self::TOKEN);
+        $rows = $this->rowsFor(self::FID);
         self::assertCount(1, $rows);
         self::assertSame(DeviceTokenStatus::Active, $rows[0]->getStatus());
         self::assertSame('inst-1', $rows[0]->getInstallationId());
@@ -69,20 +70,20 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
     {
         [$client, $token] = $this->authenticatedClient('dev-crypto@example.com');
         $id = $client->request('POST', '/api/me/devices', [
-            'json' => ['platform' => 'android', 'token' => self::TOKEN],
+            'json' => ['platform' => 'android', 'fid' => self::FID],
             'headers' => $this->bearer($token),
         ])->toArray()['id'];
 
         $conn = $this->em()->getConnection();
-        $raw = $conn->fetchAssociative('SELECT token, token_hash FROM device_tokens WHERE id = :id', ['id' => $id]);
+        $raw = $conn->fetchAssociative('SELECT fid, fid_hash FROM device_tokens WHERE id = :id', ['id' => $id]);
         self::assertIsArray($raw);
-        self::assertStringNotContainsString(self::TOKEN, (string) $raw['token']);
-        self::assertNotSame(self::TOKEN, $raw['token_hash']);
+        self::assertStringNotContainsString(self::FID, (string) $raw['fid']);
+        self::assertNotSame(self::FID, $raw['fid_hash']);
 
         $audit = $conn->fetchAllAssociative('SELECT metadata::text AS m FROM audit_logs WHERE action = :a', ['a' => AuditAction::DeviceRegistered->value]);
         self::assertNotEmpty($audit);
         foreach ($audit as $row) {
-            self::assertStringNotContainsString(self::TOKEN, (string) $row['m']);
+            self::assertStringNotContainsString(self::FID, (string) $row['m']);
         }
     }
 
@@ -91,13 +92,13 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
         [$client, $token] = $this->authenticatedClient('dev-idem@example.com');
         $h = $this->bearer($token);
 
-        $first = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'token' => self::TOKEN, 'appVersion' => '1.0.0'], 'headers' => $h])->toArray();
-        $second = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'token' => self::TOKEN, 'appVersion' => '1.1.0'], 'headers' => $h]);
+        $first = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'fid' => self::FID, 'appVersion' => '1.0.0'], 'headers' => $h])->toArray();
+        $second = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'fid' => self::FID, 'appVersion' => '1.1.0'], 'headers' => $h]);
 
         self::assertSame(201, $second->getStatusCode());
         self::assertSame($first['id'], $second->toArray()['id']);
         self::assertSame('1.1.0', $second->toArray()['appVersion']); // mise à jour, pas de doublon
-        self::assertCount(1, $this->rowsFor(self::TOKEN));
+        self::assertCount(1, $this->rowsFor(self::FID));
     }
 
     /** Rejeu de l'outbox mobile : `Idempotency-Key` renvoie la réponse mémorisée (Lot 11 §6.1). */
@@ -105,7 +106,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
     {
         [$client, $token] = $this->authenticatedClient('dev-idemkey@example.com');
         $h = $this->bearer($token) + ['Idempotency-Key' => 'outbox-device-1'];
-        $payload = ['platform' => 'android', 'token' => self::TOKEN];
+        $payload = ['platform' => 'android', 'fid' => self::FID];
 
         $first = $client->request('POST', '/api/me/devices', ['json' => $payload, 'headers' => $h]);
         $replay = $client->request('POST', '/api/me/devices', ['json' => $payload, 'headers' => $h]);
@@ -113,22 +114,22 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
         self::assertSame(201, $replay->getStatusCode());
         self::assertSame('true', $replay->getHeaders()['idempotent-replayed'][0] ?? null);
         self::assertSame($first->toArray()['id'], $replay->toArray()['id']);
-        self::assertCount(1, $this->rowsFor(self::TOKEN));
+        self::assertCount(1, $this->rowsFor(self::FID));
     }
 
     /** Téléphone passé d'un compte à l'autre : le push ne doit jamais atteindre l'ancien compte. */
     public function testSameTokenOnAnotherAccountRevokesPreviousOwner(): void
     {
         [$clientA, $tokenA] = $this->authenticatedClient('dev-owner-a@example.com');
-        $idA = $clientA->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'token' => self::TOKEN], 'headers' => $this->bearer($tokenA)])->toArray()['id'];
+        $idA = $clientA->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'fid' => self::FID], 'headers' => $this->bearer($tokenA)])->toArray()['id'];
 
         $this->createActiveUser('dev-owner-b@example.com');
         $tokenB = $this->login($clientA, 'dev-owner-b@example.com');
-        $idB = $clientA->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'token' => self::TOKEN], 'headers' => $this->bearer($tokenB)])->toArray()['id'];
+        $idB = $clientA->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'fid' => self::FID], 'headers' => $this->bearer($tokenB)])->toArray()['id'];
 
         self::assertNotSame($idA, $idB);
         $byId = [];
-        foreach ($this->rowsFor(self::TOKEN) as $row) {
+        foreach ($this->rowsFor(self::FID) as $row) {
             $byId[(string) $row->getId()] = $row;
         }
         self::assertSame(DeviceTokenStatus::Revoked, $byId[$idA]->getStatus());
@@ -146,8 +147,8 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
         [$client, $token] = $this->authenticatedClient('dev-rotate@example.com');
         $h = $this->bearer($token);
 
-        $old = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'token' => 'ancien-jeton', 'installationId' => 'inst-rot'], 'headers' => $h])->toArray()['id'];
-        $new = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'token' => 'nouveau-jeton', 'installationId' => 'inst-rot'], 'headers' => $h])->toArray()['id'];
+        $old = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'fid' => 'ancien-jeton', 'installationId' => 'inst-rot'], 'headers' => $h])->toArray()['id'];
+        $new = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'android', 'fid' => 'nouveau-jeton', 'installationId' => 'inst-rot'], 'headers' => $h])->toArray()['id'];
 
         self::assertNotSame($old, $new);
         self::assertSame(DeviceTokenStatus::Revoked, $this->rowsFor('ancien-jeton')[0]->getStatus());
@@ -164,11 +165,13 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
         $h = $this->bearer($token);
 
         foreach ([
-            ['platform' => 'windows', 'token' => self::TOKEN],
-            ['platform' => 'ios', 'token' => ''],
+            ['platform' => 'windows', 'fid' => self::FID],
+            ['platform' => 'ios', 'fid' => ''],
             ['platform' => 'ios'],
-            ['platform' => 'ios', 'token' => str_repeat('x', 4097)],
-            ['platform' => 'ios', 'token' => self::TOKEN, 'locale' => 'pas une langue'],
+            ['platform' => 'ios', 'fid' => str_repeat('x', 513)],
+            ['platform' => 'ios', 'fid' => self::FID, 'locale' => 'pas une langue'],
+            // Ancien contrat (jeton FCM) : un client antérieur au FID est refusé, pas mal routé.
+            ['platform' => 'ios', 'token' => self::FID],
         ] as $payload) {
             $res = $client->request('POST', '/api/me/devices', ['json' => $payload, 'headers' => $h]);
             self::assertSame(422, $res->getStatusCode(), json_encode($payload, \JSON_THROW_ON_ERROR));
@@ -181,7 +184,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
     {
         [$client, $token] = $this->authenticatedClient('dev-i18n@example.com');
         $res = $client->request('POST', '/api/me/devices', [
-            'json' => ['platform' => 'windows', 'token' => self::TOKEN],
+            'json' => ['platform' => 'windows', 'fid' => self::FID],
             'headers' => $this->bearer($token),
         ]);
 
@@ -192,7 +195,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
     {
         $client = self::createClient();
 
-        self::assertSame(401, $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'token' => self::TOKEN]])->getStatusCode());
+        self::assertSame(401, $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'fid' => self::FID]])->getStatusCode());
         self::assertSame(401, $client->request('GET', '/api/me/devices')->getStatusCode());
         self::assertSame(401, $client->request('DELETE', '/api/me/devices/'.Uuid::v7())->getStatusCode());
     }
@@ -201,7 +204,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
     {
         [$client, $token] = $this->authenticatedClient('dev-revoke@example.com');
         $h = $this->bearer($token);
-        $id = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'token' => self::TOKEN], 'headers' => $h])->toArray()['id'];
+        $id = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'fid' => self::FID], 'headers' => $h])->toArray()['id'];
 
         $first = $client->request('DELETE', '/api/me/devices/'.$id, ['headers' => $h])->getStatusCode();
         // Idempotent : une seconde révocation ne change rien.
@@ -211,7 +214,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
 
         $list = $client->request('GET', '/api/me/devices', ['headers' => $h])->toArray();
         self::assertSame([], $list['member'] ?? $list);
-        $row = $this->rowsFor(self::TOKEN)[0];
+        $row = $this->rowsFor(self::FID)[0];
         self::assertSame(DeviceTokenStatus::Revoked, $row->getStatus());
         self::assertNotNull($row->getRevokedAt());
         self::assertSame(1, $this->em()->getRepository(AuditLog::class)->count(['action' => AuditAction::DeviceRevoked]));
@@ -220,7 +223,7 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
     public function testCannotSeeOrRevokeAnotherUsersDevice(): void
     {
         [$client, $tokenA] = $this->authenticatedClient('dev-iso-a@example.com');
-        $idA = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'token' => self::TOKEN], 'headers' => $this->bearer($tokenA)])->toArray()['id'];
+        $idA = $client->request('POST', '/api/me/devices', ['json' => ['platform' => 'ios', 'fid' => self::FID], 'headers' => $this->bearer($tokenA)])->toArray()['id'];
 
         $this->createActiveUser('dev-iso-b@example.com');
         $tokenB = $this->login($client, 'dev-iso-b@example.com');
@@ -233,6 +236,6 @@ final class DeviceApiLot11Test extends ApiAuthTestCase
 
         $listB = $client->request('GET', '/api/me/devices', ['headers' => $hB])->toArray();
         self::assertSame([], $listB['member'] ?? $listB);
-        self::assertSame(DeviceTokenStatus::Active, $this->rowsFor(self::TOKEN)[0]->getStatus());
+        self::assertSame(DeviceTokenStatus::Active, $this->rowsFor(self::FID)[0]->getStatus());
     }
 }

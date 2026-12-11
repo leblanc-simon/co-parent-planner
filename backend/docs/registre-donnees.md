@@ -235,31 +235,33 @@ les références (`SET NULL`) sans casser les liens/audits :
 
 ## Champs (Lot 11 — push mobile, v2)
 
-> Un **jeton d'appareil** est un identifiant technique, mais il est rattaché à une personne et suffit à
-> lui pousser du contenu : il entre au registre, **chiffré au repos** 🔒. Son empreinte HMAC
-> (`tokenHash`, clé hors base) sert seule à l'unicité et à la recherche.
+> L'appareil est adressé par son **FID** (Firebase Installation ID, cible FCM « direct-send », qui a
+> remplacé le jeton d'enregistrement FCM le 2026-12-11). C'est un identifiant technique, mais il est
+> rattaché à une personne et suffit à lui pousser du contenu : il entre au registre, **chiffré au
+> repos** 🔒. Son empreinte HMAC (`fidHash`, clé hors base) sert seule à l'unicité et à la recherche.
 >
 > **Sous-traitant** : l'acheminement passe par **Firebase Cloud Messaging (Google)**, qui relaie vers
-> **APNs (Apple)** pour les appareils iOS. Ils reçoivent le jeton et le contenu du push — un titre
+> **APNs (Apple)** pour les appareils iOS. Ils reçoivent le FID et le contenu du push — un titre
 > court et le titre non chiffré de la ressource, **jamais** un champ 🔒 (texte de message, prénom,
 > nom de foyer) — plus des identifiants techniques (`eventId`, `familyId`, `exchangeId`).
 >
 > **Base légale : consentement**, matérialisé deux fois — la permission système accordée sur
-> l'appareil (sans elle, aucun jeton n'est enregistré) et la préférence push, **désactivée par défaut**
+> l'appareil (sans elle, aucun FID n'est enregistré) et la préférence push, **désactivée par défaut**
 > pour chaque catégorie (`NotificationPref` canal `push`).
 >
-> **Effacement** : à l'anonymisation du compte, tous ses jetons sont **supprimés** (pas anonymisés — ils
-> n'ont aucune valeur pour la cohérence des fils). **Purge planifiée** (scope `device_tokens`) : jetons
-> révoqués ou invalides au-delà de `RGPD_RETENTION_DEVICE_TOKENS_DAYS` (30 j), et jetons actifs muets
-> au-delà de `RGPD_RETENTION_DORMANT_DEVICES_DAYS` (270 j). L'export RGPD liste les appareils **sans**
-> le jeton. `AuditLog` (`device.registered|revoked|reassigned|invalidated`) ne porte jamais le jeton.
+> **Effacement** : à l'anonymisation du compte, tous ses appareils sont **supprimés** (pas anonymisés —
+> ils n'ont aucune valeur pour la cohérence des fils). **Purge planifiée** (scope `device_tokens`) :
+> appareils révoqués ou invalides au-delà de `RGPD_RETENTION_DEVICE_TOKENS_DAYS` (30 j), et appareils
+> actifs muets au-delà de `RGPD_RETENTION_DORMANT_DEVICES_DAYS` (270 j). L'export RGPD liste les
+> appareils **sans** le FID. `AuditLog` (`device.registered|revoked|reassigned|invalidated`) ne porte
+> jamais le FID.
 
 | Champ | Catégorie | Sensibilité | Base légale | Finalité | Conservation | Destinataires |
 |---|---|---|---|---|---|---|
-| `DeviceToken.token` | Technique (identifiant d'appareil) | 🔒 Chiffré (AES-256-GCM) | Consentement (permission système + préférence push) | Acheminer les notifications push vers l'appareil | Tant que l'appareil est actif ; révoqué/invalide purgé après 30 j, dormant après 270 j ; supprimé à l'effacement | Sous-traitants FCM (Google) et APNs (Apple) |
-| `DeviceToken.tokenHash` | Technique | Pseudonyme (HMAC keyé, non réversible sans clé) | Intérêt légitime (intégrité du routage) | Unicité « un seul compte par jeton actif » et recherche sans déchiffrer | Identique au jeton | Interne (jamais exposé) |
-| `DeviceToken.installationId` | Technique | Standard (identifiant aléatoire généré par l'app) | Intérêt légitime (un seul jeton actif par installation) | Détecter la rotation du jeton sur une même installation | Identique au jeton | Interne (jamais exposé) |
-| `DeviceToken.deviceModel` | Technique | Standard | Intérêt légitime (gestion des appareils) | Permettre à l'utilisateur de reconnaître un appareil avant de le révoquer | Identique au jeton | L'utilisateur lui-même |
+| `DeviceToken.fid` | Technique (identifiant d'installation Firebase) | 🔒 Chiffré (AES-256-GCM) | Consentement (permission système + préférence push) | Acheminer les notifications push vers l'appareil | Tant que l'appareil est actif ; révoqué/invalide purgé après 30 j, dormant après 270 j ; supprimé à l'effacement | Sous-traitants FCM (Google) et APNs (Apple) |
+| `DeviceToken.fidHash` | Technique | Pseudonyme (HMAC keyé, non réversible sans clé) | Intérêt légitime (intégrité du routage) | Unicité « un seul compte par FID actif » et recherche sans déchiffrer | Identique au FID | Interne (jamais exposé) |
+| `DeviceToken.installationId` | Technique | Standard (identifiant aléatoire généré par l'app) | Intérêt légitime (un seul FID actif par installation) | Détecter la rotation du FID sur une même installation | Identique au FID | Interne (jamais exposé) |
+| `DeviceToken.deviceModel` | Technique | Standard | Intérêt légitime (gestion des appareils) | Permettre à l'utilisateur de reconnaître un appareil avant de le révoquer | Identique au FID | L'utilisateur lui-même |
 
 > Champs de diagnostic non personnels (hors registre) : `platform`, `appVersion`, `locale`, `status`
 > et les horodatages du cycle de vie.

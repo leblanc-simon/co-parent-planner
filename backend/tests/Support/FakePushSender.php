@@ -17,10 +17,10 @@ final class FakePushSender implements PushSender
 {
     public bool $enabled = true;
 
-    /** @var list<array{token: string, platform: string, content: PushContent}> */
+    /** @var list<array{fid: string, platform: string, content: PushContent}> */
     public array $sent = [];
 
-    /** @var array<string, PushResult> issue forcée par valeur de jeton */
+    /** @var array<string, PushResult> issue forcée par FID */
     private array $results = [];
 
     public function isEnabled(): bool
@@ -30,22 +30,22 @@ final class FakePushSender implements PushSender
 
     public function send(DeviceToken $device, PushContent $content): PushResult
     {
-        $result = $this->results[$device->getToken()] ?? PushResult::Delivered;
+        $result = $this->results[$device->getFid()] ?? PushResult::Delivered;
         if (PushResult::Delivered === $result) {
-            $this->sent[] = ['token' => $device->getToken(), 'platform' => $device->getPlatform()->value, 'content' => $content];
+            $this->sent[] = ['fid' => $device->getFid(), 'platform' => $device->getPlatform()->value, 'content' => $content];
         }
 
         return $result;
     }
 
-    public function willAnswer(string $token, PushResult $result): void
+    public function willAnswer(string $fid, PushResult $result): void
     {
-        $this->results[$token] = $result;
+        $this->results[$fid] = $result;
     }
 
-    /** @return list<string> jetons effectivement servis */
-    public function sentTokens(): array
+    /** @return list<string> FID effectivement servis */
+    public function sentFids(): array
     {
-        return array_map(static fn (array $s): string => $s['token'], $this->sent);
+        return array_map(static fn (array $s): string => $s['fid'], $this->sent);
     }
 }

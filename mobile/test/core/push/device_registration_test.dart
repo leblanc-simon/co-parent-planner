@@ -73,13 +73,13 @@ void main() {
     );
   }
 
-  test('enregistre le jeton et retient l\'appareil du compte', () async {
+  test('enregistre le FID et retient l\'appareil du compte', () async {
     final adapter = ScriptedAdapter((_) => (201, _device('dev-1')));
     final reg = registration(adapter);
 
     final device = await reg.register(
       userId: 'u-1',
-      token: 'jeton-fcm',
+      fid: 'fid-fcm',
       locale: 'fr-FR',
     );
 
@@ -92,11 +92,11 @@ void main() {
     // Ce qui part réellement sur le fil (l'enum se sérialise à l'encodage).
     final body = jsonDecode(jsonEncode(request.data)) as Map<String, dynamic>;
     expect(body['platform'], 'android');
-    expect(body['token'], 'jeton-fcm');
+    expect(body['fid'], 'fid-fcm');
     expect(body['locale'], 'fr-FR');
     expect(body['deviceModel'], 'Pixel 8');
     expect(body['installationId'], storage.installationId);
-    expect((await reg.current('u-1'))?.token, 'jeton-fcm');
+    expect((await reg.current('u-1'))?.fid, 'fid-fcm');
     expect(await reg.current('u-2'), isNull); // cloisonné par compte
   });
 
@@ -106,8 +106,8 @@ void main() {
       final adapter = ScriptedAdapter((_) => (201, _device('dev-1')));
       final reg = registration(adapter);
 
-      await reg.register(userId: 'u-1', token: 'a', locale: 'fr-FR');
-      await reg.register(userId: 'u-1', token: 'b', locale: 'fr-FR');
+      await reg.register(userId: 'u-1', fid: 'a', locale: 'fr-FR');
+      await reg.register(userId: 'u-1', fid: 'b', locale: 'fr-FR');
 
       final ids = adapter.requests
           .map((r) => (r.data as Map<String, dynamic>)['installationId'])
@@ -124,7 +124,7 @@ void main() {
 
       final device = await reg.register(
         userId: 'u-1',
-        token: 'jeton-hors-ligne',
+        fid: 'fid-hors-ligne',
         locale: 'fr-FR',
       );
 
@@ -135,8 +135,8 @@ void main() {
       expect(entries.single.path, '/api/me/devices');
       expect(entries.single.headers, isNull); // aucun X-Family-Id figé
       expect(
-        (jsonDecode(entries.single.body!) as Map<String, dynamic>)['token'],
-        'jeton-hors-ligne',
+        (jsonDecode(entries.single.body!) as Map<String, dynamic>)['fid'],
+        'fid-hors-ligne',
       );
       // Même clé que la tentative expirée : le rejeu sera dédoublonné (C13).
       expect(
@@ -157,7 +157,7 @@ void main() {
     );
 
     await expectLater(
-      reg.register(userId: 'u-1', token: 'x', locale: 'fr-FR'),
+      reg.register(userId: 'u-1', fid: 'x', locale: 'fr-FR'),
       throwsA(isA<ApiException>()),
     );
     expect(await db.outboxDao.pendingEntries('u-1'), isEmpty);
@@ -171,7 +171,7 @@ void main() {
         (o) => o.method == 'POST' ? (201, _device('dev-9')) : (204, null),
       );
       final reg = registration(adapter);
-      await reg.register(userId: 'u-1', token: 't', locale: 'fr-FR');
+      await reg.register(userId: 'u-1', fid: 't', locale: 'fr-FR');
 
       await reg.unregister('u-1');
 
@@ -187,7 +187,7 @@ void main() {
       const RegisteredDevice(
         userId: 'u-1',
         deviceId: 'dev-1',
-        token: 't',
+        fid: 't',
       ).toJson(),
     );
     final reg = registration(_OfflineAdapter());
@@ -204,7 +204,7 @@ void main() {
         const RegisteredDevice(
           userId: 'u-1',
           deviceId: 'dev-1',
-          token: 't',
+          fid: 't',
         ).toJson(),
       );
       final adapter = ScriptedAdapter((_) => (204, null));

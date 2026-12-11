@@ -43,7 +43,7 @@ use Symfony\Component\Uid\Uuid;
  *   catégorie entre-temps.
  * - **Idempotence par appareil** : clé `push:<événement>:<appareil>` dans `NotificationDispatch`. Un
  *   rejeu (échec passager d'un autre appareil, worker redémarré) ne re-sert pas un appareil servi.
- * - **Nettoyage** : seul un refus définitif du jeton l'invalide ; une erreur passagère lève en fin de
+ * - **Nettoyage** : seul un refus définitif du FID l'invalide ; une erreur passagère lève en fin de
  *   boucle pour que Messenger rejoue, après avoir servi les autres appareils.
  */
 #[AsMessageHandler]

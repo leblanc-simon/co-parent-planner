@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enum;
 
 /**
- * Cycle de vie d'un jeton d'appareil (Lot 11 §5.2).
+ * Cycle de vie d'un enregistrement d'appareil (Lot 11 §5.2).
  *
  * - `active` : éligible aux envois ;
  * - `revoked` : retiré par l'utilisateur (logout, appareil perdu), réassigné à un autre compte ou

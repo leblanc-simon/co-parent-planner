@@ -149,7 +149,7 @@ final class UserDataExporter
     }
 
     /**
-     * Appareils enregistrés pour le push (Lot 11). Le jeton n'est pas exporté : c'est un secret
+     * Appareils enregistrés pour le push (Lot 11). Le FID n'est pas exporté : c'est un secret
      * d'acheminement, pas une information sur la personne, et un export circule hors de l'app.
      *
      * @return list<array<string, mixed>>

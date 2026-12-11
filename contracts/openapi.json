@@ -8084,7 +8084,7 @@
             },
             "Device": {
                 "type": "object",
-                "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe jeton n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer.",
+                "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe FID n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer.",
                 "properties": {
                     "id": {
                         "default": "",
@@ -8124,10 +8124,10 @@
             },
             "Device.RegisterDeviceRequest": {
                 "type": "object",
-                "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe jeton n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer.",
+                "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe FID n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer.",
                 "required": [
                     "platform",
-                    "token"
+                    "fid"
                 ],
                 "properties": {
                     "platform": {
@@ -8140,9 +8140,9 @@
                             "null"
                         ]
                     },
-                    "token": {
-                        "maxLength": 4096,
-                        "description": "Jeton FCM (quelques centaines de caract\u00e8res) ; au-del\u00e0 de 4 Kio ce n'est pas un jeton.",
+                    "fid": {
+                        "maxLength": 512,
+                        "description": "Firebase Installation ID remis par `FirebaseMessaging.onRegistered` : cible \u00ab direct-send \u00bb de\nFCM. Son format n'est pas sp\u00e9cifi\u00e9 par Google (une vingtaine de caract\u00e8res en pratique) : seule\nune borne large est pos\u00e9e, la passerelle \u00e9tant juge de sa validit\u00e9 au premier envoi.",
                         "type": [
                             "string",
                             "null"
@@ -8150,7 +8150,7 @@
                     },
                     "installationId": {
                         "maxLength": 128,
-                        "description": "Identifiant stable de l'installation de l'app : d\u00e9tecte la rotation du jeton (US-PUSH-2).",
+                        "description": "Identifiant stable de l'installation de l'app : d\u00e9tecte la rotation du FID (US-PUSH-2).",
                         "type": [
                             "string",
                             "null"
@@ -8225,7 +8225,7 @@
                         }
                     }
                 ],
-                "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe jeton n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer."
+                "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe FID n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer."
             },
             "Error": {
                 "type": "object",
@@ -12369,7 +12369,7 @@
         },
         {
             "name": "Device",
-            "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe jeton n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer."
+            "description": "Appareils du compte courant enregistr\u00e9s pour le push (Lot 11 \u00a76.2). Ressource **utilisateur** :\naucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans r\u00e9v\u00e9ler qu'il existe).\n\nLe FID n'est **jamais** renvoy\u00e9 : il suffit \u00e0 pousser du contenu vers l'appareil. La liste ne\nmontre que ce qui permet de reconna\u00eetre un appareil avant de le r\u00e9voquer."
         },
         {
             "name": "Exchange",

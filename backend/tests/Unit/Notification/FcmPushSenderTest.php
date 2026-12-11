@@ -81,7 +81,7 @@ final class FcmPushSenderTest extends TestCase
 
     private static function device(DevicePlatform $platform = DevicePlatform::Android): DeviceToken
     {
-        return new DeviceToken((new User())->setEmail('fcm@example.com'), $platform, 'jeton-fcm', 'hash');
+        return new DeviceToken((new User())->setEmail('fcm@example.com'), $platform, 'fid-fcm', 'hash');
     }
 
     private static function content(): PushContent
@@ -146,7 +146,9 @@ final class FcmPushSenderTest extends TestCase
         $android = json_decode((string) $calls[1]['options']['body'], true)['message'];
         $ios = json_decode((string) $calls[2]['options']['body'], true)['message'];
 
-        self::assertSame('jeton-fcm', $android['token']);
+        self::assertSame('fid-fcm', $android['fid']);
+        self::assertArrayNotHasKey('token', $android);
+        self::assertSame('fid-fcm', $ios['fid']);
         self::assertSame(['title' => 'Nouveau message', 'body' => 'Dans l\'échange « T »'], $android['notification']);
         self::assertSame(['eventId' => 'exchange_message:f1', 'familyId' => 'fam'], $android['data']);
         self::assertSame('HIGH', $android['android']['priority']);
@@ -162,9 +164,10 @@ final class FcmPushSenderTest extends TestCase
      */
     public static function gatewayAnswers(): iterable
     {
-        yield 'jeton désinscrit' => [self::fcmError(404, 'UNREGISTERED'), PushResult::InvalidToken];
-        yield 'jeton d\'un autre projet' => [self::fcmError(403, 'SENDER_ID_MISMATCH'), PushResult::InvalidToken];
+        yield 'FID désinscrit' => [self::fcmError(404, 'UNREGISTERED'), PushResult::InvalidToken];
+        yield 'FID d\'un autre projet' => [self::fcmError(403, 'SENDER_ID_MISMATCH'), PushResult::InvalidToken];
         yield 'jeton mal formé' => [self::fcmError(400, 'INVALID_ARGUMENT', 'The registration token is not a valid FCM registration token'), PushResult::InvalidToken];
+        yield 'FID mal formé' => [self::fcmError(400, 'INVALID_ARGUMENT', 'The provided FID is not a valid Firebase installation ID'), PushResult::InvalidToken];
         yield 'message mal formé' => [self::fcmError(400, 'INVALID_ARGUMENT', 'Invalid value at \'message.data[0].value\''), PushResult::Rejected];
         yield 'quota' => [self::fcmError(429, 'QUOTA_EXCEEDED'), PushResult::Retryable];
         yield 'indisponible' => [self::fcmError(503, 'UNAVAILABLE'), PushResult::Retryable];

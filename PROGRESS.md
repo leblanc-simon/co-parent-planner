@@ -151,6 +151,9 @@ suspendue à des actions mainteneur : projet Firebase, clé APNs déposée dans 
 de l'App ID + profils match régénérés, `FCM_CREDENTIALS_FILE` côté serveur, variables `FIREBASE_*`
 au build — puis un iPhone réel via TestFlight (APNs ne fonctionne pas sur simulateur). Pas à pas :
 `infra/INSTALL.md §G`.
+Depuis le **2026-12-11**, l'appareil est adressé par son **FID** (Firebase Installation ID, envoi
+« direct-send » `message.fid`) et non plus par le jeton FCM déprécié : la recette doit aussi valider
+ce mode (points listés en fin de §G.4).
 
 **Pièges à connaître dans ce dépôt** :
 - Ne **jamais** passer `dart format` sur `mobile/lib/api/generated` — le générateur produit un style
@@ -494,6 +497,51 @@ web-e2e/scripts/e2e-local.sh --project=desktop  # seulement le parcours desktop
 ---
 
 ## 6. Journal (du plus récent au plus ancien)
+
+### 2026-12-11 — Push : du jeton FCM au FID (« direct-send »)
+
+Firebase Messaging 17 déprécie `getToken()`, `deleteToken()` et `onTokenRefresh` au profit de
+`register()` / `unregister()` / `onRegistered` / `onUnregistered`, qui remettent un **Firebase
+Installation ID**. Documentation officielle vérifiée (référence `projects.messages`, guides
+*send-message*, *manage-tokens*, clients Android/iOS, notes de version) :
+- le `Message` HTTP v1 porte un champ **`fid`** dans l'union de cibles (`token` *deprecated*,
+  `fid`, `topic`, `condition`) ; **même endpoint, même scope OAuth** — l'authentification du
+  `FcmPushSender` ne change pas ;
+- `token` est « deprecated and will be removed », **sans date de retrait annoncée** (seul daté :
+  l'arrêt d'Instance ID, « as early as » 2027-09-29) ; pendant la transition, `token` accepte un
+  FID, mais rien n'indique l'inverse ;
+- un FID mort répond `UNREGISTERED` (404) comme un jeton ; `INVALID_ARGUMENT` reste ambigu
+  (cible ou message) ; un appareil inactif 270 jours expire côté FCM ;
+- l'inscription par FID s'active par un **drapeau natif** (`FirebaseMessagingInstallationIdEnabled`
+  dans `Info.plist`, `firebase_messaging_installation_id_enabled` dans le manifeste Android) ; la clé
+  APNs reste requise.
+
+Choix :
+- **Le champ stocké change de nature, donc de nom** : `DeviceToken.token`/`tokenHash` →
+  **`fid`/`fidHash`** (🔒 et index aveugle inchangés), API `POST /api/me/devices` `token` → **`fid`**
+  (borne 512, format non spécifié par Google), clé de traduction `device.error.fid_invalid`. Un
+  client à l'ancien contrat reçoit un 422 au lieu d'être mal routé (testé). L'entité garde son nom
+  de classe et sa table (`device_tokens`) : renommer n'apportait que du bruit.
+- **Migration `Version20261211230000`** : renomme les colonnes et l'index unique partiel
+  (`uniq_device_fid_active`), et **invalide** les lignes actives (elles portent un jeton que la cible
+  `fid` n'accepte pas ; la purge RGPD les retire, l'app réenregistre son FID à la session suivante).
+  Aucun appareil réel concerné : le canal n'a jamais été configuré.
+- `FcmPushSender` envoie `message.fid` ; `INVALID_ARGUMENT` invalide l'appareil si le message cite
+  le jeton, l'installation ou le FID (`blamesTarget`) — libellé réel à relever en recette.
+- Mobile : `PushGateway` expose `register()` (FID ou `null`), `unregister()`, `onRegistered`,
+  `onUnregistered`. `FirebasePushGateway.register()` déclenche l'inscription et attend l'annonce du
+  FID (20 s, 3 s si un FID est déjà connu, repli sur le dernier annoncé — iOS ne le répète pas
+  forcément). `PushController` réenregistre sur un FID annoncé hors de ses appels (rotation), **sans
+  doubler** l'enregistrement que son propre `register()` vient de faire annoncer, et révoque côté
+  serveur l'appareil dont FCM désinscrit le FID. Déconnexion : révocation serveur puis
+  `unregister()`. Plus aucun `ignore: deprecated_member_use`.
+- Registre des données (`DeviceToken.fid`, `fidHash`) et `infra/INSTALL.md §G` à jour.
+
+Portes : backend **610 tests / 55 816 assertions**, PHPStan niv. 8 **0**, cs-fixer **0**, schéma
+synchronisé ; OpenAPI ré-exporté → client Dart régénéré (seuls les modèles `device` changent) ;
+mobile `dart analyze --fatal-infos --fatal-warnings` **0**, **532 tests**, couverture **83,0 %**.
+**Non fait : la recette sur appareil** (Lot 11, prérequis mainteneur, `INSTALL.md §G.4`) — le
+comportement réel de `register()`/`onRegistered` sur Android et iOS n'est donc pas encore observé.
 
 ### 2026-09-23 — Lot 11 : le push mobile
 

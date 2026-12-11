@@ -16,17 +16,19 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Jeton de notification push d'un appareil (Lot 11 §5.2), rattaché à un **utilisateur** et non à
- * une famille : un compte membre de deux familles reçoit les push des deux sur le même appareil.
+ * Enregistrement push d'un appareil (Lot 11 §5.2), rattaché à un **utilisateur** et non à une
+ * famille : un compte membre de deux familles reçoit les push des deux sur le même appareil.
  *
- * Le jeton est chiffré au repos 🔒 — il suffit à pousser du contenu vers l'appareil. L'unicité et
- * la recherche passent par `tokenHash` (HMAC keyé), le ciphertext GCM n'étant pas comparable par
- * égalité. L'index unique partiel garantit **au plus un enregistrement actif par valeur de jeton** :
- * un appareil passé d'un compte à un autre ne peut pas recevoir les push des deux.
+ * L'appareil est adressé par son **FID** (Firebase Installation ID), cible « direct-send » de FCM
+ * HTTP v1 (`message.fid`) qui a remplacé le jeton d'enregistrement FCM, déprécié depuis Firebase
+ * Messaging 17. Le FID est chiffré au repos 🔒 — il suffit à pousser du contenu vers l'appareil.
+ * L'unicité et la recherche passent par `fidHash` (HMAC keyé), le ciphertext GCM n'étant pas
+ * comparable par égalité. L'index unique partiel garantit **au plus un enregistrement actif par
+ * FID** : un appareil passé d'un compte à un autre ne peut pas recevoir les push des deux.
  */
 #[ORM\Entity(repositoryClass: DeviceTokenRepository::class)]
 #[ORM\Table(name: 'device_tokens')]
-#[ORM\UniqueConstraint(name: 'uniq_device_token_active', columns: ['token_hash'], options: ['where' => "((status)::text = 'active'::text)"])]
+#[ORM\UniqueConstraint(name: 'uniq_device_fid_active', columns: ['fid_hash'], options: ['where' => "((status)::text = 'active'::text)"])]
 #[ORM\Index(name: 'idx_device_token_user_status', columns: ['user_id', 'status'])]
 #[ORM\Index(name: 'idx_device_token_installation', columns: ['user_id', 'installation_id'])]
 #[ORM\HasLifecycleCallbacks]
@@ -47,31 +49,31 @@ class DeviceToken
 
     #[PersonalData(
         category: DataCategory::Technical,
-        purpose: 'Acheminer les notifications push vers l\'appareil de l\'utilisateur.',
+        purpose: 'Acheminer les notifications push vers l\'appareil de l\'utilisateur (FID, cible FCM « direct-send »).',
         legalBasis: 'Consentement (permission système accordée + préférence push activée).',
         retention: 'Tant que l\'appareil est actif ; révoqués/invalides purgés après une rétention courte (Lot 11).',
         recipients: 'Passerelle Firebase Cloud Messaging (Google), relais APNs (Apple) pour iOS.',
         encrypted: true,
     )]
     #[ORM\Column(type: EncryptedStringType::NAME)]
-    private string $token;
+    private string $fid;
 
     #[PersonalData(
         category: DataCategory::Technical,
-        purpose: 'Index aveugle (HMAC) du jeton — unicité et recherche sans déchiffrer.',
+        purpose: 'Index aveugle (HMAC) du FID — unicité et recherche sans déchiffrer.',
         legalBasis: 'Intérêt légitime (intégrité du routage des notifications).',
-        retention: 'Identique au jeton.',
+        retention: 'Identique au FID.',
         recipients: 'Interne (jamais exposé).',
         encrypted: false,
     )]
     #[ORM\Column(length: 64)]
-    private string $tokenHash;
+    private string $fidHash;
 
     #[PersonalData(
         category: DataCategory::Technical,
-        purpose: 'Reconnaître une même installation de l\'app pour détecter la rotation du jeton.',
-        legalBasis: 'Intérêt légitime (un seul jeton actif par installation).',
-        retention: 'Identique au jeton.',
+        purpose: 'Reconnaître une même installation de l\'app pour détecter la rotation du FID.',
+        legalBasis: 'Intérêt légitime (un seul FID actif par installation).',
+        retention: 'Identique au FID.',
         recipients: 'Interne (jamais exposé).',
         encrypted: false,
     )]
@@ -85,7 +87,7 @@ class DeviceToken
         category: DataCategory::Technical,
         purpose: 'Permettre à l\'utilisateur de reconnaître ses appareils avant d\'en révoquer un.',
         legalBasis: 'Intérêt légitime (gestion des appareils par l\'utilisateur).',
-        retention: 'Identique au jeton.',
+        retention: 'Identique au FID.',
         recipients: 'L\'utilisateur lui-même.',
         encrypted: false,
     )]
@@ -110,13 +112,13 @@ class DeviceToken
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $invalidatedAt = null;
 
-    public function __construct(User $user, DevicePlatform $platform, string $token, string $tokenHash)
+    public function __construct(User $user, DevicePlatform $platform, string $fid, string $fidHash)
     {
         $this->id = Uuid::v7();
         $this->user = $user;
         $this->platform = $platform;
-        $this->token = $token;
-        $this->tokenHash = $tokenHash;
+        $this->fid = $fid;
+        $this->fidHash = $fidHash;
     }
 
     public function getId(): Uuid
@@ -134,14 +136,15 @@ class DeviceToken
         return $this->platform;
     }
 
-    public function getToken(): string
+    /** Firebase Installation ID : la cible `message.fid` de l'envoi FCM. */
+    public function getFid(): string
     {
-        return $this->token;
+        return $this->fid;
     }
 
-    public function getTokenHash(): string
+    public function getFidHash(): string
     {
-        return $this->tokenHash;
+        return $this->fidHash;
     }
 
     public function getInstallationId(): ?string
@@ -246,7 +249,7 @@ class DeviceToken
         return $this->invalidatedAt;
     }
 
-    /** Refus définitif de la passerelle : le jeton ne sera plus jamais routé. */
+    /** Refus définitif de la passerelle : le FID ne sera plus jamais routé. */
     public function invalidate(\DateTimeImmutable $at): static
     {
         if ($this->isActive()) {

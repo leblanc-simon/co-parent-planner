@@ -385,7 +385,7 @@ notification:
 device:
     error:
         platform_invalid: "La plateforme doit valoir « ios » ou « android »."
-        token_invalid: "Le jeton de notification de l'appareil est vide ou invalide."
+        fid_invalid: "L'identifiant d'installation push de l'appareil est vide ou invalide."
         locale_invalid: "La langue de l'appareil n'est pas dans un format valide (par exemple « fr-FR »)."
         not_found: "Appareil introuvable."
 

@@ -18,27 +18,27 @@ class RegisteredDevice {
   const RegisteredDevice({
     required this.userId,
     required this.deviceId,
-    required this.token,
+    required this.fid,
   });
 
   factory RegisteredDevice.fromJson(Map<String, dynamic> json) =>
       RegisteredDevice(
         userId: (json['userId'] ?? '').toString(),
         deviceId: (json['deviceId'] ?? '').toString(),
-        token: (json['token'] ?? '').toString(),
+        fid: (json['fid'] ?? '').toString(),
       );
 
   final String userId;
   final String deviceId;
 
-  /// Jeton présenté au serveur : s'il diffère de celui que donne l'OS, il a
+  /// FID présenté au serveur : s'il diffère de celui qu'annonce FCM, il a
   /// tourné et l'appareil doit être réenregistré.
-  final String token;
+  final String fid;
 
   Map<String, dynamic> toJson() => {
     'userId': userId,
     'deviceId': deviceId,
-    'token': token,
+    'fid': fid,
   };
 }
 
@@ -86,13 +86,13 @@ Future<DeviceDescription> describeThisDevice() async {
 /// Enregistrement, rafraîchissement et révocation de l'appareil courant
 /// auprès de `/api/me/devices` (Lot 11 US-PUSH-1/2/3).
 ///
-/// - **Idempotent** : le serveur reconnaît un jeton déjà présenté ; l'app peut
+/// - **Idempotent** : le serveur reconnaît un FID déjà présenté ; l'app peut
 ///   donc réenregistrer à chaque lancement sans créer de doublon.
 /// - **Hors-ligne** : un enregistrement sans réponse réseau part dans
 ///   l'outbox avec la même `Idempotency-Key` que la tentative en ligne, et sera
 ///   rejoué au retour du réseau (§4.7).
 /// - **Révocation best-effort** : une déconnexion ne doit jamais échouer faute
-///   de réseau ; c'est l'invalidation du jeton chez Google qui garantit alors
+///   de réseau ; c'est la désinscription FCM (`unregister`) qui garantit alors
 ///   qu'aucun push n'arrive plus.
 class DeviceRegistration {
   DeviceRegistration({
@@ -127,17 +127,17 @@ class DeviceRegistration {
     }
   }
 
-  /// Présente [token] au serveur pour [userId]. Renvoie l'appareil enregistré,
+  /// Présente [fid] au serveur pour [userId]. Renvoie l'appareil enregistré,
   /// ou `null` si l'enregistrement a été mis en file (hors-ligne).
   Future<RegisteredDevice?> register({
     required String userId,
-    required String token,
+    required String fid,
     required String locale,
   }) async {
     final description = await _describe();
     final request = api.DeviceRegisterDeviceRequest(
       platform: description.platform,
-      token: token,
+      fid: fid,
       installationId: await _installationId(),
       appVersion: description.appVersion,
       deviceModel: description.model,
@@ -152,7 +152,7 @@ class DeviceRegistration {
       final registered = RegisteredDevice(
         userId: userId,
         deviceId: device.id,
-        token: token,
+        fid: fid,
       );
       await _storage.writePushDevice(jsonEncode(registered.toJson()));
       return registered;

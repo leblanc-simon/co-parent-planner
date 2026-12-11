@@ -39,7 +39,7 @@ void main() {
     when(
       () => registration.register(
         userId: any(named: 'userId'),
-        token: any(named: 'token'),
+        fid: any(named: 'fid'),
         locale: any(named: 'locale'),
       ),
     ).thenAnswer((_) async => null);
@@ -370,7 +370,7 @@ void main() {
           (_) async => const RegisteredDevice(
             userId: 'u-test',
             deviceId: 'dev-ici',
-            token: 't',
+            fid: 't',
           ),
         );
         when(() => registration.list()).thenAnswer(

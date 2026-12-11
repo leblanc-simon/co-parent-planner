@@ -17,16 +17,20 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Envoi par Firebase Cloud Messaging, API HTTP v1 (Lot 11 §3.5).
  *
  * **Une seule passerelle pour les deux plateformes** (arbitrage du 2026-09-23) : FCM relaie vers
- * APNs les jetons iOS, à condition que la clé APNs (.p8) soit déposée dans la console Firebase. Le
+ * APNs les appareils iOS, à condition que la clé APNs (.p8) soit déposée dans la console Firebase. Le
  * backend ne détient donc qu'un identifiant : le fichier JSON d'un compte de service Google, dont le
  * chemin vient de `FCM_CREDENTIALS_FILE` — hors dépôt, hors base. Vide, le canal push est éteint.
  *
  * Authentification OAuth 2 « JWT bearer » : une assertion signée RS256 par la clé du compte de
  * service s'échange contre un jeton d'accès d'une heure, mis en cache jusqu'à peu avant son terme.
  *
- * Classement des erreurs (réf. `FcmError`) : `UNREGISTERED` et `SENDER_ID_MISMATCH` condamnent le
- * jeton ; `INVALID_ARGUMENT` seulement quand la passerelle désigne le jeton, sinon c'est notre
- * message qui est en cause et invalider le jeton ferait taire l'appareil pour un défaut du serveur.
+ * **Cible « direct-send »** : l'appareil est adressé par son Firebase Installation ID
+ * (`message.fid`), qui remplace le jeton d'enregistrement (`message.token`, déprécié par Google
+ * « will be removed », sans date annoncée au 2026-12-11).
+ *
+ * Classement des erreurs (réf. `ErrorCode`) : `UNREGISTERED` et `SENDER_ID_MISMATCH` condamnent le
+ * FID ; `INVALID_ARGUMENT` seulement quand la passerelle désigne la cible, sinon c'est notre
+ * message qui est en cause et invalider le FID ferait taire l'appareil pour un défaut du serveur.
  */
 final class FcmPushSender implements PushSender
 {
@@ -93,7 +97,7 @@ final class FcmPushSender implements PushSender
     {
         $collapse = substr(hash('sha256', $content->collapseKey), 0, 32);
         $message = [
-            'token' => $device->getToken(),
+            'fid' => $device->getFid(),
             'notification' => ['title' => $content->title, 'body' => $content->body],
             'data' => $content->data,
         ];
@@ -127,7 +131,7 @@ final class FcmPushSender implements PushSender
 
         $result = match (true) {
             'UNREGISTERED' === $code, 'SENDER_ID_MISMATCH' === $code => PushResult::InvalidToken,
-            'INVALID_ARGUMENT' === $code && str_contains(strtolower($message), 'registration token') => PushResult::InvalidToken,
+            'INVALID_ARGUMENT' === $code && self::blamesTarget($message) => PushResult::InvalidToken,
             'THIRD_PARTY_AUTH_ERROR' === $code, 401 === $status, 403 === $status => PushResult::AuthFailure,
             429 === $status, $status >= 500 => PushResult::Retryable,
             default => PushResult::Rejected,
@@ -142,6 +146,16 @@ final class FcmPushSender implements PushSender
         }
 
         return $result;
+    }
+
+    /**
+     * `INVALID_ARGUMENT` couvre aussi bien une cible mal formée qu'un message invalide : seul le
+     * texte de l'erreur les distingue. Google ne publie pas le libellé exact pour un FID — les deux
+     * formulations (jeton historique, installation) sont reconnues, à confirmer en recette (§G).
+     */
+    private static function blamesTarget(string $message): bool
+    {
+        return 1 === preg_match('/registration token|installation id|\\bfid\\b/i', $message);
     }
 
     /**

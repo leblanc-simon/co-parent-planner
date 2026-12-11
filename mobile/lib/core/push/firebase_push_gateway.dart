@@ -22,10 +22,38 @@ Future<void> onBackgroundPush(RemoteMessage message) async {}
 /// [UnavailablePushGateway] quand ce build n'a pas reçu la configuration
 /// Firebase ou que l'initialisation échoue : l'app démarre toujours, seul le
 /// push est éteint.
+///
+/// L'appareil est adressé par son **FID** (Firebase Installation ID, envoi
+/// « direct-send »), qui a remplacé le jeton FCM déprécié par Firebase
+/// Messaging 17. L'inscription est asynchrone : `register()` la déclenche et
+/// le FID arrive par `onRegistered`. Ce flux est écouté dès la construction
+/// pour retenir le dernier FID annoncé — sur iOS, le SDK le donne au
+/// démarrage et ne le répète pas forcément après un `register()` superflu.
+///
+/// Prérequis natifs (sans eux le SDK reste en mode jeton et `onRegistered` ne
+/// se déclenche pas) : `FirebaseMessagingInstallationIdEnabled` dans
+/// `ios/Runner/Info.plist`, `firebase_messaging_installation_id_enabled` dans
+/// `android/app/src/main/AndroidManifest.xml`.
 class FirebasePushGateway implements PushGateway {
-  FirebasePushGateway._(this._messaging);
+  FirebasePushGateway._(this._messaging) {
+    _messaging.onRegistered.listen((fid) => _lastFid = fid);
+    _messaging.onUnregistered.listen((fid) {
+      if (fid == _lastFid) _lastFid = null;
+    });
+  }
+
+  /// Sans FID connu, au-delà de ce délai l'inscription est tenue pour
+  /// impossible ici ; la prochaine ouverture de session réessaiera.
+  static const _firstRegistrationTimeout = Duration(seconds: 20);
+
+  /// Avec un FID déjà annoncé, on n'attend qu'un éventuel nouveau FID.
+  static const _knownRegistrationTimeout = Duration(seconds: 3);
 
   final FirebaseMessaging _messaging;
+
+  /// Dernier FID annoncé par le SDK, repli quand `register()` n'en annonce
+  /// pas de nouveau.
+  String? _lastFid;
 
   static Future<PushGateway> initialize() async {
     final options = _options();
@@ -90,25 +118,33 @@ class FirebasePushGateway implements PushGateway {
   };
 
   @override
-  Future<String?> token() async {
+  Future<String?> register() async {
+    final announced = Completer<String>();
+    final subscription = _messaging.onRegistered.listen((fid) {
+      if (!announced.isCompleted) announced.complete(fid);
+    });
     try {
-      // Firebase Messaging 17 deprecie le jeton FCM au profit du FID
-      // (`register()` / `onRegistered`, envoi « direct-send ») : bascule qui
-      // touche aussi l'envoi backend (FcmPushSender) et se valide sur appareil.
-      // ignore: deprecated_member_use
-      return await _messaging.getToken();
+      await _messaging.register();
+      return await announced.future.timeout(
+        _lastFid == null
+            ? _firstRegistrationTimeout
+            : _knownRegistrationTimeout,
+        onTimeout: () async => _lastFid ?? (throw TimeoutException(null)),
+      );
     } catch (e) {
       // Simulateur iOS (pas de jeton APNs), Android sans services Google.
-      debugPrint('Jeton push indisponible : $e');
+      debugPrint('Inscription push impossible : $e');
       return null;
+    } finally {
+      await subscription.cancel();
     }
   }
 
   @override
-  Future<void> deleteToken() async {
+  Future<void> unregister() async {
     try {
-      // ignore: deprecated_member_use — cf. token().
-      await _messaging.deleteToken();
+      await _messaging.unregister();
+      _lastFid = null;
     } catch (_) {
       // Hors-ligne : Google n'a pas pu être prévenu ; la révocation serveur
       // ou l'invalidation au prochain envoi prendra le relais.
@@ -116,8 +152,10 @@ class FirebasePushGateway implements PushGateway {
   }
 
   @override
-  // ignore: deprecated_member_use — cf. token().
-  Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
+  Stream<String> get onRegistered => _messaging.onRegistered;
+
+  @override
+  Stream<String> get onUnregistered => _messaging.onUnregistered;
 
   @override
   Stream<PushMessage> get onForegroundMessage =>

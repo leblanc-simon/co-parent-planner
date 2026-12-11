@@ -450,6 +450,16 @@ Le push passe **entièrement par Firebase Cloud Messaging** (arbitrage du 2026-0
 les appareils Android et **relaie vers APNs** les appareils iOS. Le backend ne détient donc qu'un
 identifiant — le compte de service Firebase — et aucune clé APNs.
 
+**Adressage par FID** (depuis le 2026-12-11) : l'app s'inscrit par `FirebaseMessaging.register()` et
+remet au serveur son **Firebase Installation ID** (`onRegistered`) ; le backend envoie en
+« direct-send » (`message.fid` de l'API HTTP v1, même endpoint et même scope OAuth). Le jeton
+d'enregistrement FCM (`getToken`/`onTokenRefresh`, champ `message.token`) est déprécié par Google —
+« will be removed », **sans date annoncée** à ce jour — et n'est plus utilisé. L'inscription par
+FID exige un drapeau natif, déjà posé dans le dépôt : `FirebaseMessagingInstallationIdEnabled`
+(`mobile/ios/Runner/Info.plist`) et `firebase_messaging_installation_id_enabled`
+(`mobile/android/app/src/main/AndroidManifest.xml`). Rien à faire côté console Firebase : la clé
+APNs (§G.1) reste nécessaire pour iOS.
+
 **Tout est facultatif** : sans configuration, le backend n'enfile aucun push (l'e-mail n'est pas
 affecté), et l'app affiche « notifications push indisponibles » dans ses réglages. La CI tourne sur
 une passerelle factice (`App\Tests\Support\FakePushSender`) : aucun appel à Google en test.
@@ -493,7 +503,7 @@ Les envois partent du worker Messenger (`App\Message\SendPushNotification` sur `
 worker doit tourner** pour que le push parte.
 
 Rotation : générer une nouvelle clé, remplacer le fichier, redémarrer le worker, puis révoquer
-l'ancienne clé dans la console. Un identifiant refusé ne supprime **jamais** les jetons des
+l'ancienne clé dans la console. Un identifiant refusé ne supprime **jamais** les appareils des
 utilisateurs : les envois sont rejoués puis parqués dans la file `failed`
 (`php bin/console messenger:failed:retry` une fois la clé corrigée).
 
@@ -535,7 +545,7 @@ flutter run \
 ### G.4 Valider sur appareil
 
 - **Android** : un émulateur *avec Google Play* suffit.
-- **iOS** : **impossible sur simulateur** (pas de jeton APNs) — build signé installé via TestFlight
+- **iOS** : **impossible sur simulateur** (pas d'inscription APNs) — build signé installé via TestFlight
   (§E.3), sur un iPhone réel. C'est le prérequis mainteneur qui conditionne la validation iOS du lot.
 
 Parcours de recette : se connecter → Réglages › Notifications → activer « Échanges » (l'invite
@@ -543,4 +553,14 @@ système s'affiche à ce moment-là, pas au lancement) → depuis un autre compt
 dans un échange → la notification arrive app fermée, et le tap ouvre le fil. Couper la permission
 dans les réglages du téléphone puis revenir dans l'app : l'appareil disparaît de la liste
 « Appareils » (révocation serveur).
+
+Points propres au FID, **à confirmer lors de cette première recette** (la documentation Google ne
+les fixe pas) :
+- l'appareil apparaît dans la liste dans les ~20 s suivant l'activation (délai maximal d'attente
+  de `onRegistered`) ; s'il n'apparaît jamais, vérifier le drapeau natif ci-dessus ;
+- un FID invalide est classé « cible invalide » sur `UNREGISTERED`, `SENDER_ID_MISMATCH`, ou
+  `INVALID_ARGUMENT` dont le message cite le jeton, l'installation ou le FID
+  (`FcmPushSender::blamesTarget`) : relever dans les journaux du worker le libellé réel renvoyé
+  par FCM pour un FID mal formé et l'ajuster au besoin ;
+- après une déconnexion (`unregister()`), un envoi vers l'ancien FID doit revenir `UNREGISTERED`.
 

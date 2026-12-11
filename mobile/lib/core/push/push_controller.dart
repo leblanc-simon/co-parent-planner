@@ -41,20 +41,30 @@ class PushState {
       );
 }
 
-/// Cycle de vie permission ↔ jeton ↔ enregistrement serveur (Lot 11 §3.7).
+/// Cycle de vie permission ↔ FID ↔ enregistrement serveur (Lot 11 §3.7).
 ///
 /// - **Jamais d'invite au lancement** : la permission se demande sur un geste
 ///   de l'utilisateur (activer un push dans les réglages), pas au premier
 ///   écran — l'invite iOS ne s'affiche qu'une fois dans la vie de l'app.
 /// - **Enregistrement à chaque ouverture de session** quand la permission est
 ///   accordée : idempotent côté serveur, il tient `last_seen_at` à jour (un
-///   jeton muet trop longtemps est purgé) et rattrape un jeton qui a tourné.
+///   appareil muet trop longtemps est purgé) et rattrape un FID qui a tourné.
 /// - **Permission retirée dans les réglages système** : constatée au retour
 ///   au premier plan, elle révoque l'appareil côté serveur (US-PUSH-6).
-/// - **Déconnexion** : révocation serveur puis invalidation du jeton chez
-///   Google — la seconde suffit si la première n'a pas pu partir.
+/// - **Déconnexion** : révocation serveur puis désinscription FCM — la
+///   seconde suffit si la première n'a pas pu partir.
+/// - **FID désinscrit par FCM** (`onUnregistered`) : l'enregistrement serveur
+///   qui le portait est révoqué.
 class PushController extends Notifier<PushState> {
-  StreamSubscription<String>? _tokenRefresh;
+  StreamSubscription<String>? _registrations;
+  StreamSubscription<String>? _unregistrations;
+
+  /// Inscription en cours : le FID qu'elle obtient est aussi annoncé par
+  /// `onRegistered`, qui ne doit pas déclencher un second enregistrement.
+  bool _registering = false;
+
+  /// Dernier FID présenté au serveur par cette instance.
+  String? _presentedFid;
 
   PushGateway get _gateway => ref.read(pushGatewayProvider);
   DeviceRegistration get _registration => ref.read(deviceRegistrationProvider);
@@ -62,8 +72,12 @@ class PushController extends Notifier<PushState> {
   @override
   PushState build() {
     final gateway = ref.watch(pushGatewayProvider);
-    _tokenRefresh = gateway.onTokenRefresh.listen(_onTokenRefresh);
-    ref.onDispose(() => _tokenRefresh?.cancel());
+    _registrations = gateway.onRegistered.listen(_onRegistered);
+    _unregistrations = gateway.onUnregistered.listen(_onUnregistered);
+    ref.onDispose(() {
+      _registrations?.cancel();
+      _unregistrations?.cancel();
+    });
     // Session déjà ouverte à la construction : même alignement qu'à la
     // connexion. La session est lue, pas écoutée — les ouvertures suivantes
     // passent par [pushSessionSyncProvider].
@@ -110,28 +124,42 @@ class PushController extends Notifier<PushState> {
   /// que le jeton d'accès permet encore la révocation. Ne lève jamais.
   Future<void> signOut(String userId) async {
     await _registration.unregister(userId);
-    await _gateway.deleteToken();
+    await _gateway.unregister();
+    _presentedFid = null;
     state = state.copyWith(registered: false);
   }
 
   /// Session perdue ou compte supprimé : aucune requête authentifiée n'est
-  /// plus possible, seul le jeton peut encore être invalidé chez Google.
+  /// plus possible, seule l'installation peut encore être désinscrite de FCM.
   Future<void> forget() async {
-    await _gateway.deleteToken();
+    await _gateway.unregister();
+    _presentedFid = null;
     state = state.copyWith(registered: false);
   }
 
   Future<void> _register(String userId) async {
-    final token = await _gateway.token();
-    if (token == null) {
-      // Permission accordée mais aucun jeton : pas de service push ici.
+    _registering = true;
+    final String? fid;
+    try {
+      fid = await _gateway.register();
+    } finally {
+      _registering = false;
+    }
+    if (!ref.mounted) return;
+    if (fid == null) {
+      // Permission accordée mais aucune inscription : pas de service push ici.
       state = state.copyWith(permission: PushPermission.unavailable);
       return;
     }
+    await _present(userId, fid);
+  }
+
+  Future<void> _present(String userId, String fid) async {
+    _presentedFid = fid;
     try {
       final device = await _registration.register(
         userId: userId,
-        token: token,
+        fid: fid,
         locale: ref.read(localeProvider).toLanguageTag(),
       );
       // `null` = mis en file hors-ligne : il sera rejoué au retour du réseau.
@@ -141,10 +169,20 @@ class PushController extends Notifier<PushState> {
     }
   }
 
-  Future<void> _onTokenRefresh(String token) async {
+  Future<void> _onRegistered(String fid) async {
+    if (_registering || fid == _presentedFid) return;
     final userId = ref.read(currentUserIdProvider);
     if (userId == null || state.permission != PushPermission.granted) return;
-    await _register(userId);
+    await _present(userId, fid);
+  }
+
+  Future<void> _onUnregistered(String fid) async {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    if ((await _registration.current(userId))?.fid != fid) return;
+    await _registration.unregister(userId);
+    if (fid == _presentedFid) _presentedFid = null;
+    if (ref.mounted) state = state.copyWith(registered: false);
   }
 }
 

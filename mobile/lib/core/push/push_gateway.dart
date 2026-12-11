@@ -1,6 +1,6 @@
 /// État de la permission système de notification (Lot 11 §3.7).
 enum PushPermission {
-  /// Accordée (y compris « provisoire » sur iOS) : un jeton peut être obtenu.
+  /// Accordée (y compris « provisoire » sur iOS) : l'appareil peut s'inscrire.
   granted,
 
   /// Refusée par l'utilisateur : l'OS ne redemandera plus, seuls ses réglages
@@ -83,16 +83,23 @@ abstract interface class PushGateway {
   /// Affiche l'invite système si elle ne l'a jamais été ; sinon renvoie l'état.
   Future<PushPermission> requestPermission();
 
-  /// Jeton FCM de l'installation, `null` s'il ne peut être obtenu.
-  Future<String?> token();
+  /// Inscrit l'installation auprès de FCM et renvoie son FID (Firebase
+  /// Installation ID), la cible « direct-send » que le serveur adresse ;
+  /// `null` si l'inscription n'aboutit pas (simulateur iOS sans APNs, Android
+  /// sans services Google, délai dépassé).
+  Future<String?> register();
 
-  /// Invalide le jeton côté Google : plus aucun push n'atteint l'appareil,
-  /// même si la révocation serveur n'a pas pu partir (hors-ligne, session
-  /// perdue). Le prochain [token] en fournira un neuf.
-  Future<void> deleteToken();
+  /// Désinscrit l'installation chez FCM : plus aucun push ne l'atteint, même
+  /// si la révocation serveur n'a pas pu partir (hors-ligne, session perdue).
+  /// Le prochain [register] en réinscrira une.
+  Future<void> unregister();
 
-  /// Rotation du jeton par l'OS (US-PUSH-2).
-  Stream<String> get onTokenRefresh;
+  /// FID (ré)attribué hors de nos appels : rotation, restauration sur un
+  /// nouvel appareil, rafraîchissement périodique du SDK (US-PUSH-2).
+  Stream<String> get onRegistered;
+
+  /// FID que FCM ne dessert plus : son enregistrement serveur doit tomber.
+  Stream<String> get onUnregistered;
 
   /// Push reçu app au premier plan : l'OS ne l'affiche pas, l'app décide.
   Stream<PushMessage> get onForegroundMessage;
@@ -119,13 +126,16 @@ class UnavailablePushGateway implements PushGateway {
       PushPermission.unavailable;
 
   @override
-  Future<String?> token() async => null;
+  Future<String?> register() async => null;
 
   @override
-  Future<void> deleteToken() async {}
+  Future<void> unregister() async {}
 
   @override
-  Stream<String> get onTokenRefresh => const Stream.empty();
+  Stream<String> get onRegistered => const Stream.empty();
+
+  @override
+  Stream<String> get onUnregistered => const Stream.empty();
 
   @override
   Stream<PushMessage> get onForegroundMessage => const Stream.empty();

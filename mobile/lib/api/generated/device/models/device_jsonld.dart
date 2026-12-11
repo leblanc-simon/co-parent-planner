@@ -9,7 +9,7 @@ part 'device_jsonld.g.dart';
 /// Appareils du compte courant enregistrés pour le push (Lot 11 §6.2). Ressource **utilisateur** :
 /// aucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans révéler qu'il existe).
 ///
-/// Le jeton n'est **jamais** renvoyé : il suffit à pousser du contenu vers l'appareil. La liste ne
+/// Le FID n'est **jamais** renvoyé : il suffit à pousser du contenu vers l'appareil. La liste ne
 /// montre que ce qui permet de reconnaître un appareil avant de le révoquer.
 @JsonSerializable(
   explicitToJson: true,

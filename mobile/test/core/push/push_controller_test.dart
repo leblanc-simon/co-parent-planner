@@ -14,7 +14,7 @@ import 'package:coparentplanner/core/state/provider_retry.dart';
 
 final _signedIn = StateProvider<String?>((_) => null);
 
-/// Lot 11 §3.7 — cycle de vie permission ↔ jeton ↔ enregistrement serveur.
+/// Lot 11 §3.7 — cycle de vie permission ↔ FID ↔ enregistrement serveur.
 void main() {
   late FakePushGateway gateway;
   late MockDeviceRegistration registration;
@@ -23,7 +23,7 @@ void main() {
   const registered = RegisteredDevice(
     userId: 'u-1',
     deviceId: 'dev-1',
-    token: 'jeton-initial',
+    fid: 'fid-initial',
   );
 
   setUp(() {
@@ -32,7 +32,7 @@ void main() {
     when(
       () => registration.register(
         userId: any(named: 'userId'),
-        token: any(named: 'token'),
+        fid: any(named: 'fid'),
         locale: any(named: 'locale'),
       ),
     ).thenAnswer((_) async => registered);
@@ -56,8 +56,8 @@ void main() {
     return container.read(pushControllerProvider.notifier);
   }
 
-  void verifyRegistered(String token) => verify(
-    () => registration.register(userId: 'u-1', token: token, locale: 'fr-FR'),
+  void verifyRegistered(String fid) => verify(
+    () => registration.register(userId: 'u-1', fid: fid, locale: 'fr-FR'),
   ).called(1);
 
   test('permission accordée : l\'appareil est enregistré à l\'ouverture de session', () async {
@@ -65,7 +65,7 @@ void main() {
 
     await start(userId: 'u-1');
 
-    verifyRegistered('jeton-initial');
+    verifyRegistered('fid-initial');
     expect(container.read(pushControllerProvider).registered, isTrue);
     expect(gateway.requests, 0);
   });
@@ -78,7 +78,7 @@ void main() {
       verifyNever(
         () => registration.register(
           userId: any(named: 'userId'),
-          token: any(named: 'token'),
+          fid: any(named: 'fid'),
           locale: any(named: 'locale'),
         ),
       );
@@ -86,7 +86,7 @@ void main() {
       container.read(_signedIn.notifier).state = 'u-1';
       await pumpEventQueue();
 
-      verifyRegistered('jeton-initial');
+      verifyRegistered('fid-initial');
     },
   );
 
@@ -101,7 +101,7 @@ void main() {
     verifyNever(
       () => registration.register(
         userId: any(named: 'userId'),
-        token: any(named: 'token'),
+        fid: any(named: 'fid'),
         locale: any(named: 'locale'),
       ),
     );
@@ -111,7 +111,7 @@ void main() {
     final controller = await start(userId: 'u-1');
 
     expect(await controller.requestPermission(), PushPermission.granted);
-    verifyRegistered('jeton-initial');
+    verifyRegistered('fid-initial');
 
     gateway
       ..current = PushPermission.notDetermined
@@ -120,7 +120,7 @@ void main() {
     verifyNever(
       () => registration.register(
         userId: any(named: 'userId'),
-        token: any(named: 'token'),
+        fid: any(named: 'fid'),
         locale: any(named: 'locale'),
       ),
     );
@@ -144,22 +144,73 @@ void main() {
     },
   );
 
-  test('rotation du jeton par l\'OS : réenregistrement', () async {
+  test(
+    'inscription annoncée aussi par onRegistered : un seul enregistrement',
+    () async {
+      gateway.current = PushPermission.granted;
+      await start(userId: 'u-1');
+      await pumpEventQueue();
+
+      // L'annonce du FID qui vient d'être présenté ne repart pas au serveur.
+      gateway.registered.add('fid-initial');
+      await pumpEventQueue();
+
+      expect(gateway.registrations, 1);
+      verifyRegistered('fid-initial');
+    },
+  );
+
+  test('rotation du FID par FCM : réenregistrement', () async {
     gateway.current = PushPermission.granted;
     await start(userId: 'u-1');
+    verifyRegistered('fid-initial');
 
     gateway
-      ..currentToken = 'jeton-tourne'
-      ..refreshes.add('jeton-tourne');
+      ..currentFid = 'fid-tourne'
+      ..registered.add('fid-tourne');
     await pumpEventQueue();
 
-    verifyRegistered('jeton-tourne');
+    verifyRegistered('fid-tourne');
   });
 
-  test('pas de jeton malgré la permission : push indisponible ici', () async {
+  test('FID annoncé sans permission : rien n\'est enregistré', () async {
+    await start(userId: 'u-1');
+
+    gateway.registered.add('fid-spontane');
+    await pumpEventQueue();
+
+    verifyNever(
+      () => registration.register(
+        userId: any(named: 'userId'),
+        fid: any(named: 'fid'),
+        locale: any(named: 'locale'),
+      ),
+    );
+  });
+
+  test(
+    'FID désinscrit par FCM : l\'enregistrement serveur qui le porte tombe',
+    () async {
+      gateway.current = PushPermission.granted;
+      await start(userId: 'u-1');
+      when(() => registration.current('u-1'))
+          .thenAnswer((_) async => registered);
+
+      gateway.unregistered.add('autre-fid');
+      await pumpEventQueue();
+      verifyNever(() => registration.unregister(any()));
+
+      gateway.unregistered.add('fid-initial');
+      await pumpEventQueue();
+      verify(() => registration.unregister('u-1')).called(1);
+      expect(container.read(pushControllerProvider).registered, isFalse);
+    },
+  );
+
+  test('pas de FID malgré la permission : push indisponible ici', () async {
     gateway
       ..current = PushPermission.granted
-      ..currentToken = null;
+      ..currentFid = null;
 
     await start(userId: 'u-1');
 
@@ -169,27 +220,24 @@ void main() {
     );
   });
 
-  test(
-    'déconnexion : révocation serveur puis jeton invalidé chez Google',
-    () async {
-      gateway.current = PushPermission.granted;
-      final controller = await start(userId: 'u-1');
+  test('déconnexion : révocation serveur puis désinscription FCM', () async {
+    gateway.current = PushPermission.granted;
+    final controller = await start(userId: 'u-1');
 
-      await controller.signOut('u-1');
+    await controller.signOut('u-1');
 
-      verify(() => registration.unregister('u-1')).called(1);
-      expect(gateway.deletions, 1);
-      expect(container.read(pushControllerProvider).registered, isFalse);
-    },
-  );
+    verify(() => registration.unregister('u-1')).called(1);
+    expect(gateway.unregistrations, 1);
+    expect(container.read(pushControllerProvider).registered, isFalse);
+  });
 
-  test('session perdue : seul le jeton est invalidé', () async {
+  test('session perdue : seule la désinscription FCM part', () async {
     final controller = await start(userId: 'u-1');
 
     await controller.forget();
 
     verifyNever(() => registration.unregister(any()));
-    expect(gateway.deletions, 1);
+    expect(gateway.unregistrations, 1);
   });
 
   test(
@@ -206,7 +254,7 @@ void main() {
       verifyNever(
         () => registration.register(
           userId: any(named: 'userId'),
-          token: any(named: 'token'),
+          fid: any(named: 'fid'),
           locale: any(named: 'locale'),
         ),
       );

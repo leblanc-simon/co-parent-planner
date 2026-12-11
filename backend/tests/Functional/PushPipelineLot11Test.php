@@ -259,7 +259,7 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
         $this->handler()($message);
         $this->handler()($message); // rejeu (retry Messenger, second worker)
 
-        $sent = $this->fake()->sentTokens();
+        $sent = $this->fake()->sentFids();
         sort($sent);
         self::assertSame(['jeton-android', 'jeton-ios'], $sent);
         self::assertSame(1, $this->em()->getRepository(AuditLog::class)->count(['action' => AuditAction::NotificationSent]));
@@ -277,7 +277,7 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
 
         $this->handler()($this->message($recipient, $family)); // ne lève pas : rien à rejouer
 
-        $sent = $this->fake()->sentTokens();
+        $sent = $this->fake()->sentFids();
         sort($sent);
         self::assertSame(['jeton-a', 'jeton-b'], $sent);
         self::assertSame(DeviceTokenStatus::Invalid, $this->deviceStatus($dead));
@@ -304,7 +304,7 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
         $this->fake()->willAnswer('jeton-instable', PushResult::Delivered);
         $this->handler()($message);
 
-        self::assertSame(['jeton-ok', 'jeton-instable'], $this->fake()->sentTokens());
+        self::assertSame(['jeton-ok', 'jeton-instable'], $this->fake()->sentFids());
     }
 
     public function testGatewayAuthFailureNeverInvalidatesUserTokens(): void
@@ -361,7 +361,7 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
 
         // Au terme du report, le message déjà différé part sans être re-reporté.
         $this->handler()($message);
-        self::assertSame(['jeton-nuit'], $this->fake()->sentTokens());
+        self::assertSame(['jeton-nuit'], $this->fake()->sentFids());
     }
 
     // --- Contenu ------------------------------------------------------------------------------
@@ -438,7 +438,7 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
         $purger->run(RgpdMode::Live);
         $this->em()->clear();
         $left = array_map(
-            static fn (DeviceToken $d): string => $d->getToken(),
+            static fn (DeviceToken $d): string => $d->getFid(),
             self::getContainer()->get(DeviceTokenRepository::class)->findBy(['user' => $user->getId()]),
         );
         sort($left);

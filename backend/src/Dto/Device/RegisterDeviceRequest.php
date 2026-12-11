@@ -7,7 +7,7 @@ namespace App\Dto\Device;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Enregistrement ou rafraîchissement d'un appareil (Lot 11 US-PUSH-1/2). Rejouable : le même jeton
+ * Enregistrement ou rafraîchissement d'un appareil (Lot 11 US-PUSH-1/2). Rejouable : le même FID
  * renvoyé met à jour l'enregistrement existant au lieu d'en créer un second.
  */
 final class RegisterDeviceRequest
@@ -16,12 +16,16 @@ final class RegisterDeviceRequest
     #[Assert\Choice(choices: ['ios', 'android'], message: 'device.error.platform_invalid')]
     public ?string $platform = null;
 
-    /** Jeton FCM (quelques centaines de caractères) ; au-delà de 4 Kio ce n'est pas un jeton. */
-    #[Assert\NotBlank(message: 'device.error.token_invalid')]
-    #[Assert\Length(max: 4096, maxMessage: 'device.error.token_invalid')]
-    public ?string $token = null;
+    /**
+     * Firebase Installation ID remis par `FirebaseMessaging.onRegistered` : cible « direct-send » de
+     * FCM. Son format n'est pas spécifié par Google (une vingtaine de caractères en pratique) : seule
+     * une borne large est posée, la passerelle étant juge de sa validité au premier envoi.
+     */
+    #[Assert\NotBlank(message: 'device.error.fid_invalid')]
+    #[Assert\Length(max: 512, maxMessage: 'device.error.fid_invalid')]
+    public ?string $fid = null;
 
-    /** Identifiant stable de l'installation de l'app : détecte la rotation du jeton (US-PUSH-2). */
+    /** Identifiant stable de l'installation de l'app : détecte la rotation du FID (US-PUSH-2). */
     #[Assert\Length(max: 128)]
     public ?string $installationId = null;
 

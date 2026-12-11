@@ -14,7 +14,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * US-PUSH-1/2 — enregistre ou rafraîchit l'appareil courant. Idempotent par valeur de jeton : un
+ * US-PUSH-1/2 — enregistre ou rafraîchit l'appareil courant. Idempotent par FID : un
  * rejeu renvoie l'enregistrement existant (201 dans les deux cas, le Lot 11 §2 l'autorise), et
  * l'outbox mobile peut en plus poser un `Idempotency-Key`.
  *

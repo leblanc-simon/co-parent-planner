@@ -9,7 +9,7 @@ part 'device_register_device_request.g.dart';
 /// Appareils du compte courant enregistrés pour le push (Lot 11 §6.2). Ressource **utilisateur** :
 /// aucun `X-Family-Id` requis, et jamais l'appareil d'un autre compte (404, sans révéler qu'il existe).
 ///
-/// Le jeton n'est **jamais** renvoyé : il suffit à pousser du contenu vers l'appareil. La liste ne
+/// Le FID n'est **jamais** renvoyé : il suffit à pousser du contenu vers l'appareil. La liste ne
 /// montre que ce qui permet de reconnaître un appareil avant de le révoquer.
 @JsonSerializable(
   explicitToJson: true,
@@ -20,10 +20,12 @@ class DeviceRegisterDeviceRequest {
   const DeviceRegisterDeviceRequest({
     required this.platform,
 
-    /// Jeton FCM (quelques centaines de caractères) ; au-delà de 4 Kio ce n'est pas un jeton.
-    required this.token,
+    /// Firebase Installation ID remis par `FirebaseMessaging.onRegistered` : cible « direct-send » de
+    /// FCM. Son format n'est pas spécifié par Google (une vingtaine de caractères en pratique) : seule
+    /// une borne large est posée, la passerelle étant juge de sa validité au premier envoi.
+    required this.fid,
 
-    /// Identifiant stable de l'installation de l'app : détecte la rotation du jeton (US-PUSH-2).
+    /// Identifiant stable de l'installation de l'app : détecte la rotation du FID (US-PUSH-2).
     this.installationId,
     this.appVersion,
     this.deviceModel,
@@ -42,11 +44,13 @@ class DeviceRegisterDeviceRequest {
   )
   final DeviceRegisterDeviceRequestPlatform platform;
 
-  /// Jeton FCM (quelques centaines de caractères) ; au-delà de 4 Kio ce n'est pas un jeton.
+  /// Firebase Installation ID remis par `FirebaseMessaging.onRegistered` : cible « direct-send » de
+  /// FCM. Son format n'est pas spécifié par Google (une vingtaine de caractères en pratique) : seule
+  /// une borne large est posée, la passerelle étant juge de sa validité au premier envoi.
   @JsonKey(required: true)
-  final String? token;
+  final String? fid;
 
-  /// Identifiant stable de l'installation de l'app : détecte la rotation du jeton (US-PUSH-2).
+  /// Identifiant stable de l'installation de l'app : détecte la rotation du FID (US-PUSH-2).
   @JsonKey(includeIfNull: false)
   final String? installationId;
 
@@ -61,7 +65,7 @@ class DeviceRegisterDeviceRequest {
 
   static const _knownKeys = <String>{
     "platform",
-    "token",
+    "fid",
     "installationId",
     "appVersion",
     "deviceModel",

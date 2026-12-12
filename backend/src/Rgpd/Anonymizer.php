@@ -12,6 +12,8 @@ use App\Repository\DeviceTokenRepository;
 use App\Repository\InvitationRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\NotificationPrefRepository;
+use App\Repository\RgpdOperationRepository;
+use App\Rgpd\Export\ExportStorage;
 use App\Security\Auth\AuditLogger;
 use App\Security\Auth\RefreshTokenManager;
 use App\Security\Encryption\BlindIndexHasher;
@@ -45,6 +47,8 @@ final class Anonymizer
         private readonly DeviceTokenRepository $deviceTokens,
         private readonly BlindIndexHasher $blindIndex,
         private readonly AuditLogger $audit,
+        private readonly RgpdOperationRepository $operations,
+        private readonly ExportStorage $exportStorage,
     ) {
     }
 
@@ -94,7 +98,9 @@ final class Anonymizer
             return new AnonymizationResult(true, [], 0, 0);
         }
 
-        return $this->em->wrapInTransaction(function () use ($user, $requestedBy, $ip): AnonymizationResult {
+        /** @var list<string> $exportArtifacts */
+        $exportArtifacts = [];
+        $result = $this->em->wrapInTransaction(function () use ($user, $requestedBy, $ip, &$exportArtifacts): AnonymizationResult {
             $memberships = $this->em->getRepository(Membership::class)->findBy(['user' => $user]);
 
             // Garde-fou dernier admin AVANT toute écriture (verrou pessimiste, sérialise la concurrence).
@@ -132,6 +138,14 @@ final class Anonymizer
             $user->setQuietHoursEnd(null);
             $user->setStatus(UserStatus::Deleted);
 
+            // Archives d'export encore stockées (TTL 24 h) : elles contiennent toutes les données du
+            // sujet et survivaient à l'effacement jusqu'à la purge (revue 2026-12). Références
+            // détachées ici, fichiers supprimés après validation de la transaction.
+            foreach ($this->operations->findExportsWithArtifactFor($user) as $operation) {
+                $exportArtifacts[] = (string) $operation->getResultRef();
+                $operation->setResultRef(null);
+            }
+
             // Révocation des sessions (refresh tokens) — réutilisation impossible (§4.8).
             $this->refreshTokens->revokeAllForUser($user);
 
@@ -151,6 +165,12 @@ final class Anonymizer
 
             return new AnonymizationResult(false, $fields, $removed, $prefsRemoved);
         });
+
+        foreach ($exportArtifacts as $key) {
+            $this->exportStorage->delete($key);
+        }
+
+        return $result;
     }
 
     /** @return list<string> */

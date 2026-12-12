@@ -9,6 +9,22 @@ framework:
             cache_pool: cache.app
             lock_factory: null
         # Inscription : par IP (anti-abus, §3.1).
+        # Plafond **par compte**, toutes IP confondues (revue 2026-12) : le limiteur `login`, par
+        # (IP, e-mail), laissait un brute-force distribué sur un seul compte sans limite. Plus large
+        # que `login` pour limiter le verrouillage d'un compte par un tiers.
+        login_account:
+            policy: sliding_window
+            limit: '%env(int:RL_LOGIN_ACCOUNT_LIMIT)%'
+            interval: '1 hour'
+            cache_pool: cache.app
+            lock_factory: null
+        # Demandes de liaison par famille (revue 2026-12) : pas de sollicitation en masse d'autres familles.
+        family_link:
+            policy: sliding_window
+            limit: 20
+            interval: '1 hour'
+            cache_pool: cache.app
+            lock_factory: null
         register:
             policy: sliding_window
             limit: '%env(int:RL_REGISTER_LIMIT)%'

@@ -17,6 +17,7 @@ use App\Security\Auth\AuditLogger;
 use App\Security\Auth\Exception\InvalidCredentialsException;
 use App\Security\Auth\Exception\TooManyAttemptsException;
 use App\Security\Auth\SessionTokens;
+use App\Security\Encryption\BlindIndexHasher;
 use App\Security\Invitation\InvitationAccepter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Clock;
@@ -45,6 +46,8 @@ final class LoginAndAcceptInvitationProcessor implements ProcessorInterface
         private readonly SessionTokens $sessionTokens,
         private readonly RequestStack $requestStack,
         private readonly RateLimiterFactoryInterface $loginLimiter,
+        private readonly RateLimiterFactoryInterface $loginAccountLimiter,
+        private readonly BlindIndexHasher $blind,
         #[Autowire('%env(int:ACCESS_TOKEN_TTL)%')]
         private readonly int $accessTokenTtl,
     ) {
@@ -68,6 +71,11 @@ final class LoginAndAcceptInvitationProcessor implements ProcessorInterface
         $tokens = $this->em->wrapInTransaction(function () use ($data, $ip): array {
             $invitation = $this->accepter->loadPendingForUpdate($data->token);
             $email = mb_strtolower(trim($invitation->getEmail()));
+            // Même plafond par compte que la connexion simple (revue 2026-12).
+            $accountLimit = $this->loginAccountLimiter->create($this->blind->hash($email))->consume(1);
+            if (!$accountLimit->isAccepted()) {
+                throw new TooManyAttemptsException($accountLimit->getRetryAfter()->getTimestamp() - Clock::get()->now()->getTimestamp());
+            }
 
             $user = $this->users->findOneByEmail($email);
             // Défensif : aucun compte → le chemin correct est register-and-accept.

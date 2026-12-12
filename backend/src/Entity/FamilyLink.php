@@ -119,4 +119,15 @@ class FamilyLink
     {
         return $this->family->getId()->equals($from->getId()) ? $this->linkedFamily : $this->family;
     }
+
+    /**
+     * Le nom de l'autre famille est-il visible depuis `$viewpoint` ? Oui une fois le lien actif, et
+     * pour la famille **destinataire** d'une demande (qui doit savoir qui la sollicite). Pas pour
+     * l'initiatrice d'une demande en attente : connaître un identifiant de famille suffisait sinon à
+     * en lire le nom, sans le consentement de celle-ci (revue 2026-12).
+     */
+    public function revealsOtherFamilyNameTo(Family $viewpoint): bool
+    {
+        return $this->status->isActive() || $this->linkedFamily->getId()->equals($viewpoint->getId());
+    }
 }

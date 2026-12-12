@@ -111,4 +111,36 @@ final class IdempotencyTest extends ApiAuthTestCase
         $list = $client->request('GET', '/api/families', ['headers' => $this->bearer($token)]);
         self::assertCount(2, $list->toArray());
     }
+
+    /**
+     * Le rejeu ne court-circuite pas l'autorisation (revue 2026-12) : un membre retiré de la famille
+     * entre l'envoi et le rejeu ne récupère pas la réponse mémorisée (données de la famille).
+     */
+    public function testReplayIsRefusedOnceMembershipIsGone(): void
+    {
+        [$client, $token] = $this->authenticatedClient('idem-revoked@example.com');
+        $familyId = $client->request('POST', '/api/families', [
+            'json' => ['name' => 'Famille R', 'type' => 'separated'],
+            'headers' => $this->bearer($token),
+        ])->toArray()['id'];
+        $otherId = $client->request('POST', '/api/families', [
+            'json' => ['name' => 'Famille S', 'type' => 'separated'],
+            'headers' => $this->bearer($token),
+        ])->toArray()['id'];
+        self::assertIsString($familyId);
+
+        $request = [
+            'json' => ['linkedFamilyId' => $otherId],
+            'headers' => $this->bearer($token) + ['X-Family-Id' => $familyId, 'Idempotency-Key' => 'idem-revoked-key'],
+        ];
+        self::assertSame(201, $client->request('POST', '/api/families/'.$familyId.'/links', $request)->getStatusCode());
+
+        $this->em()->createQuery('DELETE FROM App\\Entity\\Membership m WHERE m.family = :f')
+            ->setParameter('f', \Symfony\Component\Uid\Uuid::fromString($familyId), 'uuid')
+            ->execute();
+
+        $replay = $client->request('POST', '/api/families/'.$familyId.'/links', $request);
+        self::assertGreaterThanOrEqual(400, $replay->getStatusCode());
+        self::assertArrayNotHasKey('idempotent-replayed', $replay->getHeaders(false));
+    }
 }

@@ -44,6 +44,7 @@ final class LoginProcessor implements ProcessorInterface
         private readonly BlindIndexHasher $blind,
         private readonly RequestStack $requestStack,
         private readonly RateLimiterFactoryInterface $loginLimiter,
+        private readonly RateLimiterFactoryInterface $loginAccountLimiter,
         #[Autowire('%env(int:ACCESS_TOKEN_TTL)%')]
         private readonly int $accessTokenTtl,
     ) {
@@ -59,6 +60,12 @@ final class LoginProcessor implements ProcessorInterface
 
         $limiter = $this->loginLimiter->create(($ip ?? 'anon').'|'.$email);
         $limit = $limiter->consume(1);
+        // Second plafond par compte seul : un brute-force réparti sur de nombreuses IP n'est plus illimité.
+        $accountLimiter = $this->loginAccountLimiter->create($this->blind->hash($email));
+        $accountLimit = $accountLimiter->consume(1);
+        if (!$accountLimit->isAccepted()) {
+            $limit = $accountLimit;
+        }
         if (!$limit->isAccepted()) {
             // Empreinte aveugle de l'e-mail (pas de donnée Contact en clair dans audit_logs.metadata).
             $this->audit->log(AuditAction::UserLoginLocked, ip: $ip, metadata: ['email_hash' => $this->blind->hash($email)]);
@@ -92,6 +99,7 @@ final class LoginProcessor implements ProcessorInterface
 
         // Succès : reset du compteur, émission des jetons.
         $limiter->reset();
+        $accountLimiter->reset();
         $user->setLastLoginAt(Clock::get()->now());
         ['access' => $accessToken, 'refresh' => $refreshToken] = $this->sessionTokens->open($user);
         $this->audit->log(AuditAction::UserLoginSuccess, $user, ip: $ip); // flush

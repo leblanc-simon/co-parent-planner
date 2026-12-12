@@ -27,13 +27,16 @@ services:
 
     # Chiffrement applicatif des champs 🔒 (cdc §5.3). Clé hors base, via env (base64 → 32 octets bruts).
     App\Security\Encryption\FieldEncryptor:
+        factory: ['App\Security\Encryption\FieldEncryptor', 'fromKeys']
         arguments:
             $key: '%env(base64:APP_ENCRYPTION_KEY)%'
+            # Anciennes clés maîtresses (rotation, lecture seule) : base64 séparées par des virgules.
+            $previousKeysCsv: '%env(default::APP_ENCRYPTION_PREVIOUS_KEYS)%'
 
     # Blind index (HMAC keyé) pour l'unicité sur champs chiffrés (Invitation.email_hash — §5.1).
     App\Security\Encryption\BlindIndexHasher:
         arguments:
-            $key: '%env(base64:APP_ENCRYPTION_KEY)%'
+            $masterKey: '%env(base64:APP_ENCRYPTION_KEY)%'
 
     # Adaptateur des vacances scolaires : la source officielle est encapsulée (cdc §4.7, Lot 3 §3.10).
     App\Service\Custody\Holidays\SchoolHolidaysProvider: '@App\Service\Custody\Holidays\OpendatasoftSchoolHolidaysProvider'

@@ -116,6 +116,20 @@ php bin/console --env=test doctrine:migrations:migrate -n
 > exemple le découpage horaire `custody_days.segments`) laisse sinon l'ancienne forme en place
 > jusqu'au prochain passage du scheduler (03:00). Commande idempotente, passé figé ; un argument
 > optionnel restreint le recalcul à une famille (`app:custody:regenerate <id-famille>`).
+>
+> **Mise à jour vers le format de chiffrement v2 (2026-12)** : la migration `Version20261212100000`
+> recalcule les empreintes aveugles (clé HMAC désormais dérivée, distincte de la clé AES). Lancer
+> ensuite **une fois** `php bin/console app:encryption:rotate` : il réécrit les champs 🔒 encore au
+> format `enc:v1` (ou en clair, héritage) au format `enc:v2`. Le déchiffrement refuse désormais une
+> valeur non préfixée : ne pas sauter cette étape (`--dry-run` pour compter sans écrire).
+>
+> **Rotation de la clé de chiffrement** : 1) placer l'ancienne clé dans
+> `APP_ENCRYPTION_PREVIOUS_KEYS` (liste base64 séparée par des virgules) et la nouvelle dans
+> `APP_ENCRYPTION_KEY` ; 2) redéployer (les deux clés sont lues, la nouvelle chiffre) ;
+> 3) `php bin/console app:encryption:rotate` (rechiffre tout et recalcule les empreintes) ;
+> 4) retirer l'ancienne clé de `APP_ENCRYPTION_PREVIOUS_KEYS`. Les `email_hash` déjà écrits dans
+> `audit_logs.metadata` ne sont pas recalculables (l'adresse n'y figure pas) : ils restent liés à
+> l'ancienne clé.
 
 **Mercure** (temps réel, hub **1.x**) — lancer le binaire avec le secret `MERCURE_JWT_SECRET`, et le
 `Caddyfile` livré avec lui (`Caddyfile.dev` n'existe plus en 1.0). `SERVER_NAME=':80'` est
@@ -242,7 +256,8 @@ php bin/console api:openapi:export --output=../contracts/openapi.json   # contra
 | Variable | Rôle | Dev (défaut) |
 |---|---|---|
 | `APP_SECRET` | secret Symfony | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
-| `APP_ENCRYPTION_KEY` | clé AES-256-GCM des champs 🔒 (base64, 32 o.) | dev-only — **prod : coffre** |
+| `APP_ENCRYPTION_KEY` | clé maîtresse des champs 🔒 (base64, 32 o.) ; clés AES-256-GCM et HMAC (empreintes aveugles) dérivées par HKDF | dev-only — **prod : coffre** |
+| `APP_ENCRYPTION_PREVIOUS_KEYS` | anciennes clés maîtresses (base64, séparées par `,`), lues seulement pour déchiffrer pendant une rotation (§B, `app:encryption:rotate`) | vide |
 | `DATABASE_URL` | connexion PostgreSQL | `…@127.0.0.1:5432/app` |
 | `JWT_PASSPHRASE` | passphrase de la clé privée JWT | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
 | `MERCURE_JWT_SECRET` | secret de signature des JWT Mercure | dev-only — **prod : valeur propre, la valeur versionnée est refusée** |
@@ -258,6 +273,7 @@ php bin/console api:openapi:export --output=../contracts/openapi.json   # contra
 | `RGPD_ADMIN_STEP_UP_TTL` | TTL (s) du grant step-up admin technique (auth renforcée) | `900` |
 | `RGPD_EU_HOSTING` | hébergement UE confirmé (reporté par le rapport de conformité) | `1` |
 | `RGPD_RETENTION_*` | durées de rétention/purge (comptes inactifs, invitations, exports, journaux, notifications) | 1095 j / 30 j / 24 h / 1095 j / 90 j |
+| `RL_LOGIN_ACCOUNT_LIMIT` | tentatives de connexion max **par compte** et par heure, toutes IP confondues (en plus de `RL_LOGIN_LIMIT` par IP + e-mail) | `20` (E2E/CI : `10000`) |
 | `RL_RGPD_EXPORT_LIMIT` | exports RGPD max par utilisateur et par heure | `5` |
 | `EXPENSE_REMINDER_COOLDOWN_HOURS` | délai minimal entre deux rappels **d'une même dépense** (module Dépenses, Lot 10) — anti-harcèlement, un dépassement répond 429 | `72` |
 | `FCM_CREDENTIALS_FILE` | chemin du JSON du compte de service Firebase (push mobile, Lot 11) — **hors dépôt, hors web-root** ; vide = canal push éteint (§G) | vide |

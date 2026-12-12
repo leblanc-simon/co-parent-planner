@@ -117,6 +117,7 @@ jobs:
       MESSENGER_TRANSPORT_DSN: 'sync://'
       # Rate-limiting relâché : la suite E2E crée de nombreux comptes/connexions par run (une seule IP).
       RL_LOGIN_LIMIT: '10000'
+      RL_LOGIN_ACCOUNT_LIMIT: '10000'
       RL_REGISTER_LIMIT: '10000'
       RL_FORGOT_LIMIT: '10000'
       MAILER_DSN: 'smtp://127.0.0.1:1025'

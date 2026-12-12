@@ -92,6 +92,29 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
     }
 
     /**
+     * Le lien de l'e-mail désigne la famille de la notification (revue 2026-12) : un membre de
+     * plusieurs familles n'atterrit plus sur l'écran de sa famille active du moment.
+     */
+    public function testEmailLinkCarriesTheFamily(): void
+    {
+        self::createClient();
+        $recipient = $this->createActiveUser('link-recipient@example.com');
+        [$family, $parent] = $this->seedCouple(withPartner: false);
+
+        $handler = self::getContainer()->get(SendNotificationHandler::class);
+        self::assertInstanceOf(SendNotificationHandler::class, $handler);
+        $handler(new SendNotification(
+            'custody_changed:fact-link:'.$recipient->getId(),
+            (string) $recipient->getId(),
+            (string) $family->getId(),
+            'custody_changed',
+            ['date' => '2026-09-12', 'membershipId' => (string) $parent->getId()],
+        ));
+
+        self::assertStringContainsString('/garde?family='.$family->getId(), $this->lastEmailBody());
+    }
+
+    /**
      * Sans conjoint, le foyer est le parent seul — la phrase reste juste, elle ne devient pas
      * « Sophie et  ».
      */

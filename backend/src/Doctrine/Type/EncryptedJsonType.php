@@ -46,8 +46,8 @@ final class EncryptedJsonType extends Type
             return null;
         }
 
-        // `decrypt()` renvoie tel quel ce qui n'est pas préfixé `enc:v1:` : une ligne héritée écrite
-        // en JSON clair se relit donc sans traitement particulier (et se réécrit chiffrée).
+        // `decrypt()` refuse une valeur non chiffrée (revue 2026-12) : d'éventuels clairs hérités sont
+        // chiffrés en place par `app:encryption:rotate`, étape de mise à jour.
         $json = EncryptedStringType::sharedEncryptor()->decrypt((string) $value);
         if (null === $json || '' === $json) {
             return [];

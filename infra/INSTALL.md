@@ -31,6 +31,10 @@ matérialisée (`app:custody:regenerate`, voir B.2). Services exposés :
 | PostgreSQL | localhost:5432 | base (app/!ChangeMe!/app) |
 | Redis | localhost:6379 | cache / rate-limit |
 
+> **Développement uniquement.** Tous les ports sont publiés sur `127.0.0.1` seulement : les secrets
+> de cette stack (mot de passe PostgreSQL, Redis sans mot de passe, clé Mercure qui permet de forger
+> un abonnement à n'importe quel topic) sont versionnés, donc publics. Ne pas l'exposer sur le réseau.
+
 `worker` (Messenger) et `scheduler` tournent en arrière-plan. Vérification :
 ```bash
 curl -fsS http://localhost:8000/api/docs.json | head -c 200
@@ -80,6 +84,16 @@ APP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
 MAILER_DSN="smtp://127.0.0.1:1025"
 ```
 > L'application **refuse de démarrer** (fail-fast) si `APP_ENCRYPTION_KEY` ou les clés JWT manquent.
+> En `APP_ENV=prod`, elle refuse aussi de démarrer si `APP_SECRET`, `APP_ENCRYPTION_KEY`,
+> `JWT_PASSPHRASE` ou `MERCURE_JWT_SECRET` vaut une **valeur de développement versionnée** (`.env`,
+> `infra/docker-compose.yml`, CI) : chacun doit recevoir une valeur propre au déploiement
+> (`ProductionSecretsGuard`).
+>
+> **En-têtes HTTP de sécurité** : l'application pose elle-même CSP (nonce par requête,
+> `frame-ancestors 'none'`), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+> `Permissions-Policy`, et HSTS sur les réponses HTTPS (`SecurityHeadersSubscriber`). Un proxy
+> frontal ne doit pas les écraser ; si le hub Mercure est sur une autre origine que l'app,
+> `MERCURE_PUBLIC_URL` est ajoutée d'office à `connect-src`.
 
 **Clés JWT** (lexik) :
 ```bash
@@ -227,11 +241,11 @@ php bin/console api:openapi:export --output=../contracts/openapi.json   # contra
 
 | Variable | Rôle | Dev (défaut) |
 |---|---|---|
-| `APP_SECRET` | secret Symfony | dev-only (`.env`) |
+| `APP_SECRET` | secret Symfony | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
 | `APP_ENCRYPTION_KEY` | clé AES-256-GCM des champs 🔒 (base64, 32 o.) | dev-only — **prod : coffre** |
 | `DATABASE_URL` | connexion PostgreSQL | `…@127.0.0.1:5432/app` |
-| `JWT_PASSPHRASE` | passphrase de la clé privée JWT | dev-only (`.env`) |
-| `MERCURE_JWT_SECRET` | secret de signature des JWT Mercure | dev-only |
+| `JWT_PASSPHRASE` | passphrase de la clé privée JWT | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
+| `MERCURE_JWT_SECRET` | secret de signature des JWT Mercure | dev-only — **prod : valeur propre, la valeur versionnée est refusée** |
 | `MERCURE_JWT_ISSUER` | claim `iss` des jetons Mercure ; doit figurer dans `MERCURE_TRUSTED_ISSUERS` du hub | `https://localhost` (défaut du hub) — **prod : URL publique de l'app** |
 | `MERCURE_COOKIE_NAME` | nom du cookie d'abonnement web ; doit égaler `cookie_name` du hub | `mercure_access_token` — **prod HTTPS : `__Secure-mercure_access_token`** |
 | `MERCURE_COOKIE_DOMAIN` | domaine du cookie d'abonnement temps réel du web ; à renseigner (domaine parent, ex. `.example.org`) **seulement** si le hub est sur un autre sous-domaine que l'app | vide (hôte de l'app) |
@@ -307,11 +321,17 @@ Mêmes valeurs des deux côtés (elles pointent vers le même dépôt `match` et
 
 | Secret | Rôle | GitHub Actions | Codemagic (groupe `ios_signing`) |
 |---|---|---|---|
-| `MATCH_GIT_URL` | URL du dépôt de certificats | Repository secret | variable de groupe |
-| `MATCH_PASSWORD` | passphrase de déchiffrement `match` | Repository secret | variable de groupe (masquée) |
-| `MATCH_GIT_TOKEN` | token d'accès (lecture seule) au dépôt de certificats | Repository secret | variable de groupe |
-| `ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_CONTENT` | clé API App Store Connect (upload TestFlight) | Repository secrets | variables de groupe |
-| `APPLE_TEAM_ID` | identifiant d'équipe Apple | Repository secret | variable de groupe |
+| `MATCH_GIT_URL` | URL du dépôt de certificats | Environment secret (`ios-signing`) | variable de groupe |
+| `MATCH_PASSWORD` | passphrase de déchiffrement `match` | Environment secret (`ios-signing`) | variable de groupe (masquée) |
+| `MATCH_GIT_TOKEN` | token d'accès (lecture seule) au dépôt de certificats | Environment secret (`ios-signing`) | variable de groupe |
+| `ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_CONTENT` | clé API App Store Connect (upload TestFlight) | Environment secrets (`ios-signing`) | variables de groupe |
+| `APPLE_TEAM_ID` | identifiant d'équipe Apple | Environment secret (`ios-signing`) | variable de groupe |
+
+**Environment GitHub `ios-signing` (obligatoire)** : le job `build-ios` s'y rattache. Le créer
+(Settings → Environments) avec : *Required reviewers* (au moins un mainteneur), *Deployment
+branches and tags* limité à `main` et aux tags `v*`, et y déclarer les secrets ci-dessus — **pas** en
+Repository secrets, sinon tout collaborateur pourrait lancer le workflow sur sa propre branche avec un
+`Fastfile` modifié et les lire. Supprimer les éventuels Repository secrets homonymes.
 
 **Formats attendus** (identiques des deux côtés) :
 - `ASC_KEY_CONTENT` = **contenu du fichier `.p8` encodé en base64** (`base64 -i ~/secrets/AuthKey_XXXX.p8`,

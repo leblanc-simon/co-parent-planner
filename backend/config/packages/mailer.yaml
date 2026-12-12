@@ -1,3 +1,10 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+
+# Tests : l'envoi est synchrone (SendEmailMessage non routé), il ne doit joindre aucun SMTP. Les
+# e-mails restent observables via le MessageLoggerListener (`mailer.message_logger_listener`).
+when@test:
+    framework:
+        mailer:
+            dsn: 'null://null'

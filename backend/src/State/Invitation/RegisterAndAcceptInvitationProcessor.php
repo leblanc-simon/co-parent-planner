@@ -15,10 +15,9 @@ use App\Exception\AccountAlreadyExistsException;
 use App\Repository\UserRepository;
 use App\Security\Auth\AuditLogger;
 use App\Security\Auth\Exception\TooManyAttemptsException;
-use App\Security\Auth\RefreshTokenManager;
+use App\Security\Auth\SessionTokens;
 use App\Security\Invitation\InvitationAccepter;
 use Doctrine\ORM\EntityManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -42,8 +41,7 @@ final class RegisterAndAcceptInvitationProcessor implements ProcessorInterface
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly InvitationAccepter $accepter,
         private readonly AuditLogger $audit,
-        private readonly JWTTokenManagerInterface $jwtManager,
-        private readonly RefreshTokenManager $refreshTokens,
+        private readonly SessionTokens $sessionTokens,
         private readonly RequestStack $requestStack,
         private readonly RateLimiterFactoryInterface $registerLimiter,
         #[Autowire('%env(int:ACCESS_TOKEN_TTL)%')]
@@ -94,10 +92,7 @@ final class RegisterAndAcceptInvitationProcessor implements ProcessorInterface
 
             // Session ouverte immédiatement : jetons émis dans la transaction (RefreshTokenManager
             // persiste sans flush ; wrapInTransaction flushe au commit).
-            return [
-                'access' => $this->jwtManager->create($user),
-                'refresh' => $this->refreshTokens->issue($user),
-            ];
+            return $this->sessionTokens->open($user);
         });
 
         // Cookies HttpOnly posés par AuthCookieSubscriber (web) ; corps consommé par le mobile.

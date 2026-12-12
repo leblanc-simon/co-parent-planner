@@ -15,15 +15,18 @@
         <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
         {% block stylesheets %}{% endblock %}
 
+        {# Nonce CSP (revue 2026-12 M5) : seuls les scripts inline de l'importmap s'exécutent ; Turbo
+           lit la balise meta pour les éléments qu'il insère. #}
+        <meta name="csp-nonce" content="{{ csp_nonce() }}">
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', {nonce: csp_nonce()}) }}{% endblock %}
         {% endblock %}
 
         {% set frankenphpHotReload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
         {% if frankenphpHotReload %}
         <meta name="frankenphp-hot-reload:url" content="{{ frankenphpHotReload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
+        <script src="https://cdn.jsdelivr.net/npm/idiomorph" nonce="{{ csp_nonce() }}"></script>
+        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module" nonce="{{ csp_nonce() }}"></script>
         {% endif %}
     </head>
     <body>

@@ -7,6 +7,8 @@
 #
 # Déclenchement : MANUEL (workflow_dispatch, choix build|release) ou push d'un tag v* (release).
 # Jamais d'upload TestFlight sur simple commit (§6.2). Certificats en lecture seule (§6.3).
+# Actions tierces épinglées par SHA de commit (un tag mobile peut être repointé par un tiers
+# vers du code qui lirait les secrets de signature) ; le tag d'origine figure en commentaire.
 name: iOS build
 
 on:
@@ -44,7 +46,7 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -64,6 +66,11 @@ jobs:
     name: iOS (.ipa signé via Fastlane match)
     needs: mobile-tests
     runs-on: macos-latest
+    # Secrets de signature confinés à l'environment `ios-signing` (revue 2026-12 M7) : sans lui,
+    # tout collaborateur pouvait lancer ce workflow sur une branche à lui, avec un Fastfile modifié
+    # qui exfiltre MATCH_PASSWORD et la clé App Store Connect. L'environment doit exiger une
+    # relecture et restreindre les refs de déploiement (main + tags v*) — infra/INSTALL.md §E.2.
+    environment: ios-signing
     defaults:
       run:
         working-directory: mobile
@@ -107,7 +114,7 @@ jobs:
         run: |
           echo "MATCH_GIT_BASIC_AUTHORIZATION=$(printf 'x-access-token:%s' "$MATCH_GIT_TOKEN" | base64 | tr -d '\n')" >> "$GITHUB_ENV"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -121,7 +128,7 @@ jobs:
           git diff --exit-code lib/api/generated \
             || { echo "::error::Client Dart désaligné de l'OpenAPI — régénérez et committez."; exit 1; }
 
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: '3.3'
           bundler-cache: true

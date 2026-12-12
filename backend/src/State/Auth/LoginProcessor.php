@@ -15,10 +15,9 @@ use App\Security\Auth\AuditLogger;
 use App\Security\Auth\Exception\EmailNotVerifiedException;
 use App\Security\Auth\Exception\InvalidCredentialsException;
 use App\Security\Auth\Exception\TooManyAttemptsException;
-use App\Security\Auth\RefreshTokenManager;
+use App\Security\Auth\SessionTokens;
 use App\Security\Encryption\BlindIndexHasher;
 use Doctrine\ORM\EntityManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -40,8 +39,7 @@ final class LoginProcessor implements ProcessorInterface
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $passwordHasher,
-        private readonly JWTTokenManagerInterface $jwtManager,
-        private readonly RefreshTokenManager $refreshTokens,
+        private readonly SessionTokens $sessionTokens,
         private readonly AuditLogger $audit,
         private readonly BlindIndexHasher $blind,
         private readonly RequestStack $requestStack,
@@ -95,8 +93,7 @@ final class LoginProcessor implements ProcessorInterface
         // Succès : reset du compteur, émission des jetons.
         $limiter->reset();
         $user->setLastLoginAt(Clock::get()->now());
-        $accessToken = $this->jwtManager->create($user);
-        $refreshToken = $this->refreshTokens->issue($user);
+        ['access' => $accessToken, 'refresh' => $refreshToken] = $this->sessionTokens->open($user);
         $this->audit->log(AuditAction::UserLoginSuccess, $user, ip: $ip); // flush
 
         $request?->attributes->set('_auth_tokens', ['access' => $accessToken, 'refresh' => $refreshToken]);

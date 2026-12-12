@@ -57,10 +57,33 @@ class AppDatabase extends _$AppDatabase {
   );
 }
 
+/// Sous-dossier de la base locale. Sur iOS, `AppDelegate` l'exclut de la
+/// sauvegarde iCloud/Finder (`isExcludedFromBackup`, hérité par son contenu,
+/// fichiers `-wal`/`-shm` compris) : messages, notes, infos enfant et outbox ne
+/// doivent pas quitter l'appareil (revue 2026-12 M6). Android : déjà exclu
+/// (`allowBackup="false"`). Nom partagé avec `ios/Runner/AppDelegate.swift`.
+const offlineStorageDirectory = 'offline';
+
+const _databaseFileName = 'coparentplanner.sqlite';
+
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
-    final dir = await getApplicationSupportDirectory();
-    final file = File(p.join(dir.path, 'coparentplanner.sqlite'));
+    final support = await getApplicationSupportDirectory();
+    final dir = Directory(p.join(support.path, offlineStorageDirectory));
+    await dir.create(recursive: true);
+    final file = File(p.join(dir.path, _databaseFileName));
+    await _moveLegacyDatabase(support, file);
     return NativeDatabase.createInBackground(file);
   });
+}
+
+/// Déplace la base d'avant la revue 2026-12 (racine d'Application Support,
+/// sauvegardée) dans le dossier exclu, sans perdre l'outbox non synchronisée.
+Future<void> _moveLegacyDatabase(Directory support, File target) async {
+  final legacy = File(p.join(support.path, _databaseFileName));
+  if (!await legacy.exists() || await target.exists()) return;
+  for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+    final from = File('${legacy.path}$suffix');
+    if (await from.exists()) await from.rename('${target.path}$suffix');
+  }
 }

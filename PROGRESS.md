@@ -498,6 +498,39 @@ web-e2e/scripts/e2e-local.sh --project=desktop  # seulement le parcours desktop
 
 ## 6. Journal (du plus récent au plus ancien)
 
+### 2026-12-12 — Revue de sécurité : constats haute et moyenne corrigés
+
+Revue sécurité et qualité de tout le dépôt (4 angles : authentification, autorisation, front web,
+données/infra/mobile). Aucun constat critique ; cloisonnement famille, Voters, module dépenses,
+dernier admin et chiffrement 🔒 jugés sains. Corrigés :
+
+- **H1 — session révocable.** Le JWT d'accès porte `sid` (famille de refresh tokens) ;
+  `SessionClaimListener` refuse un JWT dont la session n'a plus de refresh token actif. Le reset du
+  mot de passe, la déconnexion et la détection de rejeu coupent donc aussi les JWT déjà émis et la
+  session web glissante, qui se prolongeait jusque-là indéfiniment. Corollaire : une session web
+  dure au plus `REFRESH_TOKEN_TTL` (30 j) sans passage par `/api/auth/refresh`.
+  `RevokedSessionCookieListener` écarte avant le pare-feu un cookie révoqué mais encore dans son TTL
+  (sinon lexik répondait 401 JSON partout, `/login` compris : trouvé par `AuthFlowTest`).
+- **H2 — file Messenger.** `SendEmailMessage` n'est plus routé vers `async` : l'e-mail **rendu**
+  (liens de reset et d'invitation, adresse 🔒) était sérialisé en clair dans `messenger_messages`, et
+  sans limite dans `failed`. L'envoi se fait dans le handler (worker) ; `SendInvitationEmail.toEmail`
+  est chiffré. Mailer `null://` en test, e-mails observés via `mailer.message_logger_listener`.
+- **M1** — déconnexion : révocation de la session par `sid` (le cookie `refresh_token` n'atteint
+  jamais `/logout`), effacement du cookie Mercure. **M2** — rotation de refresh token et jetons à
+  usage unique atomiques (`UPDATE … WHERE … IS NULL`). **M3** — `ProductionSecretsGuard` : refus de
+  démarrer en prod avec un secret de dev versionné. **M4** — stacks Docker de dev publiées sur
+  127.0.0.1. **M5** — en-têtes de sécurité, CSP à nonce : l'import CSS de `app.js` (remplacé par un
+  module `data:` bloqué par la CSP, ce qui cassait tout le JS — vu en navigateur) devient un `<link>`.
+  **M6** — iOS : base Drift dans `Application Support/offline`, exclu de la sauvegarde. **M7** — CI :
+  job de signature sous l'environment `ios-signing`, actions tierces épinglées par SHA.
+
+Portes : backend **623 tests / 55 914 assertions**, PHPStan 0, cs-fixer 0, Twig 39, OpenAPI
+inchangé ; front vérifié en navigateur (connexion + 6 écrans, aucune violation CSP). **Non exécutés** :
+E2E Playwright (stack Mailpit/Mercure non disponible ici) et mobile (Flutter absent) — à passer en CI.
+**Action mainteneur** : créer l'environment GitHub `ios-signing` et y déplacer les secrets
+(`INSTALL.md §E.2`). **Reste ouvert** (constats bas) : clés Mercure éditeur/abonné distinctes,
+SQLCipher mobile, séparation des clés AES/HMAC, i18n du front web.
+
 ### 2026-12-11 — Push : du jeton FCM au FID (« direct-send »)
 
 Firebase Messaging 17 déprécie `getToken()`, `deleteToken()` et `onTokenRefresh` au profit de

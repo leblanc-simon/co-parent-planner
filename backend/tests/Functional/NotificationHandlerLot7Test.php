@@ -18,7 +18,6 @@ use App\Repository\NotificationDispatchRepository;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * Lot 7 — le worker d'envoi rend le template et compose l'e-mail sans lever, et marque l'idempotence
@@ -177,21 +176,16 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
 
     private function lastEmailBody(): string
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $sent = array_values(array_filter(
-            $transport->getSent(),
-            static fn ($e): bool => $e->getMessage() instanceof SendEmailMessage,
-        ));
+        $logger = self::getContainer()->get('mailer.message_logger_listener');
+        self::assertInstanceOf(MessageLoggerListener::class, $logger);
+        $sent = $logger->getEvents()->getMessages();
         self::assertNotEmpty($sent);
 
-        $last = end($sent);
-        self::assertNotFalse($last);
-        $message = $last->getMessage();
-        self::assertInstanceOf(SendEmailMessage::class, $message);
-        $email = $message->getMessage();
+        $email = end($sent);
         self::assertInstanceOf(TemplatedEmail::class, $email);
-        $body = $email->getContext()['body'] ?? '';
+        // Envoi synchrone : l'e-mail est déjà rendu (le Mailer vide alors son contexte) — on lit
+        // la partie texte, qui reprend le corps.
+        $body = $email->getTextBody();
         self::assertIsString($body);
 
         return $body;

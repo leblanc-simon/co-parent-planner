@@ -52,10 +52,19 @@ final class SessionRevocationTest extends WebTestCase
         $this->refreshTokens()->revokeAllForUser($user);
 
         // Le navigateur garde son cookie d'accès, encore dans son TTL : il ne doit plus authentifier,
-        // ni être prolongé.
+        // ni être prolongé — il est effacé, et le visiteur traité en anonyme (redirection, pas 401).
         $client->request('GET', '/');
         self::assertResponseRedirects('/login');
-        self::assertArrayNotHasKey('access_token', $this->responseCookies($client));
+        $cleared = $this->responseCookies($client)['access_token'] ?? null;
+        self::assertInstanceOf(Cookie::class, $cleared);
+        self::assertEmpty($cleared->getValue());
+
+        // Et la page de connexion comme la connexion restent accessibles (pas de 401 sur cookie révoqué).
+        $client->request('GET', '/login');
+        self::assertResponseIsSuccessful();
+        $this->login($client);
+        $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
     }
 
     public function testWebLogoutRevokesTheSessionServerSide(): void

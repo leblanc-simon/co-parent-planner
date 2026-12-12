@@ -22,10 +22,10 @@ final class ProductionSecretsGuardTest extends TestCase
         $dotEnv = (string) file_get_contents(\dirname(__DIR__, 3).'/.env');
         foreach (ProductionSecretsGuard::VARIABLES as $name) {
             self::assertMatchesRegularExpression('/^'.$name.'=/m', $dotEnv, $name.' doit rester déclaré dans .env');
-            preg_match('/^'.$name.'="?([^"\n]*)"?$/m', $dotEnv, $m);
+            self::assertSame(1, preg_match('/^'.$name.'="?([^"\n]*)"?$/m', $dotEnv, $m));
 
             try {
-                ProductionSecretsGuard::assertNoDevSecrets([$name => $m[1]]);
+                ProductionSecretsGuard::assertNoDevSecrets([$name => $m[1] ?? '']);
                 self::fail($name.' : la valeur de .env doit être refusée en prod (empreinte à ajouter).');
             } catch (\RuntimeException $e) {
                 self::assertStringContainsString($name, $e->getMessage());

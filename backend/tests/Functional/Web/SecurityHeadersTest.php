@@ -28,8 +28,8 @@ final class SecurityHeadersTest extends WebTestCase
         self::assertStringContainsString("object-src 'none'", $csp);
         self::assertStringNotContainsString('unsafe-inline\' \'nonce', $csp);
         self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $csp);
-        preg_match("/'nonce-([^']+)'/", $csp, $m);
-        $nonce = $m[1];
+        self::assertSame(1, preg_match("/'nonce-([^']+)'/", $csp, $m));
+        $nonce = $m[1] ?? '';
 
         // Tous les scripts inline (importmap) portent le nonce, publié aussi pour Turbo.
         $crawler = $client->getCrawler();

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Security\Auth\RefreshTokenManager;
+use App\Security\Auth\SessionTokens;
+use App\Web\MercureSubscription;
 use App\Web\NextTarget;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Écrans d'auth server-rendered (cdc §4.3). Les formulaires postent en JSON à l'API ; les cookies
@@ -80,7 +83,7 @@ final class SecurityController extends AbstractController
     }
 
     #[Route('/logout', name: 'app_logout', methods: ['POST'])]
-    public function logout(Request $request, RefreshTokenManager $refreshTokens, EntityManagerInterface $em): Response
+    public function logout(Request $request, RefreshTokenManager $refreshTokens, EntityManagerInterface $em, MercureSubscription $mercure): Response
     {
         // CSRF sans session (`csrf.yaml` : stateless_token_ids, double-submit cookie) : un site tiers
         // ne peut plus forcer la déconnexion par un simple formulaire auto-posté (revue C22).
@@ -88,6 +91,15 @@ final class SecurityController extends AbstractController
             return $this->redirectToRoute('app_home');
         }
 
+        // Ferme la session côté serveur : le cookie `refresh_token` (chemin `/api/auth/refresh`)
+        // n'est jamais envoyé à `/logout`, la révocation par cookie ne s'exécutait donc pas (revue
+        // 2026-12 M1). On révoque la famille de la session portée par le JWT (`sid`), ce qui
+        // invalide aussi le JWT d'accès lui-même. `getUser()` déclenche l'authentification paresseuse.
+        $this->getUser();
+        $sessionId = $request->attributes->get(SessionTokens::REQUEST_ATTRIBUTE);
+        if ($sessionId instanceof Uuid) {
+            $refreshTokens->revokeSession($sessionId);
+        }
         $refresh = $request->cookies->get('refresh_token');
         if (\is_string($refresh) && '' !== $refresh) {
             $refreshTokens->revoke($refresh);
@@ -103,6 +115,7 @@ final class SecurityController extends AbstractController
         $secure = $request->isSecure();
         $response->headers->clearCookie('access_token', '/', null, $secure, true, Cookie::SAMESITE_LAX);
         $response->headers->clearCookie('refresh_token', '/api/auth/refresh', null, $secure, true, Cookie::SAMESITE_LAX);
+        $mercure->detach($response);
 
         // Le pare-feu web est désormais `stateless` (plus de token en session), mais un navigateur
         // peut encore porter un `PHPSESSID` antérieur au correctif, ou une session ouverte par un

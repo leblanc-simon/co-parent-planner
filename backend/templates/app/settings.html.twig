@@ -376,7 +376,7 @@
     <ul class="links">
         {% for link in links %}
         <li>
-            <span>{{ link.otherFamily(family).name }} · <em>{{ link.status.value }}</em></span>
+            <span>{{ link.revealsOtherFamilyNameTo(family) ? link.otherFamily(family).name : 'family.links.pending_outgoing'|trans }} · <em>{{ link.status.value }}</em></span>
             <span>
                 {% if isAdmin and link.status.value == 'pending' and link.linkedFamily.id == family.id %}
                     <button class="btn btn--ghost" type="button" data-action="settings#activateLink" data-link-id="{{ link.id }}">Activer</button>

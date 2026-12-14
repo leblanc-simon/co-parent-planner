@@ -86,7 +86,7 @@ final class EncryptionAtRestTest extends KernelTestCase
         foreach ($cases as [$sql, $id, $clearFragment]) {
             $raw = $conn->fetchOne($sql, [$id]);
             self::assertIsString($raw);
-            self::assertStringStartsWith('enc:v1:', $raw, "$sql doit être chiffré");
+            self::assertStringStartsWith('enc:v2:', $raw, "$sql doit être chiffré");
             self::assertStringNotContainsString($clearFragment, $raw, "$sql ne doit pas révéler le clair");
         }
 

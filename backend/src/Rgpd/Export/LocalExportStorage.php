@@ -26,8 +26,12 @@ final class LocalExportStorage implements ExportStorage
 
     public function store(string $key, string $contents): void
     {
-        $this->fs->mkdir($this->directory);
-        $this->fs->dumpFile($this->path($key), $contents);
+        // Archives de données personnelles : lisibles par le seul compte du serveur (revue 2026-12).
+        // `dumpFile` appliquait l'umask (0644 en général) : tout compte local pouvait les lire.
+        $this->fs->mkdir($this->directory, 0700);
+        $path = $this->path($key);
+        $this->fs->dumpFile($path, $contents);
+        $this->fs->chmod($path, 0600);
     }
 
     public function read(string $key): string

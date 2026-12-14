@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\RgpdOperation;
+use App\Entity\User;
 use App\Enum\RgpdOperationStatus;
 use App\Enum\RgpdOperationType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -86,6 +87,24 @@ class RgpdOperationRepository extends ServiceEntityRepository
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Exports d'un sujet dont l'archive est encore stockée (effacement du compte).
+     *
+     * @return list<RgpdOperation>
+     */
+    public function findExportsWithArtifactFor(User $subject): array
+    {
+        /** @var list<RgpdOperation> $result */
+        $result = $this->createQueryBuilder('o')
+            ->andWhere('o.type = :type')->setParameter('type', RgpdOperationType::Export)
+            ->andWhere('o.subjectUser = :subject')->setParameter('subject', $subject)
+            ->andWhere('o.resultRef IS NOT NULL')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
     }
 
     /**

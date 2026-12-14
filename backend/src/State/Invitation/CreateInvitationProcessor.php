@@ -112,7 +112,7 @@ final class CreateInvitationProcessor implements ProcessorInterface
         ); // flush
 
         $this->bus->dispatch(new SendInvitationEmail(
-            toEmail: $email,
+            toEmail: (string) $this->encryptor->encrypt($email),
             locale: $this->users->findOneByEmail($email)?->getLocale() ?? 'fr-FR',
             familyName: $family->getName(),
             role: $role->value,

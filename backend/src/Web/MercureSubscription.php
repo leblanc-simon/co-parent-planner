@@ -77,4 +77,21 @@ final class MercureSubscription
                 ->withExpires($expiresAt),
         );
     }
+
+    /**
+     * Efface le cookie d'abonnement (déconnexion) : sans cela il restait valide jusqu'à une heure,
+     * et un onglet resté ouvert sur un appareil partagé continuait de recevoir les mises à jour.
+     */
+    public function detach(Response $response): void
+    {
+        $name = $this->hub->getCookieName();
+        $response->headers->clearCookie(
+            $name,
+            '/.well-known/mercure',
+            null === $this->cookieDomain || '' === $this->cookieDomain ? null : $this->cookieDomain,
+            str_starts_with($name, '__Secure-') || str_starts_with($this->hub->getPublicUrl(), 'https://'),
+            true,
+            Cookie::SAMESITE_LAX,
+        );
+    }
 }

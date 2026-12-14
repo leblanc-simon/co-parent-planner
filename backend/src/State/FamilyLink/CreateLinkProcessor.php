@@ -19,9 +19,12 @@ use App\Exception\SelfLinkForbiddenException;
 use App\Repository\FamilyLinkRepository;
 use App\Repository\FamilyRepository;
 use App\Security\Auth\AuditLogger;
+use App\Security\Auth\Exception\TooManyAttemptsException;
 use App\Security\FamilyScope;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -39,6 +42,7 @@ final class CreateLinkProcessor implements ProcessorInterface
         private readonly FamilyLinkRepository $links,
         private readonly AuditLogger $audit,
         private readonly RequestStack $requestStack,
+        private readonly RateLimiterFactoryInterface $familyLinkLimiter,
     ) {
     }
 
@@ -50,11 +54,19 @@ final class CreateLinkProcessor implements ProcessorInterface
         $ctx = $this->scope->require();
         $this->scope->denyUnless($ctx, RightDomain::FamilySettings, RightLevel::Edit);
 
-        if ($data->linkedFamilyId === (string) $ctx->family->getId()) {
+        // Comparaison d'UUID, pas de chaînes : l'identifiant de sa propre famille en majuscules
+        // contournait la garde et finissait en 500 sur la contrainte SQL (revue 2026-12).
+        $targetId = Uuid::fromString($data->linkedFamilyId);
+        if ($targetId->equals($ctx->family->getId())) {
             throw new SelfLinkForbiddenException();
         }
 
-        $target = $this->families->find(Uuid::fromString($data->linkedFamilyId));
+        $limit = $this->familyLinkLimiter->create((string) $ctx->family->getId())->consume(1);
+        if (!$limit->isAccepted()) {
+            throw new TooManyAttemptsException($limit->getRetryAfter()->getTimestamp() - Clock::get()->now()->getTimestamp());
+        }
+
+        $target = $this->families->find($targetId);
         if (!$target instanceof Family) {
             // Non énumérant : ne révèle pas l'existence d'autres familles.
             throw new LinkNotFoundException();

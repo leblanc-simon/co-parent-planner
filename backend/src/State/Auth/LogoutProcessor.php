@@ -12,9 +12,11 @@ use App\Entity\User;
 use App\Enum\AuditAction;
 use App\Security\Auth\AuditLogger;
 use App\Security\Auth\RefreshTokenManager;
+use App\Security\Auth\SessionTokens;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -40,13 +42,23 @@ final class LogoutProcessor implements ProcessorInterface
         \assert($data instanceof LogoutRequest);
 
         $request = $this->requestStack->getCurrentRequest();
+        // Authentifie (pare-feu paresseux) avant de lire le `sid` déposé par SessionClaimListener.
+        $user = $this->security->getUser();
+
+        // Ferme toute la session portée par le JWT : le cookie `refresh_token` (chemin
+        // `/api/auth/refresh`) n'est pas envoyé ici par le navigateur, si bien que la déconnexion
+        // web ne révoquait rien côté serveur (revue 2026-12 M1). Le refresh token explicite (mobile)
+        // reste accepté, pour une session dont le JWT d'accès aurait déjà expiré.
+        $sessionId = $request?->attributes->get(SessionTokens::REQUEST_ATTRIBUTE);
+        if ($sessionId instanceof Uuid) {
+            $this->refreshTokens->revokeSession($sessionId);
+        }
         $plaintext = $data->refreshToken ?? $request?->cookies->get('refresh_token');
         if (null !== $plaintext && '' !== $plaintext) {
             $this->refreshTokens->revoke($plaintext);
             $this->em->flush();
         }
 
-        $user = $this->security->getUser();
         $this->audit->log(
             AuditAction::UserLogout,
             $user instanceof User ? $user : null,

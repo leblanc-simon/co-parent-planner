@@ -3,15 +3,15 @@ services:
 ###> doctrine/doctrine-bundle ###
   database:
     ports:
-      - "5432"
+      - "127.0.0.1::5432"
 ###< doctrine/doctrine-bundle ###
 
 ###> symfony/mailer ###
   mailer:
     image: axllent/mailpit
     ports:
-      - "1025"
-      - "8025"
+      - "127.0.0.1::1025"
+      - "127.0.0.1::8025"
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
@@ -23,5 +23,6 @@ services:
     # changeait à chaque recréation du conteneur et les valeurs par défaut de `.env` ne pouvaient
     # pas être justes (revue C11).
     ports:
-      - "3000:80"
+      # Boucle locale seulement : la clé du hub est publique (dev).
+      - "127.0.0.1:3000:80"
 ###< symfony/mercure-bundle ###

@@ -5,36 +5,49 @@ declare(strict_types=1);
 namespace App\Security\Encryption;
 
 /**
- * Empreinte déterministe et keyée (HMAC-SHA256) pour les « blind index » — recherche/unicité
- * sur des champs chiffrés au repos sans déchiffrer (Lot 1 §5.1 : unicité d'une invitation
- * `pending` par `(family, email_hash)`).
+ * Index aveugle (HMAC-SHA256) pour l'égalité sur des champs chiffrés (unicité d'invitation, FID).
  *
- * La clé (la même que le chiffrement applicatif, hors base) empêche un dump SQL brut de
- * reconstruire les e-mails par dictionnaire/rainbow table : le hash n'est pas inversible sans clé.
+ * La clé HMAC est **dérivée** de la clé maîtresse par HKDF avec un contexte propre : elle n'est plus
+ * la clé AES elle-même (séparation des usages, revue 2026-12). Changer de clé maîtresse change donc
+ * les empreintes : `app:encryption:rotate` les recalcule ({@see BlindIndexRebuilder}).
+ *
+ * `hash()` normalise (NFC, espaces de bord, casse) : « José » saisi décomposé (e + accent
+ * combinant) ou composé donne la même empreinte. `hashExact()` ne normalise rien (identifiants
+ * opaques).
  */
 final class BlindIndexHasher
 {
-    /** @var non-empty-string */
+    private const string INFO = 'coparentplanner/blind-index/v2';
+
     private readonly string $key;
 
-    public function __construct(string $key)
+    public function __construct(string $masterKey)
     {
-        if ('' === $key) {
+        if ('' === $masterKey) {
             throw new \InvalidArgumentException('La clé du blind index ne peut être vide.');
         }
-        $this->key = $key;
+        $this->key = hash_hkdf('sha256', $masterKey, 32, self::INFO);
     }
 
-    /** Empreinte hex (64 caractères) d'une valeur normalisée. */
+    public static function fromEnv(): self
+    {
+        $b64 = $_SERVER['APP_ENCRYPTION_KEY'] ?? $_ENV['APP_ENCRYPTION_KEY'] ?? '';
+        $raw = \is_string($b64) ? base64_decode($b64, true) : false;
+        if (false === $raw || '' === $raw) {
+            throw new \RuntimeException('APP_ENCRYPTION_KEY absente ou invalide.');
+        }
+
+        return new self($raw);
+    }
+
     public function hash(string $value): string
     {
-        return hash_hmac('sha256', mb_strtolower(trim($value)), $this->key);
+        $value = trim($value);
+        $normalized = \Normalizer::normalize($value, \Normalizer::FORM_C);
+
+        return hash_hmac('sha256', mb_strtolower(false === $normalized ? $value : $normalized), $this->key);
     }
 
-    /**
-     * Empreinte d'une valeur **sensible à la casse** : un jeton FCM distingue majuscules et
-     * minuscules, et deux jetons qui ne différeraient que par la casse sont deux appareils.
-     */
     public function hashExact(string $value): string
     {
         return hash_hmac('sha256', $value, $this->key);

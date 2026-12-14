@@ -47,7 +47,8 @@ final class AuthCookieSubscriber
         $now = Clock::get()->now()->getTimestamp();
 
         $tokens = $request->attributes->get('_auth_tokens');
-        if (\is_array($tokens) && \is_string($tokens['access'] ?? null)) {
+        $issuing = \is_array($tokens) && \is_string($tokens['access'] ?? null);
+        if ($issuing) {
             $response->headers->setCookie(
                 Cookie::create(self::ACCESS_COOKIE, $tokens['access'], $now + $this->accessTokenTtl)
                     ->withHttpOnly(true)->withSecure($secure)->withSameSite(Cookie::SAMESITE_LAX)->withPath('/'),
@@ -60,7 +61,10 @@ final class AuthCookieSubscriber
             }
         }
 
-        if (true === $request->attributes->get('_auth_clear_cookies')) {
+        // Cookie d'une session révoquée écarté avant le pare-feu (RevokedSessionCookieListener) : on
+        // l'efface aussi chez le client — sauf si cette même requête vient d'ouvrir une session.
+        $stale = true === $request->attributes->get(RevokedSessionCookieListener::STALE_ATTRIBUTE) && !$issuing;
+        if ($stale || true === $request->attributes->get('_auth_clear_cookies')) {
             $response->headers->clearCookie(self::ACCESS_COOKIE, '/', null, $secure, true, Cookie::SAMESITE_LAX);
             $response->headers->clearCookie(self::REFRESH_COOKIE, self::REFRESH_PATH, null, $secure, true, Cookie::SAMESITE_LAX);
         }

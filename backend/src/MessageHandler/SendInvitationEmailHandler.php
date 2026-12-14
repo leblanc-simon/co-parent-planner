@@ -38,7 +38,7 @@ final class SendInvitationEmailHandler
 
         $email = (new TemplatedEmail())
             ->from(new Address($this->fromAddress, 'CoParentPlanner'))
-            ->to($message->toEmail)
+            ->to((string) $this->encryptor->decrypt($message->toEmail))
             ->subject($this->translator->trans('email.invitation.subject', ['family' => $message->familyName], 'messages', $message->locale))
             ->htmlTemplate('emails/invitation.html.twig')
             // Partie texte explicite : le lien d'acceptation doit rester lisible en texte seul (C18).

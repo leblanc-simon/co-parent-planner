@@ -12,9 +12,15 @@ use App\Entity\User;
 use App\Enum\InvitationStatus;
 use App\Enum\MembershipRole;
 use App\Enum\MembershipStatus;
+use App\Message\SendInvitationEmail;
+use App\MessageHandler\SendInvitationEmailHandler;
 use App\Security\Auth\TokenHasher;
 use App\Security\Encryption\BlindIndexHasher;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 /**
  * Lot 1 — invitations (US-INV-1/2/3) : création (admin), récap/liste, régénération, acceptation
@@ -56,6 +62,40 @@ final class InvitationLot1Test extends ApiAuthTestCase
         $list = $client->request('GET', '/api/families/'.$familyId.'/invitations', ['headers' => $scoped]);
         self::assertSame(200, $list->getStatusCode());
         self::assertCount(1, $list->toArray());
+    }
+
+    /**
+     * Revue 2026-12 H2 : ni l'adresse invitée (🔒) ni le lien d'acceptation ne passent en clair
+     * dans la file Messenger ; le handler les déchiffre et envoie l'e-mail sans le remettre en file.
+     */
+    public function testInvitationEmailNeverTransitsInClearInTheQueue(): void
+    {
+        [$client, $auth, $familyId] = $this->adminWithFamily('inv-admin-queue@example.com');
+        $client->request('POST', '/api/families/'.$familyId.'/invitations', [
+            'json' => ['email' => 'secret-invitee@example.com', 'role' => 'step_parent', 'rights' => ['agenda' => 'view']],
+            'headers' => $auth + ['X-Family-Id' => $familyId],
+        ]);
+        self::assertResponseStatusCodeSame(201);
+
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $queued = array_values(array_filter(
+            array_map(static fn ($e): object => $e->getMessage(), $transport->getSent()),
+            static fn (object $m): bool => $m instanceof SendInvitationEmail,
+        ));
+        self::assertCount(1, $queued);
+        self::assertStringNotContainsString('secret-invitee', serialize($queued[0]));
+
+        $handler = self::getContainer()->get(SendInvitationEmailHandler::class);
+        self::assertInstanceOf(SendInvitationEmailHandler::class, $handler);
+        $handler($queued[0]);
+
+        $logger = self::getContainer()->get('mailer.message_logger_listener');
+        self::assertInstanceOf(MessageLoggerListener::class, $logger);
+        $sent = $logger->getEvents()->getMessages();
+        self::assertCount(1, $sent);
+        self::assertInstanceOf(Email::class, $sent[0]);
+        self::assertSame(['secret-invitee@example.com'], array_map(static fn (Address $a): string => $a->getAddress(), $sent[0]->getTo()));
     }
 
     public function testReinviteRegeneratesPending(): void

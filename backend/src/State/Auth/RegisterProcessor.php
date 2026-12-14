@@ -63,7 +63,12 @@ final class RegisterProcessor implements ProcessorInterface
         $generic = new MessageResponse($this->translator->trans('auth.registered'));
 
         if (null !== $this->users->findOneByEmail($email)) {
-            // E-mail déjà utilisé : réponse non énumérante, aucun second compte créé.
+            // E-mail déjà utilisé : réponse non énumérante, aucun second compte créé. Le hachage
+            // Argon2id est calculé quand même : sans lui, cette branche répondait des dizaines de
+            // millisecondes plus vite qu'une vraie inscription, et le temps de réponse disait si
+            // l'adresse avait un compte (revue 2026-12).
+            $this->passwordHasher->hashPassword(new User(), $data->password);
+
             return $generic;
         }
 

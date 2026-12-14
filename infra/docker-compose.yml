@@ -4,6 +4,13 @@
 # - scheduler  : tâches planifiées (job de santé au Lot 0)
 # - database   : PostgreSQL 16   - redis : cache/rate-limit/transport
 # - mercure    : hub temps réel  - mailpit : capture des e-mails (http://localhost:8025)
+#
+# ⚠ DÉVELOPPEMENT UNIQUEMENT. Tous les secrets ci-dessous sont publics (versionnés) : mot de passe
+# PostgreSQL, Redis sans mot de passe, clé Mercure (qui permet de forger un abonnement à n'importe
+# quel topic, notes comprises), clé de chiffrement au repos. Les ports ne sont donc publiés que sur
+# la boucle locale (127.0.0.1) : depuis le réseau, rien n'est joignable (revue 2026-12 M4). Une
+# instance `APP_ENV=prod` refuse d'ailleurs de démarrer avec ces valeurs (ProductionSecretsGuard).
+# Déploiement réel : infra/INSTALL.md.
 
 x-app: &app
   build:
@@ -44,7 +51,7 @@ services:
       <<: *app-env
       RUN_MIGRATIONS: "1"
     ports:
-      - "8000:80"
+      - "127.0.0.1:8000:80"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost/api/docs.json"]
       interval: 10s
@@ -97,12 +104,12 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   mercure:
     # Protocole 1.0 (jetons RFC 9068, `match=`). Version épinglée : la bascule 0.x → 1.0 a
@@ -124,7 +131,7 @@ services:
       retries: 5
       start_period: 30s
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     volumes:
       - mercure_data:/data
       - mercure_config:/config
@@ -135,8 +142,8 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   db_data:

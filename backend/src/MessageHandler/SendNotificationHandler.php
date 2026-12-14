@@ -131,7 +131,7 @@ final class SendNotificationHandler
                 'locale' => $locale,
                 'heading' => $subject,
                 'body' => $body,
-                'actionUrl' => $this->link($type, $message->payloadRefs),
+                'actionUrl' => $this->link($type, $message->payloadRefs, $message->familyId),
                 'actionLabel' => $this->translator->trans('email.notif.cta', [], 'messages', $locale),
             ]);
     }
@@ -191,18 +191,27 @@ final class SendNotificationHandler
     }
 
     /**
+     * Le lien porte la famille concernée (`family=`) : sans elle, un membre de plusieurs familles
+     * arrivait sur la famille active de son navigateur — l'écran d'une autre famille que celle de
+     * la notification (revue 2026-12). Validé contre les memberships par `FamilyQuerySelector`.
+     *
      * @param array<string, string> $refs
      */
-    private function link(NotificationType $type, array $refs): string
+    private function link(NotificationType $type, array $refs, ?string $familyId): string
     {
         $base = rtrim($this->webBaseUrl, '/');
-
-        return $base.match ($type->category()) {
-            NotificationCategory::Exchanges => '/echanges'.(isset($refs['exchangeId']) ? '?exchange='.rawurlencode($refs['exchangeId']) : ''),
+        $path = match ($type->category()) {
+            NotificationCategory::Exchanges => '/echanges',
             NotificationCategory::Agenda => '/agenda',
             NotificationCategory::Custody => '/garde',
             NotificationCategory::Expenses => '/depenses',
             default => '/',
         };
+        $query = array_filter([
+            'family' => $familyId,
+            'exchange' => NotificationCategory::Exchanges === $type->category() ? ($refs['exchangeId'] ?? null) : null,
+        ], static fn (?string $value): bool => null !== $value && '' !== $value);
+
+        return $base.$path.([] === $query ? '' : '?'.http_build_query($query, '', '&', \PHP_QUERY_RFC3986));
     }
 }

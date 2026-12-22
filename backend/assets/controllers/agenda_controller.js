@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Mutations de l'écran Agenda (Lot 4) via l'API REST, scopées X-Family-Id. Succès → rechargement
@@ -68,7 +69,7 @@ export default class extends ApiController {
         if (description) body.description = description.value || null;
         this._send('POST', `/api/families/${this.familyIdValue}/events`, body, {
             event,
-            notice: 'Événement créé.',
+            notice: t('agenda.created'),
             idempotent: true,
         });
     }
@@ -97,7 +98,7 @@ export default class extends ApiController {
             body.recurrenceDate = f.dataset.recurrenceDate;
             url += `?scope=${f.querySelector('[name="scope"]')?.value || 'occurrence'}`;
         }
-        this._send('PATCH', url, body, { event, notice: 'Événement enregistré.' });
+        this._send('PATCH', url, body, { event, notice: t('agenda.saved') });
     }
 
     /**
@@ -108,11 +109,11 @@ export default class extends ApiController {
         const f = event.currentTarget.closest('form');
         const recurring = f.dataset.recurring === '1';
         const scope = recurring ? (f.querySelector('[name="scope"]')?.value || 'occurrence') : 'occurrence';
-        const title = f.querySelector('[name="title"]')?.value?.trim() || 'cet événement';
+        const title = f.querySelector('[name="title"]')?.value?.trim() || t('agenda.fallback_title');
 
         const question = recurring && 'series' === scope
-            ? `Supprimer « ${title} » ET toutes les occurrences suivantes de la série ? Cette action est définitive.`
-            : `Supprimer « ${title} » ? Cette action est définitive.`;
+            ? t('agenda.confirm_delete_series', { title })
+            : t('agenda.confirm_delete', { title });
         if (!window.confirm(question)) return;
 
         let url = `/api/events/${f.dataset.eventId}`;
@@ -123,7 +124,7 @@ export default class extends ApiController {
         }
         this._send('DELETE', url, null, {
             event,
-            notice: 'series' === scope ? 'Série supprimée à partir de cette date.' : 'Événement supprimé.',
+            notice: 'series' === scope ? t('agenda.series_deleted') : t('agenda.deleted'),
         });
     }
 

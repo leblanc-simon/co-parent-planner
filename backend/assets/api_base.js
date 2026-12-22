@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { t } from './i18n.js';
 
 /*
  * Socle commun aux contrôleurs Stimulus qui mutent l'état via l'API REST (décision D2 : le web
@@ -109,7 +110,7 @@ export class ApiController extends Controller {
             const data = await response.json().catch(() => ({}));
             this._showError(this._errorMessage(data));
         } catch (e) {
-            this._showError('Connexion impossible. Réessayez.');
+            this._showError(t('common.network_error'));
         } finally {
             this._busy(trigger, false);
         }
@@ -163,7 +164,7 @@ export class ApiController extends Controller {
             if (messages.length > 0) return messages.join(' ');
         }
 
-        return data.detail || data['hydra:description'] || 'Une erreur est survenue.';
+        return data.detail || data['hydra:description'] || t('common.generic_error');
     }
 
     _showError(message) {

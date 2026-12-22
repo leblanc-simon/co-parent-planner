@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Mutations de l'écran Échanges (Lot 6) via l'API REST, scopées X-Family-Id. Succès → rechargement
@@ -64,7 +65,7 @@ export default class extends ApiController {
         const f = event.currentTarget;
         this._send('PATCH', `/api/exchanges/${f.dataset.exchangeId}`, { deadline: this._val(f, 'deadline') }, {
             event,
-            notice: this._val(f, 'deadline') ? 'Échéance enregistrée.' : 'Échéance retirée.',
+            notice: this._val(f, 'deadline') ? t('exchanges.deadline_saved') : t('exchanges.deadline_removed'),
         });
     }
 
@@ -72,7 +73,7 @@ export default class extends ApiController {
     clearDeadline(event) {
         this._send('PATCH', `/api/exchanges/${event.currentTarget.dataset.exchangeId}`, { deadline: '' }, {
             event,
-            notice: 'Échéance retirée.',
+            notice: t('exchanges.deadline_removed'),
         });
     }
 
@@ -81,9 +82,15 @@ export default class extends ApiController {
         if (!this.hasOptionsRowsTarget) return;
         const row = document.createElement('div');
         row.className = 'exchange-option-row';
-        row.innerHTML =
-            '<input name="optionLabel[]" placeholder="Libellé de l\'option" maxlength="200" aria-label="Libellé de l\'option">' +
-            '<input name="optionSub[]" placeholder="Précision (optionnel)" maxlength="255" aria-label="Précision de l\'option">';
+        // Construit par le DOM, pas par `innerHTML` : un libellé traduit ne peut pas casser l'attribut.
+        [['optionLabel[]', 'option_label_placeholder', 'option_label_aria', 200], ['optionSub[]', 'option_sub_placeholder', 'option_sub_aria', 255]].forEach(([name, placeholder, label, max]) => {
+            const input = document.createElement('input');
+            input.name = name;
+            input.placeholder = t(`exchanges.${placeholder}`);
+            input.maxLength = max;
+            input.setAttribute('aria-label', t(`exchanges.${label}`));
+            row.appendChild(input);
+        });
         this.optionsRowsTarget.appendChild(row);
     }
 
@@ -107,7 +114,7 @@ export default class extends ApiController {
         }
         this._send('POST', `/api/families/${this.familyIdValue}/exchanges`, body, {
             event,
-            notice: 'decision' === type ? 'Décision ouverte.' : 'Discussion ouverte.',
+            notice: 'decision' === type ? t('exchanges.decision_opened') : t('exchanges.discussion_opened'),
             idempotent: true,
         });
     }
@@ -117,7 +124,7 @@ export default class extends ApiController {
         const f = event.currentTarget;
         this._send('POST', `/api/exchanges/${f.dataset.exchangeId}/messages`, { text: this._val(f, 'text') }, {
             event,
-            notice: 'Message envoyé.',
+            notice: t('exchanges.message_sent'),
             idempotent: true,
         });
     }
@@ -153,12 +160,12 @@ export default class extends ApiController {
         // Confirmation demandée UNIQUEMENT quand le vote peut trancher : la réclamer à chaque fois
         // apprendrait à passer outre, et la plupart des votes sont modifiables.
         if ('true' === el.dataset.maySettle
-            && !window.confirm('Tous les autres membres ont voté : votre choix peut trancher définitivement cette décision. Continuer ?')) {
+            && !window.confirm(t('exchanges.confirm_last_vote'))) {
             return;
         }
         this._send('POST', `/api/exchanges/${el.dataset.exchangeId}/decide`, { optionId }, {
             event,
-            notice: 'Votre choix est enregistré.',
+            notice: t('exchanges.vote_saved'),
         });
     }
 
@@ -173,21 +180,21 @@ export default class extends ApiController {
         const el = event.currentTarget;
         const optionId = this.hasSubmitVoteTarget ? this.submitVoteTarget.dataset.optionId : null;
         if (!optionId) {
-            this._showError('Choisissez d\'abord l\'option à retenir.');
+            this._showError(t('exchanges.choose_option_first'));
             return;
         }
-        if (!window.confirm('Retenir cette option et clore la décision ? Cette action est irréversible.')) return;
+        if (!window.confirm(t('exchanges.confirm_settle'))) return;
         this._send('PATCH', `/api/exchanges/${el.dataset.exchangeId}`, { decidedOptionId: optionId }, {
             event,
-            notice: 'Décision tranchée.',
+            notice: t('exchanges.settled'),
         });
     }
 
     closeExchange(event) {
-        if (!window.confirm('Clore cet échange ? Il ne pourra plus être rouvert.')) return;
+        if (!window.confirm(t('exchanges.confirm_close'))) return;
         this._send('PATCH', `/api/exchanges/${event.currentTarget.dataset.exchangeId}`, { status: 'decided' }, {
             event,
-            notice: 'Échange clos.',
+            notice: t('exchanges.closed'),
         });
     }
 

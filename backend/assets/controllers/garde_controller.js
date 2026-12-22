@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Mutations de l'écran Garde (Lot 3) via l'API REST, scopées X-Family-Id. Succès → rechargement
@@ -78,13 +79,13 @@ export default class extends ApiController {
         btn.classList.remove('night--a', 'night--b', 'night--we');
         btn.classList.add(next === 'WE' ? 'night--we' : next === 'B' ? 'night--b' : 'night--a');
         btn.querySelector('.night__name').textContent =
-            next === 'WE' ? 'Week-end' : next === 'B' ? this.pbNameValue : this.paNameValue;
+            next === 'WE' ? t('garde.weekend') : next === 'B' ? this.pbNameValue : this.paNameValue;
     }
 
     // Réétiquette les 14 nuits d'après la date d'ancrage (défaut : lundi si vide/invalide).
     relabelNights() {
         if (!this.hasNightTarget) return;
-        const dow = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];
+        const dow = [0, 1, 2, 3, 4, 5, 6].map((day) => t(`garde.dow.${day}`));
         const anchor = this.element.querySelector('[name="anchorDate"]');
         let start = 1;
         if (anchor && anchor.value) {
@@ -118,7 +119,7 @@ export default class extends ApiController {
         }
         this._send('PUT', `/api/families/${this.familyIdValue}/custody/pattern`, body, {
             event,
-            notice: 'Rythme enregistré — le planning à venir est régénéré (exceptions et règles de vacances conservées).',
+            notice: t('garde.pattern_saved'),
         });
     }
 
@@ -192,8 +193,8 @@ export default class extends ApiController {
         event.preventDefault();
         const form = event.currentTarget;
         const value = (name) => form.querySelector(`[name="${name}"]`).value;
-        const label = form.dataset.dateLabel || 'ce jour';
-        const toName = form.dataset.targetName || "l'autre parent";
+        const label = form.dataset.dateLabel || t('garde.this_day');
+        const toName = form.dataset.targetName || t('garde.other_parent');
 
         this._send('POST', `/api/families/${this.familyIdValue}/custody/exceptions`, {
             startDate: value('startDate'),
@@ -201,10 +202,15 @@ export default class extends ApiController {
             endDate: value('endDate'),
             endTime: value('endTime'),
             parentMembershipId: value('parentMembershipId'),
-            reason: 'Échange',
+            reason: t('garde.swap_reason'),
         }, {
             event,
-            notice: `Le ${label} est échangé : les enfants sont chez ${toName} du ${this._moment(value('startDate'), value('startTime'))} au ${this._moment(value('endDate'), value('endTime'))}.`,
+            notice: t('garde.swapped', {
+                label,
+                name: toName,
+                from: this._moment(value('startDate'), value('startTime')),
+                to: this._moment(value('endDate'), value('endTime')),
+            }),
             idempotent: true,
         });
     }
@@ -212,7 +218,7 @@ export default class extends ApiController {
     /** « 2026-09-25 » + « 18:00 » → « 25/09 à 18:00 », pour une confirmation qui se relit. */
     _moment(date, time) {
         const [year, month, day] = String(date).split('-');
-        return year ? `${day}/${month} à ${time}` : `${date} ${time}`;
+        return year ? t('garde.moment', { day, month, time }) : `${date} ${time}`;
     }
 
     /**
@@ -223,12 +229,12 @@ export default class extends ApiController {
     revertDay(event) {
         event.preventDefault();
         const btn = event.currentTarget;
-        const label = btn.dataset.dateLabel || 'ce jour';
-        if (!window.confirm(`Annuler l'échange du ${label} ? Le jour reviendra au rythme habituel.`)) return;
+        const label = btn.dataset.dateLabel || t('garde.this_day');
+        if (!window.confirm(t('garde.confirm_revert', { label }))) return;
 
         this._send('DELETE', `/api/families/${this.familyIdValue}/custody/exceptions/${btn.dataset.exceptionId}`, null, {
             event,
-            notice: `L'échange du ${label} est annulé — le jour revient au rythme habituel.`,
+            notice: t('garde.reverted', { label }),
         });
     }
 
@@ -245,16 +251,16 @@ export default class extends ApiController {
             endTime: time('endTime'),
             parentMembershipId: f.querySelector('[name="parentMembershipId"]').value,
             reason: f.querySelector('[name="reason"]').value || null,
-        }, { event, notice: 'Exception ajoutée.', idempotent: true });
+        }, { event, notice: t('garde.exception_added'), idempotent: true });
     }
 
     deleteException(event) {
         const label = event.currentTarget.dataset.exceptionLabel;
-        const what = label ? `l'exception ${label}` : 'cette exception';
-        if (!window.confirm(`Supprimer ${what} ? Les jours concernés reviendront au rythme habituel.`)) return;
+        const question = label ? t('garde.confirm_delete_exception_named', { label }) : t('garde.confirm_delete_exception');
+        if (!window.confirm(question)) return;
         this._send('DELETE', `/api/families/${this.familyIdValue}/custody/exceptions/${event.currentTarget.dataset.exceptionId}`, null, {
             event,
-            notice: 'Exception supprimée.',
+            notice: t('garde.exception_deleted'),
         });
     }
 
@@ -265,13 +271,13 @@ export default class extends ApiController {
             label: f.querySelector('[name="label"]').value,
             startDate: f.querySelector('[name="startDate"]').value,
             endDate: f.querySelector('[name="endDate"]').value,
-        }, { event, notice: 'Période de vacances ajoutée.', idempotent: true });
+        }, { event, notice: t('garde.holiday_added'), idempotent: true });
     }
 
     importHolidays(event) {
         this._send('POST', `/api/families/${this.familyIdValue}/holidays/import`, null, {
             event,
-            notice: 'Import lancé — les périodes officielles apparaissent dans quelques instants.',
+            notice: t('garde.import_started'),
         });
     }
 
@@ -289,7 +295,7 @@ export default class extends ApiController {
         }[kind] || {};
         this._send('PUT', `/api/holidays/${f.dataset.holidayId}/rule`, { kind, params }, {
             event,
-            notice: 'Règle de vacances appliquée — le planning de la période est régénéré.',
+            notice: t('garde.rule_applied'),
         });
     }
 

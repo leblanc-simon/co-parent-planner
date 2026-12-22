@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { t } from '../i18n.js';
 
 /*
  * PWA (Lot 8 §2.1) : enregistre le service worker, gère la bannière hors-ligne / reconnexion, le
@@ -30,7 +31,7 @@ export default class extends Controller {
         };
         // Temps réel indisponible (hub injoignable / abonnement refusé) : le bandeau est le seul
         // signal que l'écran ne se mettra pas à jour tout seul (revue C11).
-        this.onRealtimeDown = () => this.setBanner(this.realtimeMessageValue || 'Mises à jour en direct indisponibles — rechargez la page pour voir les derniers changements.', 'pwa-banner--warn', true);
+        this.onRealtimeDown = () => this.setBanner(this.realtimeMessageValue || t('pwa.realtime_down'), 'pwa-banner--warn', true);
         this.onRealtimeUp = () => {
             if (this.hasBannerTarget) this.bannerTarget.dataset.persistent = 'false';
             this.hideBanner();
@@ -145,7 +146,7 @@ export default class extends Controller {
         const reload = document.createElement('button');
         reload.type = 'button';
         reload.className = 'pwa-banner__action';
-        reload.textContent = 'Recharger';
+        reload.textContent = t('pwa.reload');
         reload.addEventListener('click', () => {
             this.updatePending = true; // autorise le reload sur le prochain controllerchange
             if (registration.waiting) registration.waiting.postMessage({ type: 'skip-waiting' });

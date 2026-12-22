@@ -16,6 +16,8 @@ use Symfony\Component\Translation\TranslatorBagInterface;
  * sans qu'aucun autre test ne s'en aperçoive ; une clé que plus rien n'utilise est du texte mort
  * qu'un traducteur traduirait pour rien.
  *
+ * Les contrôleurs Stimulus (`assets/`) lisent, eux, les clés `web.js.*` par `t()`.
+ *
  * Une clé construite par concaténation (`'web.home.dow.' ~ n`) est reconnue à son préfixe, qui se
  * termine par un point.
  */
@@ -48,6 +50,19 @@ final class WebTranslationKeysTest extends KernelTestCase
             }
         }
 
+        // Contrôleurs Stimulus : `t('garde.moment')` lit `web.js.garde.moment` (assets/i18n.js) ;
+        // un gabarit littéral (t(`garde.dow.${day}`)) ne donne qu'un préfixe.
+        foreach ((new Finder())->files()->in($projectDir.'/assets')->name('*.js')->notPath('vendor') as $file) {
+            preg_match_all("/\\bt\\((['`])([a-z0-9_.]+)(\\$\\{)?/", $file->getContents(), $matches, \PREG_SET_ORDER);
+            foreach ($matches as $match) {
+                if (isset($match[3])) {
+                    $prefixes['web.js.'.$match[2]] = $file->getRelativePathname();
+                } else {
+                    $used['web.js.'.$match[2]] = $file->getRelativePathname();
+                }
+            }
+        }
+
         $missing = [];
         foreach ($used as $key => $where) {
             if (!\in_array($key, $catalogue, true)) {
@@ -73,6 +88,6 @@ final class WebTranslationKeysTest extends KernelTestCase
 
             return true;
         }));
-        self::assertSame([], $unused, 'Clés web.* du catalogue que plus aucun gabarit ni contrôleur n\'utilise.');
+        self::assertSame([], $unused, 'Clés web.* du catalogue que plus aucun gabarit, contrôleur PHP ni contrôleur Stimulus n\'utilise.');
     }
 }

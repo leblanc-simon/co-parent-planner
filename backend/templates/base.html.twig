@@ -31,6 +31,9 @@
         {% endif %}
     </head>
     <body>
+        {# Libellés des contrôleurs Stimulus (`web.js.*`), relus par `assets/i18n.js`. Bloc de données
+           non exécutable : JSON_HEX_TAG interdit toute fermeture prématurée de la balise. #}
+        <script type="application/json" id="js-i18n" nonce="{{ csp_nonce() }}">{{ js_translations()|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
         {% block body %}{% endblock %}
 
         {# PWA : enregistrement du SW + bannière hors-ligne / reconnexion + prompt d'installation.

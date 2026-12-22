@@ -7,8 +7,12 @@ namespace App\Tests\Unit\Service\Custody;
 use App\Service\Custody\Holidays\OpendatasoftSchoolHolidaysProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Bridge\PhpUnit\Attribute\UseRecord;
+use Symfony\Bridge\PhpUnit\HttpRecorder;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\RecorderHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
@@ -17,6 +21,40 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class OpendatasoftSchoolHolidaysProviderTest extends TestCase
 {
+    /**
+     * Contrat avec la **vraie** API : la réponse rejouée est un enregistrement HAR d'un appel réel
+     * (`OpendatasoftSchoolHolidaysProviderTest/testMapsTheRealApiResponse.har`), pas un double écrit
+     * à la main — si le schéma supposé par l'adaptateur diverge du schéma réel, ce test le voit.
+     * Aucun accès réseau en temps normal (une requête absente du fichier fait échouer le test).
+     *
+     * Rafraîchir l'enregistrement (réseau requis), puis relire le diff du `.har` :
+     *   SYMFONY_HTTP_RECORDER=record php bin/phpunit --filter testMapsTheRealApiResponse
+     */
+    #[UseRecord]
+    public function testMapsTheRealApiResponse(): void
+    {
+        $http = new RecorderHttpClient(HttpClient::create(), new HttpRecorder());
+        $provider = new OpendatasoftSchoolHolidaysProvider($http, new ArrayAdapter(), new NullLogger());
+
+        $result = $provider->fetch('A', 'Bordeaux', '2025-2026');
+
+        $byLabel = [];
+        foreach ($result as $holiday) {
+            self::assertSame('A', $holiday->zone);
+            self::assertSame('Bordeaux', $holiday->academy);
+            self::assertSame('2025-2026', $holiday->schoolYear);
+            self::assertLessThanOrEqual($holiday->endDate, $holiday->startDate);
+            $byLabel[$holiday->label] = [$holiday->startDate->format('Y-m-d'), $holiday->endDate->format('Y-m-d')];
+        }
+
+        // Calendrier officiel 2025-2026, zone A (arrêté du 7 décembre 2022 modifié) : du samedi qui
+        // suit la fin des cours à la veille de la rentrée.
+        self::assertSame(['2025-10-18', '2025-11-02'], $byLabel['Vacances de la Toussaint'] ?? null);
+        self::assertSame(['2025-12-20', '2026-01-04'], $byLabel['Vacances de Noël'] ?? null);
+        self::assertSame(['2026-02-07', '2026-02-22'], $byLabel["Vacances d'Hiver"] ?? null);
+        self::assertSame(['2026-04-04', '2026-04-19'], $byLabel['Vacances de Printemps'] ?? null);
+    }
+
     public function testMapsFiltersAndConvertsTimezone(): void
     {
         $payload = [

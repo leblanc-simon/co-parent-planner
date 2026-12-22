@@ -825,7 +825,24 @@ final class WebPagesTest extends WebTestCase
         }
         $em->flush();
 
-        $client->request('GET', '/agenda?month='.$start->format('Y-m'));
+        // Pas membre du second foyer : ni événement, ni toggle, ni nom — même préférence activée.
+        foreach (['/agenda', '/garde'] as $page) {
+            $client->request('GET', $page.'?month='.$start->format('Y-m'));
+            self::assertResponseIsSuccessful();
+            $html = (string) $client->getResponse()->getContent();
+            self::assertStringNotContainsString('Judo du second foyer', $html);
+            self::assertStringNotContainsString('overlay-card', $html);
+            self::assertStringNotContainsString('Foyer lié', $html);
+        }
+
+        $viewer = $em->find(User::class, $membershipA->getUser()->getId());
+        $second = $em->find(Family::class, $familyB->getId());
+        self::assertInstanceOf(User::class, $viewer);
+        self::assertInstanceOf(Family::class, $second);
+        $em->persist((new Membership())->setUser($viewer)->setFamily($second)->setRole(MembershipRole::Parent)->setStatus(MembershipStatus::Active));
+        $em->flush();
+
+        $client->request('GET', '/agenda?family='.$familyA->getId().'&month='.$start->format('Y-m'));
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Judo du second foyer', $html); // événement lié fusionné

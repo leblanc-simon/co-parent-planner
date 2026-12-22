@@ -15,6 +15,7 @@ FamilyLink _$FamilyLinkFromJson(Map<String, dynamic> json) {
       'otherFamilyId',
       'otherFamilyName',
       'initiatedByMe',
+      'overlayAvailable',
     ],
   );
   return FamilyLink(
@@ -41,6 +42,11 @@ FamilyLink _$FamilyLinkFromJson(Map<String, dynamic> json) {
         : FamilyLink._read_initiatedByMe(
             FamilyLink._presentValue(json, 'initiatedByMe') as Object,
           ),
+    overlayAvailable: FamilyLink._presentValue(json, 'overlayAvailable') == null
+        ? false
+        : FamilyLink._read_overlayAvailable(
+            FamilyLink._presentValue(json, 'overlayAvailable') as Object,
+          ),
     additionalProperties:
         FamilyLink._extras(json, 'additionalProperties') == null
         ? const {}
@@ -59,4 +65,7 @@ Map<String, dynamic> _$FamilyLinkToJson(FamilyLink instance) =>
         instance.otherFamilyName,
       ),
       'initiatedByMe': ?FamilyLink._write_initiatedByMe(instance.initiatedByMe),
+      'overlayAvailable': ?FamilyLink._write_overlayAvailable(
+        instance.overlayAvailable,
+      ),
     };

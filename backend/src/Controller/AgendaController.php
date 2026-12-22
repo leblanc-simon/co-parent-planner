@@ -13,9 +13,9 @@ use App\Enum\OverlayView;
 use App\Enum\RightDomain;
 use App\Enum\RightLevel;
 use App\Repository\ChildRepository;
-use App\Repository\FamilyLinkRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\OverlayPreferenceRepository;
+use App\Security\Agenda\OverlayAccess;
 use App\Service\Agenda\AgendaReader;
 use App\Service\Agenda\Occurrence;
 use App\Service\Agenda\OverlayReader;
@@ -43,7 +43,7 @@ final class AgendaController extends AbstractController
         private readonly ActiveFamilyResolver $activeFamily,
         private readonly AgendaReader $reader,
         private readonly OverlayReader $overlayReader,
-        private readonly FamilyLinkRepository $familyLinks,
+        private readonly OverlayAccess $overlayAccess,
         private readonly OverlayPreferenceRepository $overlayPreferences,
         private readonly MembershipRepository $memberships,
         private readonly ChildRepository $children,
@@ -96,7 +96,7 @@ final class AgendaController extends AbstractController
         // Overlay familles liées (US-AG-4) : liens actifs + préférence agenda du membre + événements projetés.
         [$overlayLinks, $enabledFamilyIds] = $this->overlayLinks($family, $active);
         $overlayEvents = [] === $enabledFamilyIds ? [] : $this->overlayReader->overlayEvents(
-            $family,
+            $active,
             implode(',', $enabledFamilyIds),
             $monthStart->setTime(0, 0)->setTimezone($utc),
             $monthEnd->setTime(23, 59, 59)->setTimezone($utc),
@@ -197,7 +197,7 @@ final class AgendaController extends AbstractController
     }
 
     /**
-     * Liens actifs de la famille + état d'activation overlay (vue agenda) du membre courant.
+     * Liens dont le membre peut afficher l'overlay + état d'activation overlay (vue agenda) du membre courant.
      *
      * @return array{0: list<array{linkId: string, name: string, enabled: bool}>, 1: list<string>}
      *                                                                                             descripteurs de liens (pour le toggle) ; ids des familles liées overlay-activées
@@ -214,10 +214,7 @@ final class AgendaController extends AbstractController
 
         $links = [];
         $enabledFamilyIds = [];
-        foreach ($this->familyLinks->findForFamily($family) as $link) {
-            if (!$link->getStatus()->isActive()) {
-                continue;
-            }
+        foreach ($this->overlayAccess->linksFor($membership) as $link) {
             $linkId = (string) $link->getId();
             $enabled = $prefs[$linkId] ?? false;
             $other = $link->otherFamily($family);

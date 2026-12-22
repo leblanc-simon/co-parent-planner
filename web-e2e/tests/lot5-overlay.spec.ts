@@ -1,6 +1,6 @@
 import { Page, expect, test } from '@playwright/test';
 
-import { waitForVerificationToken } from '../helpers/mailpit';
+import { waitForInvitationToken, waitForVerificationToken } from '../helpers/mailpit';
 import { waitForReload, waitForSaved } from '../helpers/page';
 
 const PASSWORD = 'MotDePasseTresLong123';
@@ -112,6 +112,14 @@ test('Overlay familles liées : activation → événement lié en lecture seule
   });
   expect(createRes.ok()).toBeTruthy();
 
+  // ---- B invite A dans sa famille (acceptée plus bas) ----
+  await page.goto('/settings?tab=famille');
+  await page.fill('#i-email', emailA);
+  await page.selectOption('#i-role', 'parent');
+  await page.locator('[data-settings-target="inviteForm"] button[type="submit"]').click();
+  await waitForSaved(page);
+  const invitation = await waitForInvitationToken(request, emailA);
+
   // ---- A se reconnecte et active le lien (seul le destinataire active) ----
   await login(page, emailA);
   const linksRes = await page.request.get(`/api/families/${famA}/links`, { headers: apiHeaders(famA) });
@@ -125,8 +133,15 @@ test('Overlay familles liées : activation → événement lié en lecture seule
   );
   expect(activateRes.ok()).toBeTruthy();
 
-  // ---- A : le toggle overlay du lien actif est présent ----
+  // ---- A n'est pas membre de l'autre foyer : aucun overlay ne lui est proposé ----
   await page.goto(`/agenda?month=${soon.month}`);
+  await expect(page.locator('.agenda-overlay-toggles')).toHaveCount(0);
+
+  // ---- A rejoint le foyer B : le toggle overlay apparaît dans sa famille A ----
+  await page.goto(`/invitations/accept?token=${encodeURIComponent(invitation)}`);
+  await page.click('button[type="submit"]');
+  await page.waitForURL('**/invitations/accepted', { timeout: 15_000 });
+  await page.goto(`/agenda?family=${famA}&month=${soon.month}`);
   const toggle = page.locator('.overlay-card input[type="checkbox"]').first();
   await expect(toggle).toHaveCount(1);
   await expect(page.locator('.agenda-overlay-toggles')).toContainText('Événements de la famille liée');

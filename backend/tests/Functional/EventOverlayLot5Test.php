@@ -9,12 +9,15 @@ use App\Entity\Event;
 use App\Entity\Family;
 use App\Entity\FamilyLink;
 use App\Entity\Membership;
+use App\Entity\Right;
 use App\Entity\User;
 use App\Enum\EventCategory;
 use App\Enum\FamilyLinkStatus;
 use App\Enum\FamilyType;
 use App\Enum\MembershipRole;
 use App\Enum\MembershipStatus;
+use App\Enum\RightDomain;
+use App\Enum\RightLevel;
 use App\Enum\UserStatus;
 use App\Repository\FamilyLinkRepository;
 use App\Repository\FamilyRepository;
@@ -73,8 +76,13 @@ final class EventOverlayLot5Test extends ApiAuthTestCase
             ->setStartsAt(new \DateTimeImmutable('2026-06-16 15:00', new \DateTimeZone('UTC')))
             ->setLocation('Dojo secret')->setDescription('Note privée du foyer B');
         $link = (new FamilyLink($familyA, $familyB, null))->setStatus(FamilyLinkStatus::Active);
+        // Le lecteur est membre des deux familles (condition de l'overlay, §3.2).
+        $userA = $this->em()->getRepository(User::class)->findOneBy(['email' => $email]);
+        self::assertInstanceOf(User::class, $userA);
+        $viewerB = (new Membership())->setUser($userA)->setFamily($familyB)->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active)
+            ->addRight(new Right(RightDomain::Agenda, RightLevel::View));
 
-        foreach ([$familyB, $userB, $membershipB, $eventB, $link] as $entity) {
+        foreach ([$familyB, $userB, $membershipB, $viewerB, $eventB, $link] as $entity) {
             $this->em()->persist($entity);
         }
         $this->em()->flush();
@@ -200,6 +208,42 @@ final class EventOverlayLot5Test extends ApiAuthTestCase
             'headers' => $hA + ['Content-Type' => 'application/json'],
         ]);
         self::assertSame(422, $put->getStatusCode());
+    }
+
+    /**
+     * Un parent de la famille active qui n'est pas membre de l'autre (l'ex-conjoint) n'a pas
+     * d'overlay : ni événements, ni préférence, ni lien annoncé affichable. Idem si l'autre famille
+     * lui refuse son agenda.
+     */
+    public function testOverlayIsReservedToMembersOfBothFamilies(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-01 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $hA, $familyAId, $familyBId, , $linkId] = $this->linkedFamilies('ov-both@example.com');
+        $available = static fn (array $h): bool => $client->request('GET', '/api/families/'.$familyAId.'/links', ['headers' => $h])->toArray()[0]['overlayAvailable'];
+        $refused = function (array $h) use ($client, $familyAId, $familyBId, $linkId, $available): void {
+            self::assertFalse($available($h));
+            self::assertSame(422, $client->request('GET', '/api/families/'.$familyAId.'/events?'.$this->window().'&overlay='.$familyBId, ['headers' => $h])->getStatusCode());
+            self::assertSame(422, $client->request('PUT', '/api/families/'.$familyAId.'/overlay-preferences', [
+                'json' => ['familyLinkId' => $linkId, 'view' => 'agenda', 'enabled' => true],
+                'headers' => $h + ['Content-Type' => 'application/json'],
+            ])->getStatusCode());
+        };
+        self::assertTrue($available($hA));
+
+        $familyA = $this->em()->find(Family::class, Uuid::fromString($familyAId));
+        self::assertInstanceOf(Family::class, $familyA);
+        $ex = $this->createActiveUser('ov-ex@example.com');
+        $this->em()->persist((new Membership())->setUser($ex)->setFamily($familyA)->setRole(MembershipRole::Parent)->setStatus(MembershipStatus::Active));
+        $this->em()->flush();
+        $refused($this->bearer($this->login($client, 'ov-ex@example.com')) + ['X-Family-Id' => $familyAId]);
+
+        // Membre des deux familles, mais sans accès à l'agenda de la seconde.
+        $this->em()->getConnection()->executeStatement(
+            'DELETE FROM rights WHERE membership_id IN (SELECT id FROM memberships WHERE family_id = ?)',
+            [$familyBId],
+        );
+        $this->em()->clear();
+        $refused($hA);
     }
 
     /** @param array<string, string> $h */

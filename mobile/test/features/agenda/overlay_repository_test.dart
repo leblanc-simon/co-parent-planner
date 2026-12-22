@@ -50,6 +50,25 @@ void main() {
     'linkedFamilyId': familyId,
   };
 
+  /// Un parent gère le lien dans les Réglages sans être membre de l'autre famille : le lien est actif,
+  /// mais aucun overlay ne doit lui être proposé.
+  test('seuls les liens ouverts au membre proposent un overlay', () async {
+    Map<String, Object?> link(String id, {required bool available}) => {
+      'id': id,
+      'status': 'active',
+      'otherFamilyId': 'fam-$id',
+      'otherFamilyName': 'Foyer $id',
+      'initiatedByMe': true,
+      'overlayAvailable': available,
+    };
+    final links = await repo([
+      link('a', available: true),
+      link('b', available: false),
+    ]).activeLinks('fam-1');
+
+    expect(links.map((l) => l.id), ['a']);
+  });
+
   test('seuls les éléments de famille liée sont retenus', () async {
     final events = await repo([
       own('Tennis (foyer A)'),

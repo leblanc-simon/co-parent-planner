@@ -14,10 +14,10 @@ use App\Enum\RightLevel;
 use App\Repository\CustodyDayRepository;
 use App\Repository\CustodyExceptionRepository;
 use App\Repository\CustodyPatternRepository;
-use App\Repository\FamilyLinkRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\OverlayPreferenceRepository;
 use App\Repository\SchoolHolidayRepository;
+use App\Security\Agenda\OverlayAccess;
 use App\Service\Agenda\AgendaReader;
 use App\Service\Agenda\Occurrence;
 use App\Service\Agenda\OverlayReader;
@@ -59,7 +59,7 @@ final class GardeController extends AbstractController
         private readonly AgendaReader $agenda,
         private readonly DayDetailReader $dayDetails,
         private readonly OverlayReader $overlayReader,
-        private readonly FamilyLinkRepository $familyLinks,
+        private readonly OverlayAccess $overlayAccess,
         private readonly OverlayPreferenceRepository $overlayPreferences,
         private readonly ClockInterface $clock,
         private readonly HubInterface $hub,
@@ -134,7 +134,7 @@ final class GardeController extends AbstractController
 
         // Pastilles d'activité de la famille liée (US-CUST-5, overlay garde §3.4).
         [$overlayLinks, $enabledFamilyIds] = $this->overlayGardeLinks($family, $active);
-        $overlayBadges = [] === $enabledFamilyIds ? [] : $this->overlayBadges($family, $enabledFamilyIds, $monthStart, $monthEnd);
+        $overlayBadges = [] === $enabledFamilyIds ? [] : $this->overlayBadges($active, $enabledFamilyIds, $monthStart, $monthEnd);
 
         // Activités du mois (agenda de la famille elle-même), en pastilles sur les cases (maquette
         // `:236-238`). Domaine de droit distinct : un membre peut avoir `custody` sans `agenda`, et
@@ -465,7 +465,7 @@ final class GardeController extends AbstractController
     }
 
     /**
-     * Liens actifs + activation overlay **garde** du membre courant (US-CUST-5).
+     * Liens affichables + activation overlay **garde** du membre courant (US-CUST-5).
      *
      * @return array{0: list<array{linkId: string, name: string, enabled: bool}>, 1: list<string>}
      */
@@ -481,10 +481,7 @@ final class GardeController extends AbstractController
 
         $links = [];
         $enabledFamilyIds = [];
-        foreach ($this->familyLinks->findForFamily($family) as $link) {
-            if (!$link->getStatus()->isActive()) {
-                continue;
-            }
+        foreach ($this->overlayAccess->linksFor($membership) as $link) {
             $linkId = (string) $link->getId();
             $enabled = $prefs[$linkId] ?? false;
             $other = $link->otherFamily($family);
@@ -505,11 +502,11 @@ final class GardeController extends AbstractController
      *
      * @return array<string, int> date locale (Y-m-d) → nombre d'activités
      */
-    private function overlayBadges(Family $family, array $enabledFamilyIds, \DateTimeImmutable $monthStart, \DateTimeImmutable $monthEnd): array
+    private function overlayBadges(Membership $membership, array $enabledFamilyIds, \DateTimeImmutable $monthStart, \DateTimeImmutable $monthEnd): array
     {
         $utc = new \DateTimeZone('UTC');
         $events = $this->overlayReader->overlayEvents(
-            $family,
+            $membership,
             implode(',', $enabledFamilyIds),
             $monthStart->setTime(0, 0)->setTimezone($utc),
             $monthEnd->setTime(23, 59, 59)->setTimezone($utc),

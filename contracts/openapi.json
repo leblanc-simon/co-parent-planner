@@ -10709,6 +10709,11 @@
                         "description": "Vrai si la famille active est \u00e0 l'origine du lien (sinon elle l'a re\u00e7u).",
                         "default": false,
                         "type": "boolean"
+                    },
+                    "overlayAvailable": {
+                        "description": "Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-m\u00eame membre de l'autre famille avec acc\u00e8s \u00e0 son agenda.",
+                        "default": false,
+                        "type": "boolean"
                     }
                 }
             },
@@ -10757,6 +10762,11 @@
                             },
                             "initiatedByMe": {
                                 "description": "Vrai si la famille active est \u00e0 l'origine du lien (sinon elle l'a re\u00e7u).",
+                                "default": false,
+                                "type": "boolean"
+                            },
+                            "overlayAvailable": {
+                                "description": "Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-m\u00eame membre de l'autre famille avec acc\u00e8s \u00e0 son agenda.",
                                 "default": false,
                                 "type": "boolean"
                             }

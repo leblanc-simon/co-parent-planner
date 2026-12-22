@@ -62,7 +62,7 @@ CoParentPlanner aide les familles — **séparées** comme **unies** — à coor
 - Deux **types** : `separated` (séparée) et `intact` (unie).
 - Une famille **unie** : pas de planning de garde (onglet Garde masqué) ; partage des dépenses optionnel (v2).
 - Une famille **séparée** : planning de garde actif.
-- **Familles liées** : une famille peut être liée à une autre (typiquement le foyer recomposé de chaque parent). Quand deux familles sont liées, un membre habilité peut activer un **overlay** affichant en lecture seule les événements de la famille liée (pastilles d'activité, couleur dédiée `#9C6FB0`). **La garde n'est jamais modifiée par l'overlay.**
+- **Familles liées** : une famille peut être liée à une autre (typiquement le foyer recomposé de chaque parent). Quand deux familles sont liées, un membre habilité — **présent dans les deux familles**, avec accès à l'agenda de chacune — peut activer un **overlay** affichant en lecture seule les événements de la famille liée (pastilles d'activité, couleur dédiée `#9C6FB0`). **La garde n'est jamais modifiée par l'overlay.**
 - Réglages : nom, type, modules activés, jour & heure d'échange de garde, fuseau (Europe/Paris par défaut), zone scolaire & académie.
 
 ### 2.2 Membre, rôles & droits (RBAC)

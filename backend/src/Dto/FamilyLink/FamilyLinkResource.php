@@ -71,8 +71,10 @@ class FamilyLinkResource
     public string $otherFamilyName = '';
     /** Vrai si la famille active est à l'origine du lien (sinon elle l'a reçu). */
     public bool $initiatedByMe = false;
+    /** Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-même membre de l'autre famille avec accès à son agenda. */
+    public bool $overlayAvailable = false;
 
-    public static function fromLink(FamilyLink $link, Family $viewpoint): self
+    public static function fromLink(FamilyLink $link, Family $viewpoint, bool $overlayAvailable = false): self
     {
         $other = $link->otherFamily($viewpoint);
 
@@ -81,6 +83,7 @@ class FamilyLinkResource
         $dto->status = $link->getStatus()->value;
         $dto->otherFamilyId = (string) $other->getId();
         $dto->otherFamilyName = $link->revealsOtherFamilyNameTo($viewpoint) ? $other->getName() : '';
+        $dto->overlayAvailable = $overlayAvailable;
         $dto->initiatedByMe = $link->getFamily()->getId()->equals($viewpoint->getId());
 
         return $dto;

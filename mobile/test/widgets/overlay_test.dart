@@ -31,6 +31,7 @@ const _activeLink = api.FamilyLink(
   status: 'active',
   otherFamilyId: 'fam-B',
   otherFamilyName: 'Foyer B',
+  overlayAvailable: true,
 );
 
 const _pattern = api.CustodyPattern(

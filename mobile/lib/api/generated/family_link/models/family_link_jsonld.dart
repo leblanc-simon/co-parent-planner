@@ -25,6 +25,9 @@ class FamilyLinkJsonld {
 
     /// Vrai si la famille active est à l'origine du lien (sinon elle l'a reçu).
     this.initiatedByMe = false,
+
+    /// Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-même membre de l'autre famille avec accès à son agenda.
+    this.overlayAvailable = false,
     this.additionalProperties = const {},
   });
 
@@ -87,6 +90,15 @@ class FamilyLinkJsonld {
   )
   final bool initiatedByMe;
 
+  /// Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-même membre de l'autre famille avec accès à son agenda.
+  @JsonKey(
+    disallowNullValue: true,
+    readValue: FamilyLinkJsonld._presentValue,
+    fromJson: FamilyLinkJsonld._read_overlayAvailable,
+    toJson: FamilyLinkJsonld._write_overlayAvailable,
+  )
+  final bool overlayAvailable;
+
   static const _knownKeys = <String>{
     "@context",
     "@id",
@@ -96,6 +108,7 @@ class FamilyLinkJsonld {
     "otherFamilyId",
     "otherFamilyName",
     "initiatedByMe",
+    "overlayAvailable",
   };
 
   @JsonKey(
@@ -147,6 +160,13 @@ class FamilyLinkJsonld {
   }
 
   static Object? _write_initiatedByMe(bool value) => value;
+
+  static bool _read_overlayAvailable(Object value) {
+    final data = (value as ({Object? value})).value;
+    return data as bool;
+  }
+
+  static Object? _write_overlayAvailable(bool value) => value;
 
   static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;

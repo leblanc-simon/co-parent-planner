@@ -1,7 +1,7 @@
 {
-    "name": "CoParentPlanner",
-    "short_name": "CoParent",
-    "description": "Organisez la coparentalité : garde, agenda, enfants et échanges, au même endroit.",
+    "name": {{ 'web.common.brand'|trans|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }},
+    "short_name": {{ 'web.shell.app_short_name'|trans|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }},
+    "description": {{ 'web.pwa.manifest.description'|trans|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }},
     "lang": "fr-FR",
     "dir": "ltr",
     "start_url": "/",

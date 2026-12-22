@@ -1,17 +1,17 @@
 {% extends 'app/shell.html.twig' %}
-{% block title %}Échanges · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.echanges.page_title'|trans }}{% endblock %}
 {% set nav_active = 'echanges' %}
 
 {% block main %}
 <header class="main__header">
     <div>
-        <div class="eyebrow">Coordination</div>
-        <h1>Échanges</h1>
+        <div class="eyebrow">{{ 'web.echanges.header.eyebrow'|trans }}</div>
+        <h1>{{ 'web.echanges.header.title'|trans }}</h1>
     </div>
 </header>
 
 {% if not canView %}
-    <section class="card"><p class="empty-state">Vous n'avez pas accès aux échanges de cette famille.</p></section>
+    <section class="card"><p class="empty-state">{{ 'web.echanges.no_access'|trans }}</p></section>
 {% else %}
 {# `unread-id` : l'échange ouvert et encore non lu, que le contrôleur marquera lu après affichage.
    Le marquage est un POST déclenché par le navigateur, jamais un effet de bord du GET — sinon le
@@ -30,53 +30,53 @@
         {# ---- Master : liste ---- #}
         <aside class="exchanges__list">
             <div class="agenda-filters">
-                <a class="agenda-chip {{ statusFilter == '' ? 'is-active' }}" href="{{ path('app_echanges') }}">Tous</a>
-                <a class="agenda-chip {{ statusFilter == 'open' ? 'is-active' }}" href="{{ path('app_echanges', { status: 'open' }) }}">Ouverts</a>
-                <a class="agenda-chip {{ statusFilter == 'decided' ? 'is-active' }}" href="{{ path('app_echanges', { status: 'decided' }) }}">Décidés</a>
+                <a class="agenda-chip {{ statusFilter == '' ? 'is-active' }}" href="{{ path('app_echanges') }}">{{ 'web.echanges.filter.all'|trans }}</a>
+                <a class="agenda-chip {{ statusFilter == 'open' ? 'is-active' }}" href="{{ path('app_echanges', { status: 'open' }) }}">{{ 'web.echanges.filter.open'|trans }}</a>
+                <a class="agenda-chip {{ statusFilter == 'decided' ? 'is-active' }}" href="{{ path('app_echanges', { status: 'decided' }) }}">{{ 'web.echanges.filter.decided'|trans }}</a>
             </div>
 
             {% if canEdit %}
             <details class="create-panel card">
                 <summary class="create-panel__cta">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    Nouvel échange
+                    {{ 'web.echanges.create.cta'|trans }}
                 </summary>
                 <form data-action="submit->exchanges#createExchange" class="exchange-form">
                     <div class="field">
-                        <label for="e-type">Type</label>
+                        <label for="e-type">{{ 'web.echanges.create.type'|trans }}</label>
                         <select id="e-type" name="type" data-exchanges-target="type" data-action="change->exchanges#toggleType">
-                            <option value="discussion">Discussion</option>
-                            <option value="decision">Décision</option>
+                            <option value="discussion">{{ 'web.echanges.type.discussion'|trans }}</option>
+                            <option value="decision">{{ 'web.echanges.type.decision'|trans }}</option>
                         </select>
                     </div>
-                    <div class="field"><label for="e-title">Titre</label><input id="e-title" name="title" required maxlength="200"></div>
-                    <div class="field"><label for="e-body">Message d'introduction</label><textarea id="e-body" name="body" rows="2"></textarea></div>
+                    <div class="field"><label for="e-title">{{ 'web.common.field.title'|trans }}</label><input id="e-title" name="title" required maxlength="200"></div>
+                    <div class="field"><label for="e-body">{{ 'web.echanges.create.body'|trans }}</label><textarea id="e-body" name="body" rows="2"></textarea></div>
                     {# Poser une question simple est l'action la plus fréquente : elle ne demande
                        plus que type, titre et message. L'enfant et l'échéance se déplient — et se
                        déplient d'eux-mêmes pour une décision, qui a presque toujours une date
                        (point 8 de la revue). #}
                     <details class="exchange-form__more" data-exchanges-target="more">
-                        <summary>Plus d'options</summary>
+                        <summary>{{ 'web.echanges.create.more_options'|trans }}</summary>
                         <div class="grid-2">
                             <div class="field">
-                                <label for="e-child">Concerne</label>
+                                <label for="e-child">{{ 'web.echanges.create.concerns'|trans }}</label>
                                 <select id="e-child" name="childId">
-                                    <option value="">Toute la famille</option>
+                                    <option value="">{{ 'web.echanges.whole_family'|trans }}</option>
                                     {% for c in children %}<option value="{{ c.id }}">{{ c.firstName }}</option>{% endfor %}
                                 </select>
                             </div>
-                            <div class="field"><label for="e-deadline">Échéance (optionnelle)</label><input id="e-deadline" name="deadline" type="date"></div>
+                            <div class="field"><label for="e-deadline">{{ 'web.echanges.create.deadline_optional'|trans }}</label><input id="e-deadline" name="deadline" type="date"></div>
                         </div>
                     </details>
                     <div class="exchange-options" data-exchanges-target="options" hidden>
-                        <div class="eyebrow">Options (au moins deux)</div>
+                        <div class="eyebrow">{{ 'web.echanges.create.options_heading'|trans }}</div>
                         <div data-exchanges-target="optionsRows">
-                            <div class="exchange-option-row"><input name="optionLabel[]" placeholder="Libellé de l'option" maxlength="200"><input name="optionSub[]" placeholder="Précision (optionnel)" maxlength="255"></div>
-                            <div class="exchange-option-row"><input name="optionLabel[]" placeholder="Libellé de l'option" maxlength="200"><input name="optionSub[]" placeholder="Précision (optionnel)" maxlength="255"></div>
+                            <div class="exchange-option-row"><input name="optionLabel[]" placeholder="{{ 'web.echanges.create.option_label_placeholder'|trans }}" maxlength="200"><input name="optionSub[]" placeholder="{{ 'web.echanges.create.option_sub_placeholder'|trans }}" maxlength="255"></div>
+                            <div class="exchange-option-row"><input name="optionLabel[]" placeholder="{{ 'web.echanges.create.option_label_placeholder'|trans }}" maxlength="200"><input name="optionSub[]" placeholder="{{ 'web.echanges.create.option_sub_placeholder'|trans }}" maxlength="255"></div>
                         </div>
-                        <button class="btn btn--ghost" type="button" data-action="exchanges#addOption">+ Option</button>
+                        <button class="btn btn--ghost" type="button" data-action="exchanges#addOption">{{ 'web.echanges.create.add_option'|trans }}</button>
                     </div>
-                    <button class="btn btn--primary" type="submit">Ouvrir l'échange</button>
+                    <button class="btn btn--primary" type="submit">{{ 'web.echanges.create.submit'|trans }}</button>
                 </form>
             </details>
             {% endif %}
@@ -88,10 +88,10 @@
                    id="exchange-card-{{ ex.id }}"
                    href="{{ path('app_echanges', { exchange: ex.id, status: statusFilter }) }}">
                     <div class="exchange-card__head">
-                        {% if ex.hasUnread %}<span class="exchange-card__unread" title="Nouveaux messages"><span class="sr-only">Non lu — </span></span>{% endif %}
-                        <span class="exchange-tag exchange-tag--{{ ex.type }}">{{ ex.type == 'decision' ? 'Décision' : 'Discussion' }}</span>
-                        {% if ex.overdue %}<span class="exchange-tag exchange-tag--overdue">En retard</span>{% endif %}
-                        {% if ex.status == 'decided' %}<span class="exchange-tag exchange-tag--decided">Décidé</span>{% endif %}
+                        {% if ex.hasUnread %}<span class="exchange-card__unread" title="{{ 'web.echanges.card.unread_title'|trans }}"><span class="sr-only">{{ 'web.echanges.card.unread_sr'|trans }}</span></span>{% endif %}
+                        <span class="exchange-tag exchange-tag--{{ ex.type }}">{{ ex.type == 'decision' ? 'web.echanges.type.decision'|trans : 'web.echanges.type.discussion'|trans }}</span>
+                        {% if ex.overdue %}<span class="exchange-tag exchange-tag--overdue">{{ 'web.common.status.overdue'|trans }}</span>{% endif %}
+                        {% if ex.status == 'decided' %}<span class="exchange-tag exchange-tag--decided">{{ 'web.echanges.decided'|trans }}</span>{% endif %}
                     </div>
                     <strong class="exchange-card__title">{{ ex.title }}</strong>
                     {# La carte disait « Un enfant » alors qu'elle avait l'identifiant sans le nom, et
@@ -103,13 +103,13 @@
                         <span>{{ ex.authorName }}</span>
                         <span class="exchange-card__sep" aria-hidden="true">·</span>
                         {% endif %}
-                        <span>{{ ex.messageCount }} message{{ ex.messageCount > 1 ? 's' }}</span>
-                        {% if ex.deadline %}<span class="exchange-card__sep" aria-hidden="true">·</span><span>échéance {{ ex.deadline|date('d/m/Y') }}</span>{% endif %}
-                        <span class="exchange-card__child">{{ ex.childName ?: 'Toute la famille' }}</span>
+                        <span>{{ 'web.echanges.card.message_count'|trans({count: ex.messageCount}) }}</span>
+                        {% if ex.deadline %}<span class="exchange-card__sep" aria-hidden="true">·</span><span>{{ 'web.echanges.deadline'|trans({date: ex.deadline|date('d/m/Y')}) }}</span>{% endif %}
+                        <span class="exchange-card__child">{{ ex.childName ?: 'web.echanges.whole_family'|trans }}</span>
                     </div>
                 </a>
             {% else %}
-                <p class="empty-state">Aucun échange pour le moment.</p>
+                <p class="empty-state">{{ 'web.echanges.empty'|trans }}</p>
             {% endfor %}
         </aside>
 
@@ -119,24 +119,24 @@
             {# Idem : sans aucun échange, « Sélectionnez un échange » n'a personne à désigner. Avec
                des échanges, le premier est désormais ouvert d'office (comme l'écran Enfants). #}
             <div class="card"><p class="empty-state">
-                {{ exchanges|length ? 'Sélectionnez un échange.' : 'Aucun échange pour le moment.' }}
+                {{ exchanges|length ? 'web.echanges.select_prompt'|trans : 'web.echanges.empty'|trans }}
             </p></div>
         {% else %}
             {% set sel = selected %}
             <section class="card">
                 <div class="exchange-detail__head">
                     <div>
-                        <span class="exchange-tag exchange-tag--{{ sel.type }}">{{ sel.type == 'decision' ? 'Décision' : 'Discussion' }}</span>
-                        {% if sel.overdue %}<span class="exchange-tag exchange-tag--overdue">En retard</span>{% endif %}
+                        <span class="exchange-tag exchange-tag--{{ sel.type }}">{{ sel.type == 'decision' ? 'web.echanges.type.decision'|trans : 'web.echanges.type.discussion'|trans }}</span>
+                        {% if sel.overdue %}<span class="exchange-tag exchange-tag--overdue">{{ 'web.common.status.overdue'|trans }}</span>{% endif %}
                         <h2 class="exchange-detail__title">{{ sel.title }}</h2>
                         <p class="exchange-detail__meta">
                             {# Le détail disait « Un enfant concerné », comme la carte : l'identifiant
                                était là, le prénom manquait au contrat (X4). #}
-                            {{ sel.childName ?: 'Toute la famille' }}{% if sel.authorName %} · ouvert par {{ sel.authorName }}{% endif %}{% if sel.deadline %} · échéance {{ sel.deadline|date('d/m/Y') }}{% endif %}
+                            {{ sel.childName ?: 'web.echanges.whole_family'|trans }}{% if sel.authorName %} · {{ 'web.echanges.detail.opened_by'|trans({name: sel.authorName}) }}{% endif %}{% if sel.deadline %} · {{ 'web.echanges.deadline'|trans({date: sel.deadline|date('d/m/Y')}) }}{% endif %}
                         </p>
                     </div>
                     {% if canEdit and sel.status == 'open' and sel.type == 'discussion' %}
-                        <button class="btn btn--ghost" type="button" data-action="exchanges#closeExchange" data-exchange-id="{{ sel.id }}">Clore</button>
+                        <button class="btn btn--ghost" type="button" data-action="exchanges#closeExchange" data-exchange-id="{{ sel.id }}">{{ 'web.echanges.detail.close'|trans }}</button>
                     {% endif %}
                 </div>
                 {% if sel.body %}<p class="exchange-detail__body">{{ sel.body }}</p>{% endif %}
@@ -146,11 +146,11 @@
                    l'offrait : une échéance mal saisie ne se corrigeait qu'en rouvrant un autre
                    échange, c'est-à-dire jamais (point 7 de la revue). #}
                 <form class="exchange-deadline" data-action="submit->exchanges#updateDeadline" data-exchange-id="{{ sel.id }}">
-                    <label for="e-deadline-{{ sel.id }}">Échéance</label>
+                    <label for="e-deadline-{{ sel.id }}">{{ 'web.echanges.detail.deadline_label'|trans }}</label>
                     <input id="e-deadline-{{ sel.id }}" name="deadline" type="date" value="{{ sel.deadline }}">
-                    <button class="btn btn--ghost" type="submit">{{ sel.deadline ? 'Modifier' : 'Fixer' }}</button>
+                    <button class="btn btn--ghost" type="submit">{{ sel.deadline ? 'web.echanges.detail.deadline_edit'|trans : 'web.echanges.detail.deadline_set'|trans }}</button>
                     {% if sel.deadline %}
-                        <button class="btn btn--ghost" type="button" data-action="exchanges#clearDeadline" data-exchange-id="{{ sel.id }}">Retirer</button>
+                        <button class="btn btn--ghost" type="button" data-action="exchanges#clearDeadline" data-exchange-id="{{ sel.id }}">{{ 'web.echanges.detail.deadline_clear'|trans }}</button>
                     {% endif %}
                 </form>
                 {% endif %}
@@ -163,19 +163,19 @@
                 <p class="exchange-status {{ sel.status == 'decided' ? 'exchange-status--decided' : (sel.myVoteMaySettle ? 'exchange-status--urgent') }}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     {% if sel.status == 'decided' %}
-                        Décidé{{ decidedOption ? ' : ' ~ decidedOption.label }}
+                        {{ decidedOption ? 'web.echanges.decision.decided_option'|trans({option: decidedOption.label}) : 'web.echanges.decided'|trans }}
                     {% elseif sel.myVoteMaySettle %}
                         {{ sel.awaitingVoters is empty and sel.myVotedOptionId is null
-                            ? 'Tout le monde a répondu sauf vous — votre choix peut trancher la décision.'
-                            : 'Votre choix peut trancher la décision.' }}
+                            ? 'web.echanges.decision.last_voter'|trans
+                            : 'web.echanges.decision.may_settle'|trans }}
                     {% elseif sel.awaitingVoters|length %}
-                        En attente de {{ sel.awaitingVoters|join(' et ') }}{{ sel.myVotedOptionId ? ' — votre choix reste modifiable' : '' }}.
+                        {{ (sel.myVotedOptionId ? 'web.echanges.decision.awaiting_changeable' : 'web.echanges.decision.awaiting')|trans({voters: sel.awaitingVoters|join('web.echanges.decision.voters_separator'|trans)}) }}
                     {% elseif sel.deadline %}
-                        Réponse attendue avant le {{ sel.deadline|date('d/m/Y') }}.
+                        {{ 'web.echanges.decision.expected_before'|trans({date: sel.deadline|date('d/m/Y')}) }}
                     {% endif %}
                 </p>
 
-                <div class="exchange-options-list" {{ canEdit and sel.status == 'open' ? 'role="radiogroup" aria-label="Options de la décision"' : '' }}>
+                <div class="exchange-options-list" {% if canEdit and sel.status == 'open' %}role="radiogroup" aria-label="{{ 'web.echanges.decision.options_label'|trans }}"{% endif %}>
                     {% for o in sel.options %}
                     {% if canEdit and sel.status == 'open' %}
                         {# Sélection RÉVERSIBLE : ce bouton ne parle pas au serveur, c'est
@@ -188,7 +188,7 @@
                             <span class="exchange-option__info">
                                 <strong>{{ o.label }}</strong>
                                 {% if o.sub %}<span class="exchange-option__sub">{{ o.sub }}</span>{% endif %}
-                                <span class="exchange-option__count">{{ o.voteCount }} validation{{ o.voteCount > 1 ? 's' }}{{ o.myVote ? ' · votre choix' }}</span>
+                                <span class="exchange-option__count">{{ 'web.echanges.option.votes'|trans({count: o.voteCount}) }}{% if o.myVote %} · {{ 'web.echanges.option.my_choice'|trans }}{% endif %}</span>
                             </span>
                         </button>
                     {% else %}
@@ -196,9 +196,9 @@
                             <div class="exchange-option__info">
                                 <strong>{{ o.label }}</strong>
                                 {% if o.sub %}<span class="exchange-option__sub">{{ o.sub }}</span>{% endif %}
-                                <span class="exchange-option__count">{{ o.voteCount }} validation{{ o.voteCount > 1 ? 's' }}{{ o.myVote ? ' · votre choix' }}</span>
+                                <span class="exchange-option__count">{{ 'web.echanges.option.votes'|trans({count: o.voteCount}) }}{% if o.myVote %} · {{ 'web.echanges.option.my_choice'|trans }}{% endif %}</span>
                             </div>
-                            {% if o.decided %}<span class="exchange-decided-banner">Décision tranchée</span>{% endif %}
+                            {% if o.decided %}<span class="exchange-decided-banner">{{ 'web.echanges.option.settled'|trans }}</span>{% endif %}
                         </div>
                     {% endif %}
                     {% endfor %}
@@ -211,13 +211,13 @@
                             data-exchange-id="{{ sel.id }}" data-option-id="{{ sel.myVotedOptionId }}"
                             data-may-settle="{{ sel.myVoteMaySettle ? 'true' : 'false' }}"
                             {{ sel.myVotedOptionId ? '' : 'disabled' }}>
-                        {{ sel.myVotedOptionId ? 'Changer mon choix' : 'Valider mon choix' }}
+                        {{ sel.myVotedOptionId ? 'web.echanges.vote.change'|trans : 'web.echanges.vote.submit'|trans }}
                     </button>
                     {# X2 — trancher une décision que personne ne vote. Le serveur l'accepte depuis
                        toujours (`decidedOptionId`) ; sans cette action, une décision non votée
                        restait ouverte et « en retard » indéfiniment. #}
                     <button class="btn btn--ghost" type="button" data-action="exchanges#settleDecision"
-                            data-exchange-id="{{ sel.id }}">Retenir cette option et clore</button>
+                            data-exchange-id="{{ sel.id }}">{{ 'web.echanges.vote.settle'|trans }}</button>
                 </div>
                 {% endif %}
                 {% endif %}
@@ -225,9 +225,9 @@
 
             {# ---- Fil de messages ---- #}
             <section class="card">
-                <div class="eyebrow">Fil</div>
+                <div class="eyebrow">{{ 'web.echanges.thread.eyebrow'|trans }}</div>
                 {% if sel.messages is empty %}
-                    <p class="empty-state">Aucun message pour le moment.</p>
+                    <p class="empty-state">{{ 'web.echanges.thread.empty'|trans }}</p>
                 {% else %}
                     {# Tous les messages étaient posés à gauche, avatar puis texte : deux parents qui
                        s'écrivent lisaient un journal, pas un dialogue. La maquette (`:467-478`)
@@ -243,7 +243,7 @@
                             <div class="exchange-message__body">
                                 <p class="exchange-message__text">{{ m.text }}</p>
                                 <div class="exchange-message__meta">
-                                    {% if not mine %}<strong>{{ m.authorName ?: 'Membre supprimé' }}</strong>{% endif %}
+                                    {% if not mine %}<strong>{{ m.authorName ?: 'web.echanges.thread.deleted_member'|trans }}</strong>{% endif %}
                                     <time datetime="{{ m.sentAt }}">{{ m.sentAt|date('d/m H:i', timezone) }}</time>
                                 </div>
                             </div>
@@ -254,8 +254,8 @@
 
                 {% if canEdit %}
                 <form data-action="submit->exchanges#postMessage" data-exchange-id="{{ sel.id }}" class="note-form">
-                    <textarea name="text" rows="2" placeholder="Écrire un message…" required></textarea>
-                    <button class="btn btn--primary" type="submit">Envoyer</button>
+                    <textarea name="text" rows="2" placeholder="{{ 'web.echanges.thread.placeholder'|trans }}" required></textarea>
+                    <button class="btn btn--primary" type="submit">{{ 'web.echanges.thread.send'|trans }}</button>
                 </form>
                 {% endif %}
             </section>

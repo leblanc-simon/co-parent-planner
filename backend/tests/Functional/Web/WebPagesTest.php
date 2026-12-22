@@ -289,7 +289,7 @@ final class WebPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Bienvenue', $html);
-        self::assertStringContainsString('Accéder à l\'application', $html);
+        self::assertStringContainsString('Accéder à l&#039;application', $html);
     }
 
     public function testInvitationAcceptedRedirectsToLoginWhenAnonymous(): void
@@ -444,7 +444,7 @@ final class WebPagesTest extends WebTestCase
         $html = (string) $client->getResponse()->getContent();
 
         self::assertStringContainsString('Rythme de garde', $html);
-        self::assertStringContainsString("Cette famille ne compte qu'un seul parent", $html);
+        self::assertStringContainsString('Cette famille ne compte qu&#039;un seul parent', $html);
         self::assertStringContainsString('Inviter le second parent', $html);
         // Aucun formulaire de rythme, donc aucun 422 possible : ni sélecteurs de parents, ni bouton.
         self::assertStringNotContainsString('data-action="submit->garde#savePattern"', $html);
@@ -570,7 +570,7 @@ final class WebPagesTest extends WebTestCase
         self::assertStringContainsString('Bonjour', $html);
         self::assertStringNotContainsString('href="/garde"', $html);
         // …sans promesse intenable…
-        self::assertStringNotContainsString("Le planning de garde s'affichera ici", $html);
+        self::assertStringNotContainsString('Le planning de garde s&#039;affichera ici', $html);
         // …et sans invitation à créer ce qu'il ne peut pas créer.
         self::assertStringNotContainsString('Nouvel événement', $html);
     }

@@ -407,3 +407,720 @@ admin:
 idempotency:
     error:
         conflict: "Cette clé d'idempotence est déjà utilisée pour une autre requête ou une opération en cours."
+
+# ───────────────────────────── Écrans web (Twig) ─────────────────────────────
+# Toutes les chaînes des gabarits `templates/` (hors e-mails, plus haut) vivent sous `web.` :
+# `web.common` pour ce qui est partagé, puis un bloc par écran.
+web:
+    common:
+        brand: 'CoParentPlanner'
+        action:
+            save: 'Enregistrer'
+            delete: 'Supprimer'
+            close: 'Fermer'
+            logout: 'Se déconnecter'
+            login: 'Se connecter'
+            register: 'Créer un compte'
+        field:
+            email: 'Adresse e-mail'
+            password: 'Mot de passe'
+            full_name: 'Nom complet'
+            title: 'Titre'
+            category: 'Catégorie'
+        role:
+            parent: 'Parent'
+            step_parent: 'Beau-parent'
+            child: 'Enfant'
+        event_category:
+            sport: 'Sport'
+            musique: 'Musique'
+            ecole: 'École'
+            sante: 'Santé'
+            autre: 'Autre'
+        status:
+            overdue: 'En retard'
+        # Dates en toutes lettres (App\Web\DateLabels) : ordre des éléments, jours (0 = dimanche), mois.
+        date:
+            long: '{weekday} {day} {month} {year}'
+            day_month: '{weekday} {day} {month}'
+            month_year: '{month} {year}'
+            weekday:
+                '0': 'dimanche'
+                '1': 'lundi'
+                '2': 'mardi'
+                '3': 'mercredi'
+                '4': 'jeudi'
+                '5': 'vendredi'
+                '6': 'samedi'
+            month:
+                '1': 'janvier'
+                '2': 'février'
+                '3': 'mars'
+                '4': 'avril'
+                '5': 'mai'
+                '6': 'juin'
+                '7': 'juillet'
+                '8': 'août'
+                '9': 'septembre'
+                '10': 'octobre'
+                '11': 'novembre'
+                '12': 'décembre'
+
+    shell:
+        app_short_name: 'CoParent'
+        skip_link: 'Aller au contenu'
+        install: "Installer l'application"
+        pwa:
+            offline: 'Hors-ligne — affichage des données mises en cache.'
+            online: 'Connexion rétablie.'
+            mutation: 'Action impossible hors-ligne — reconnectez-vous pour enregistrer.'
+            update: 'Nouvelle version disponible.'
+            realtime: 'Mises à jour en direct indisponibles — rechargez la page pour voir les derniers changements.'
+        nav:
+            eyebrow: 'Navigation'
+            home: 'Accueil'
+            custody: 'Garde'
+            agenda: 'Agenda'
+            children: 'Enfants'
+            expenses: 'Dépenses'
+            exchanges: 'Échanges'
+            settings: 'Paramètres'
+        holiday_rule:
+            alternating_weeks: 'Une semaine sur deux'
+            split_50_50: 'Moitié / moitié'
+            fixed_parent: 'Toujours chez le même parent'
+            eve_alternating: 'Réveillons en alternance'
+            custom: 'Répartition personnalisée'
+        right_domain:
+            custody: 'Garde'
+            agenda: 'Agenda'
+            children_notes: 'Enfants & notes'
+            exchanges: 'Échanges'
+            expenses: 'Dépenses'
+            family_settings: 'Réglages de la famille'
+        right_level:
+            none: 'Aucun accès'
+            view: 'Lecture'
+            edit: 'Édition'
+        family_select:
+            role_admin: '{role} · admin'
+            create_family: 'Créer une famille'
+    children:
+        page_title: 'Enfants · CoParentPlanner'
+        eyebrow: 'Famille'
+        title: 'Enfants'
+        forbidden: "Vous n'avez pas accès aux profils enfants de cette famille."
+        list:
+            empty: 'Aucun enfant pour le moment.'
+        create:
+            cta: 'Ajouter un enfant'
+            submit: 'Créer'
+        detail:
+            select_child: 'Sélectionnez un enfant.'
+            no_child: "Aucun enfant enregistré pour l'instant."
+            age: '{age, plural, one {# an} other {# ans}}'
+        field:
+            first_name: 'Prénom'
+            birth_date: 'Date de naissance'
+            color: 'Couleur'
+            school_label: 'Niveau / établissement'
+        info:
+            eyebrow: 'Informations pratiques'
+            label_placeholder: 'Libellé'
+            value_placeholder: 'Valeur'
+            add_row: '+ Ligne'
+        action:
+            delete_profile: 'Supprimer le profil'
+        access:
+            eyebrow: 'Accès & droits'
+            own_profile: '{name} · son profil'
+        notes:
+            eyebrow: 'Notes'
+            placeholder: 'Ajouter une note…'
+            submit: 'Publier'
+    auth:
+        optional: '(facultatif)'
+        password_hint: '12 caractères minimum.'
+        back_to_login: 'Retour à la connexion'
+        forgot_link: 'Mot de passe oublié ?'
+        login:
+            page_title: 'Connexion · CoParentPlanner'
+            title: 'Connexion'
+            subtitle: 'Accédez à votre espace familial.'
+            expired: 'Votre session a expiré. Reconnectez-vous pour continuer.'
+            no_account: 'Pas encore de compte ? <a>Créer un compte</a>'
+        register:
+            page_title: 'Créer un compte · CoParentPlanner'
+            subtitle: 'Coordonnez la vie de vos enfants, sereinement.'
+            submit: 'Créer mon compte'
+            already_registered: 'Déjà inscrit ? <a>Se connecter</a>'
+        forgot:
+            page_title: 'Mot de passe oublié · CoParentPlanner'
+            title: 'Mot de passe oublié'
+            subtitle: 'Saisissez votre e-mail pour recevoir un lien de réinitialisation.'
+            submit: 'Envoyer le lien'
+        reset:
+            page_title: 'Nouveau mot de passe · CoParentPlanner'
+            title: 'Nouveau mot de passe'
+            subtitle: 'Choisissez un nouveau mot de passe pour votre compte.'
+            done: 'Mot de passe réinitialisé. <a>Se connecter</a>.'
+            submit: 'Réinitialiser'
+        verify:
+            page_title: "Vérification de l'e-mail · CoParentPlanner"
+            title: "Vérification de l'e-mail"
+            done: 'Votre adresse est vérifiée. <a>Se connecter</a>.'
+            pending: 'Validation de votre adresse en cours…'
+            submit: 'Vérifier mon e-mail'
+    onboarding:
+        back_home: "Retour à l'accueil"
+        welcome_page_title: 'Bienvenue · CoParentPlanner'
+        create:
+            title_first: 'Bienvenue'
+            title_more: 'Nouvelle famille'
+            subtitle_first: 'Créez votre première famille pour commencer.'
+            subtitle_more: "Créez une seconde famille : vous basculerez de l'une à l'autre par le sélecteur en haut de l'écran."
+            name_label: 'Nom de la famille'
+            name_placeholder: 'Famille Martin'
+            type_label: 'Type de famille'
+            type_separated: 'Famille séparée (planning de garde)'
+            type_intact: 'Famille unie (sans garde)'
+            submit: 'Créer ma famille'
+            invited_hint: 'Vous avez reçu une invitation ? Ouvrez le lien reçu par e-mail.'
+        invitation:
+            page_title: 'Rejoindre la famille · CoParentPlanner'
+            title: 'Rejoindre {family}'
+            unavailable_title: 'Invitation indisponible'
+            unavailable_body: "Ce lien d'invitation est invalide ou a expiré. Demandez à la personne qui vous a invité·e de vous en renvoyer un."
+        join:
+            subtitle: 'Vous avez été invité·e à rejoindre « {family} ». Choisissez un mot de passe pour créer votre compte et rejoindre la famille.'
+            email_hint: 'Invitation nominative : votre compte utilise cette adresse.'
+            submit: 'Créer mon compte et rejoindre {family}'
+        login_to_join:
+            page_title: 'Se connecter et rejoindre · CoParentPlanner'
+            subtitle: 'Un compte existe déjà pour cette adresse. Connectez-vous pour rejoindre « {family} ».'
+            submit: 'Se connecter et rejoindre {family}'
+        accept:
+            subtitle: 'Confirmez que vous souhaitez rejoindre « {family} ».'
+            later: 'Plus tard'
+        mismatch:
+            title: 'Compte différent'
+            body: 'Vous êtes connecté·e en tant que <strong>{current}</strong>, mais cette invitation à rejoindre « {family} » est destinée à <strong>{invited}</strong>.'
+            logout_continue: 'Se déconnecter et continuer'
+            stay: "Rester connecté·e et retourner à l'accueil"
+        welcome:
+            title: 'Bienvenue !'
+            title_family: 'Bienvenue dans {family} !'
+            body: 'Votre compte est actif et vous avez rejoint la famille. Vous pouvez commencer tout de suite.'
+            cta: "Accéder à l'application"
+    pwa:
+        manifest:
+            description: 'Organisez la coparentalité : garde, agenda, enfants et échanges, au même endroit.'
+        offline:
+            page_title: 'Hors-ligne — CoParentPlanner'
+            title: 'Vous êtes hors-ligne'
+            body: "Cet écran n'est pas disponible hors-ligne. Reconnectez-vous pour y accéder."
+            retry: 'Réessayer'
+    error:
+        page_title: '{status} · CoParentPlanner'
+        title: 'Une erreur est survenue'
+        body: "Le serveur n'a pas pu traiter cette demande (erreur {status}). Réessayez dans un instant ; si le problème persiste, revenez à l'accueil."
+        not_found:
+            page_title: 'Page introuvable · CoParentPlanner'
+            title: 'Page introuvable'
+            body: "Cette adresse ne correspond à aucune page. Le lien a peut-être expiré, ou l'élément auquel il renvoyait a été supprimé."
+
+    settings:
+        page_title: 'Paramètres · CoParentPlanner'
+        eyebrow: 'Paramètres'
+        heading: 'Compte & Famille'
+        nav:
+            aria_label: 'Sections des paramètres'
+            account: 'Mon compte'
+            family: 'Famille'
+            custody: 'Planning de garde'
+        period:
+            start_date: 'Date de début'
+            end_date: 'Date de fin'
+        account:
+            title: 'Mon compte'
+            subtitle: 'Vos informations personnelles.'
+            phone: 'Téléphone'
+            save_profile: 'Enregistrer mon profil'
+            password_hint: 'Nous vous envoyons un lien de changement à {email}. Toutes vos sessions seront révoquées.'
+            change_password: 'Changer le mot de passe'
+        privacy:
+            title: 'Confidentialité & données'
+            subtitle: 'Exportez vos données personnelles ou supprimez votre compte.'
+            export_label: 'Exporter mes données'
+            export_hint: "Archive de vos données personnelles (droit d'accès et de portabilité). Sa préparation prend quelques instants."
+            export_request: "Demander l'export"
+            export_refresh: 'Actualiser'
+            delete_label: 'Supprimer mon compte'
+            delete_hint: 'Vos données personnelles sont anonymisées de façon irréversible. Vos messages et notes sont conservés sous « Membre supprimé » pour préserver les fils.'
+            delete_button: 'Supprimer mon compte'
+        notifications:
+            title: 'Notifications'
+            subtitle: 'Choisissez les e-mails que vous recevez et vos heures de silence.'
+            category:
+                custody: 'Garde'
+                agenda: 'Agenda'
+                exchanges: 'Échanges'
+                invitation: 'Invitations'
+            quiet_start: 'Silence — début'
+            quiet_end: 'Silence — fin'
+            save: 'Enregistrer les préférences'
+        family:
+            title: 'Famille'
+            subtitle: 'Réglages de la famille active.'
+            admin_only: 'Seul·e un·e administrateur·rice peut modifier ces réglages.'
+            name: 'Nom'
+            type: 'Type'
+            type_separated: 'Séparée'
+            type_intact: 'Unie'
+            timezone: 'Fuseau horaire'
+            school_zone: 'Zone scolaire'
+            academy: 'Académie'
+            expenses_title: 'Partage des dépenses'
+            expenses_hint: "Active l'onglet Dépenses et le suivi des soldes{intact, select, yes { — optionnel pour une famille unie} other {}}."
+        members:
+            title: 'Membres'
+            email_self: '{email} · vous'
+            role_admin: '{role} · admin'
+            partner_of: 'Conjoint·e de {name}'
+            edit_rights: 'Modifier les droits'
+            role: 'Rôle'
+            admin: 'Admin'
+            color: 'Couleur'
+            partner: 'Conjoint·e'
+            partner_none: '— aucun·e —'
+            copy_rights_of: 'Reprendre les droits de {name}'
+            remove: 'Retirer'
+            leave: 'Quitter'
+        invite:
+            title: 'Inviter une personne'
+            subtitle: "Un e-mail d'invitation sera envoyé avec les droits choisis."
+            role: 'Rôle'
+            copy_rights_label: 'Reprendre les droits de'
+            copy_rights_none: '— partir de zéro —'
+            submit: "Envoyer l'invitation"
+            pending_title: 'Invitations en attente'
+            pending_item: '{email} · {role} · expire le {date}'
+            revoke: 'Révoquer'
+        links:
+            title: 'Familles liées'
+            subtitle: "Partagez l'agenda et la garde avec une autre famille."
+            activate: 'Activer'
+            unlink: 'Délier'
+            empty: 'Aucune famille liée.'
+            own_code: 'Code de partage de cette famille'
+            copy: 'Copier'
+            own_code_hint: "Transmettez-le à l'administrateur de l'autre famille pour qu'il vous lie."
+            other_code: "Code de partage de l'autre famille"
+            other_code_placeholder: "Code reçu de l'autre administrateur"
+            other_code_hint: "Le lien reste en attente jusqu'à ce qu'un administrateur de cette famille l'accepte."
+            submit: 'Proposer un lien'
+        custody:
+            title: 'Rythme de garde'
+            single_parent_intro: "Le planning de garde répartit les jours entre <strong>deux parents</strong>. Il ne peut donc pas être configuré tant que le second parent n'a pas rejoint la famille."
+            single_parent_empty: "Cette famille ne compte qu'un seul parent pour l'instant."
+            invite_second_parent: 'Inviter le second parent'
+            admin_must_invite: "Un administrateur de la famille doit l'inviter."
+            subtitle: 'Définissez le rythme de résidence des enfants. La modification régénère le planning futur sans écraser les exceptions ni les règles de vacances.'
+            parent_a: 'Parent A'
+            parent_b: 'Parent B'
+            kind_legend: 'Type de rythme'
+            kind:
+                alternating:
+                    title: 'Une semaine sur deux'
+                    desc: '7 jours chez chaque parent en alternance.'
+                pattern_2_2_3:
+                    title: 'Rythme 2-2-3'
+                    desc: '2 jours / 2 jours / 3 jours en rotation.'
+                midweek_weekends:
+                    title: 'Milieu de semaine + week-ends'
+                    desc: 'Jours fixes en semaine, week-ends alternés.'
+                custom:
+                    title: 'Personnalisé'
+                    desc: 'Compose ton propre rythme nuit par nuit.'
+            custom_title: 'Rythme personnalisé sur 2 semaines'
+            custom_hint: 'Clique sur une nuit pour changer de parent. La transmission se fait le soir.'
+            week: 'Semaine {letter}'
+            weekday_short:
+                sun: 'dim.'
+                mon: 'lun.'
+                tue: 'mar.'
+                wed: 'mer.'
+                thu: 'jeu.'
+                fri: 'ven.'
+                sat: 'sam.'
+            weekday:
+                sun: 'Dimanche'
+                mon: 'Lundi'
+                tue: 'Mardi'
+                wed: 'Mercredi'
+                thu: 'Jeudi'
+                fri: 'Vendredi'
+                sat: 'Samedi'
+            midweek_hint: 'Chaque jour de semaine reste chez le même parent. Clique un jour pour basculer parent A → parent B → week-end alterné.'
+            weekend: 'Week-end'
+            weekend_starts_at: 'Le week-end commence chez'
+            weekend_start_aria: 'Parent qui débute le week-end'
+            handover_settings: "Réglages de l'échange"
+            anchor_date: "Date d'ancrage"
+            handover_weekday: "Jour d'échange"
+            handover_time: "Heure d'échange"
+            handover_time_hint: 'Les enfants changent de foyer à cette heure-là, le dernier jour de chaque période de garde.'
+            day_start_time: 'Heure de début de journée'
+            day_start_time_hint: "Proposée par défaut lorsqu'un jour est échangé sans reprendre la garde de la veille."
+            save: 'Enregistrer le rythme'
+        exceptions:
+            title: 'Exceptions'
+            subtitle: 'Attribuez ponctuellement une période à un parent (prioritaire sur le rythme et les vacances).'
+            start_time_aria: 'Heure de début (facultative)'
+            end_time_aria: 'Heure de fin (facultative)'
+            parent_aria: 'Parent'
+            reason: 'Motif (optionnel)'
+            add: 'Ajouter'
+            item: '{start} → {end} · chez {parent}{has_reason, select, yes { · {reason}} other {}}'
+            delete_label: 'du {start} au {end}'
+        holidays:
+            title: 'Vacances scolaires'
+            subtitle: 'Importez le calendrier officiel ou saisissez une période, puis appliquez-lui une règle de partage.'
+            import: 'Importer les vacances officielles'
+            label_placeholder: 'Libellé'
+            label_aria: 'Libellé de la période'
+            add: 'Ajouter une période'
+            rule_summary: '{rule}, à partir de {parent}'
+            rule_aria: 'Règle de partage'
+            rule_parent_aria: 'Parent chez qui la règle commence'
+            apply: 'Appliquer'
+        colors:
+            title: 'Couleurs du planning'
+            intro_private: "Ces teintes ne changent que <strong>votre</strong> affichage : l'autre parent garde les siennes."
+            intro_initials: "L'initiale de chaque parent reste affichée sur les cases quelles que soient les couleurs choisies, pour que le planning se lise aussi sans elles."
+            palette:
+                terracotta: 'Terracotta'
+                teal: 'Teal'
+                blue: 'Bleu'
+                purple: 'Violet'
+                amber: 'Ambre'
+                pink: 'Rose'
+                green: 'Vert'
+                slate: 'Ardoise'
+
+    garde:
+        page_title: 'Garde · CoParentPlanner'
+        header:
+            eyebrow: 'Planning'
+            title: 'Planning de garde'
+            subtitle: '{rhythm}'
+            subtitle_with_handover: '{rhythm} · échange à {time}'
+        rhythm:
+            alternating: 'Une semaine sur deux'
+            pattern_2_2_3: 'Rythme 2-2-3'
+            midweek_weekends: 'Milieu de semaine + week-ends'
+            custom: 'Rythme personnalisé (14 jours)'
+        holiday_rule:
+            alternating_weeks: 'Une semaine sur deux'
+            split_50_50: 'Moitié / moitié'
+            fixed_parent: 'Toujours chez le même parent'
+            eve_alternating: 'Réveillons en alternance'
+            custom: 'Répartition personnalisée'
+        parent_fallback:
+            a: 'Parent A'
+            b: 'Parent B'
+        palette:
+            terracotta: 'Terracotta'
+            teal: 'Teal'
+            blue: 'Bleu'
+            purple: 'Violet'
+            amber: 'Ambre'
+            pink: 'Rose'
+            green: 'Vert'
+            slate: 'Ardoise'
+        segment:
+            span: 'chez {name} de {from} à {to}'
+            nobody: 'personne'
+        list_separator: ', '
+        at_parent: 'chez {name}'
+        empty:
+            intact: 'Toute la famille est réunie — pas de planning de garde.'
+            denied: "Vous n'avez pas accès au planning de garde de cette famille."
+            no_pattern: 'Aucun rythme de garde configuré.'
+            needs_two_parents: 'Le planning répartit les jours entre <strong>deux parents</strong> : il pourra être configuré dès que le second parent aura rejoint la famille.'
+            see_members: 'Voir les membres de la famille'
+            configure: 'Configurez un rythme dans <a>Paramètres › Rythme de garde</a> pour générer le planning.'
+        overlay:
+            toggle: 'Overlay famille liée · {name}'
+        legend:
+            holiday_tag: 'vac.'
+            holiday: 'Vacances scolaires'
+            split: "Journée partagée : le filet marque l'heure du passage d'un parent à l'autre"
+            linked_family: 'Famille liée'
+        calendar:
+            edit_rhythm: 'Modifier le rythme'
+            previous_month: 'Mois précédent'
+            next_month: 'Mois suivant'
+            weekday:
+                monday: 'Lundi'
+                tuesday: 'Mardi'
+                wednesday: 'Mercredi'
+                thursday: 'Jeudi'
+                friday: 'Vendredi'
+                saturday: 'Samedi'
+                sunday: 'Dimanche'
+            day_title: 'Voir le détail de ce jour'
+            day_aria: '{date}{custody, select, shared { — {segments}} single { — chez {name}} other {}}{source, select, exception { (exception)} holiday { (vacances scolaires)} other {}}{events, plural, =0 {} one { · # activité} other { · # activités}}. Voir le détail de ce jour.'
+            unassigned_note: 'Les jours sans couleur ne sont pas attribués : ils précèdent la mise en place du rythme, ou dépassent la période déjà générée.'
+        stats:
+            eyebrow: 'Statistiques du mois'
+            share: '{name} · {percent} %'
+            partial: 'Calculé sur les {total, plural, one {# jour} other {# jours}} déjà planifiés de ce mois (sur {window}).'
+        special:
+            eyebrow: 'Périodes spéciales du mois'
+            exception: 'Exception'
+            exception_with_reason: 'Exception · {reason}'
+            at_parent: 'Chez {name}'
+            no_rule: "Aucune règle de partage — le rythme habituel s'applique"
+        day:
+            loading: 'Chargement…'
+            denied_title: 'Accès refusé'
+            source:
+                unplanned: 'Jour non planifié — hors de la période générée'
+                holiday_default: 'Vacances scolaires'
+                holiday_with_rule: '{label} · {rule}'
+                base: 'Rythme habituel'
+                base_during_holiday: 'Rythme habituel · pendant {label}'
+            at: 'Chez'
+            with_partner: 'avec {name}'
+            split: 'Journée partagée · {segments}'
+            handover: 'Retour chez {name} le {date} à {time}'
+            unassigned: "Ce jour n'est pas encore attribué."
+            events:
+                eyebrow: 'Activités du jour'
+                empty: 'Aucune activité ce jour.'
+                all_day: 'Journée'
+                whole_family: 'Toute la famille'
+            swap:
+                revert: "Annuler l'échange"
+                open: 'Échanger ce jour'
+                intro: 'Confier ce jour à <strong>{name}</strong>, de :'
+                start_date: 'Jour de début'
+                start_time: 'Heure de début'
+                until: "jusqu'à :"
+                end_date: 'Jour de fin'
+                end_time: 'Heure de fin'
+                day_before: 'la veille ({date})'
+                same_day: 'le jour même ({date})'
+                day_after: 'le lendemain ({date})'
+                confirm: "Confirmer l'échange"
+                past_title: 'Un jour passé ne peut plus être échangé'
+            edit_custody: 'Modifier la garde'
+    home:
+        page_title: 'Accueil · CoParentPlanner'
+        greeting: 'Bonjour {name}'
+        new_event: 'Nouvel événement'
+        dow:
+            '0': 'DIM'
+            '1': 'LUN'
+            '2': 'MAR'
+            '3': 'MER'
+            '4': 'JEU'
+            '5': 'VEN'
+            '6': 'SAM'
+        custody:
+            eyebrow: 'Garde · cette semaine'
+            eyebrow_intact: 'Cette semaine'
+            intact: 'Toute la famille est réunie.'
+            with_you: 'Les enfants sont avec vous cette semaine.'
+            with_parent: 'Les enfants sont chez {name} cette semaine.'
+            handover: '{viewer, select, yes {De retour chez vous} other {Retour chez {name}}} {date}{has_time, select, yes {, {time}} other {}}'
+            full_planning: 'Planning complet →'
+            empty: "Le planning de garde s'affichera ici."
+            configure: 'Configurer le rythme de garde →'
+        upcoming:
+            eyebrow: 'À venir'
+            all: "Tout l'agenda →"
+            all_day: 'Journée'
+            empty: 'Aucun événement à venir.'
+        exchanges:
+            eyebrow: 'À décider ensemble'
+            all: 'Tous les échanges →'
+            type:
+                decision: 'Décision'
+                discussion: 'Discussion'
+            meta: '{scope, select, child {Un enfant} other {Toute la famille}} · {count, plural, one {{n} message} other {{n} messages}}{has_deadline, select, yes { · échéance {deadline}} other {}}'
+            empty: 'Aucun échange ouvert.'
+        notes:
+            eyebrow: 'Dernières notes'
+            all: 'Toutes les notes →'
+            about_child: 'sur {child}'
+            removed_member: 'Membre retiré'
+            empty: 'Aucune note pour le moment.'
+
+    echanges:
+        page_title: 'Échanges · CoParentPlanner'
+        no_access: "Vous n'avez pas accès aux échanges de cette famille."
+        whole_family: 'Toute la famille'
+        decided: 'Décidé'
+        deadline: 'échéance {date}'
+        empty: 'Aucun échange pour le moment.'
+        select_prompt: 'Sélectionnez un échange.'
+        header:
+            eyebrow: 'Coordination'
+            title: 'Échanges'
+        filter:
+            all: 'Tous'
+            open: 'Ouverts'
+            decided: 'Décidés'
+        type:
+            discussion: 'Discussion'
+            decision: 'Décision'
+        create:
+            cta: 'Nouvel échange'
+            type: 'Type'
+            body: "Message d'introduction"
+            more_options: "Plus d'options"
+            concerns: 'Concerne'
+            deadline_optional: 'Échéance (optionnelle)'
+            options_heading: 'Options (au moins deux)'
+            option_label_placeholder: "Libellé de l'option"
+            option_sub_placeholder: 'Précision (optionnel)'
+            add_option: '+ Option'
+            submit: "Ouvrir l'échange"
+        card:
+            unread_title: 'Nouveaux messages'
+            # L'espace final est voulu : ce texte, réservé aux lecteurs d'écran, précède le type de l'échange.
+            unread_sr: 'Non lu — '
+            message_count: '{count, plural, one {# message} other {# messages}}'
+        detail:
+            opened_by: 'ouvert par {name}'
+            close: 'Clore'
+            deadline_label: 'Échéance'
+            deadline_edit: 'Modifier'
+            deadline_set: 'Fixer'
+            deadline_clear: 'Retirer'
+        decision:
+            decided_option: 'Décidé : {option}'
+            last_voter: 'Tout le monde a répondu sauf vous — votre choix peut trancher la décision.'
+            may_settle: 'Votre choix peut trancher la décision.'
+            awaiting: 'En attente de {voters}.'
+            awaiting_changeable: 'En attente de {voters} — votre choix reste modifiable.'
+            # Séparateur de la liste {voters} ; les espaces font partie de la valeur.
+            voters_separator: ' et '
+            expected_before: 'Réponse attendue avant le {date}.'
+            options_label: 'Options de la décision'
+        option:
+            votes: '{count, plural, one {# validation} other {# validations}}'
+            my_choice: 'votre choix'
+            settled: 'Décision tranchée'
+        vote:
+            change: 'Changer mon choix'
+            submit: 'Valider mon choix'
+            settle: 'Retenir cette option et clore'
+        thread:
+            eyebrow: 'Fil'
+            empty: 'Aucun message pour le moment.'
+            deleted_member: 'Membre supprimé'
+            placeholder: 'Écrire un message…'
+            send: 'Envoyer'
+    agenda:
+        page_title: 'Agenda · CoParentPlanner'
+        no_access: "Vous n'avez pas accès à l'agenda de cette famille."
+        whole_family: 'Toute la famille'
+        header:
+            eyebrow: 'Planning'
+            title: 'Agenda'
+        nav:
+            prev_month: 'Mois précédent'
+            next_month: 'Mois suivant'
+        filter:
+            all: 'Toutes'
+        overlay:
+            toggle_hint: 'Événements de la famille liée'
+            badge: 'Famille liée'
+            empty: 'Aucune activité de la famille liée sur cette période.'
+        create:
+            cta: 'Ajouter'
+            submit: 'Créer'
+        form:
+            responsible: 'Responsable'
+            partner_of: 'conjoint·e de {name}'
+            location: 'Lieu'
+            comment: 'Commentaire'
+            comment_placeholder: "Précisions utiles à l'autre parent (facultatif)"
+            concerns: 'Concerne'
+            all_day: 'Journée entière'
+            start: 'Début'
+            end: 'Fin'
+            date: 'Date'
+            recurrence: 'Récurrence'
+            freq:
+                none: 'Aucune (ponctuel)'
+                weekly: 'Chaque semaine'
+                biweekly: 'Une semaine sur deux'
+                monthly: 'Chaque mois'
+            until: "Jusqu'au"
+            count: "ou nombre d'occurrences"
+            exclude_holidays: 'Exclure les vacances scolaires'
+        list:
+            empty: 'Aucun événement ce mois-ci.'
+            all_day: 'Journée'
+            modified: 'modifié'
+        edit:
+            scope: 'Portée'
+            scope_occurrence: 'Cette occurrence'
+            scope_series: "Toute la série (à partir d'ici)"
+    depenses:
+        page_title: 'Dépenses · CoParentPlanner'
+        no_access: "Vous n'avez pas accès aux dépenses de cette famille."
+        deleted_member: 'Membre supprimé'
+        header:
+            eyebrow: 'Comptes partagés'
+            title: 'Dépenses partagées'
+            subtitle: 'Frais des enfants · répartition et remboursements'
+        category:
+            sante: 'Santé'
+            scolarite: 'Scolarité'
+            activites: 'Activités'
+            vetements: 'Vêtements'
+            autre: 'Autre'
+        filter:
+            all: 'Toutes'
+            all_states: 'Tous les états'
+            due: 'À régler'
+            settled: 'Réglées'
+        create:
+            cta: 'Ajouter une dépense'
+        form:
+            title: 'Libellé'
+            title_placeholder: 'Cantine septembre'
+            amount: 'Montant (€)'
+            amount_placeholder: '42,50'
+            date: 'Date'
+            payer: 'Payé par'
+            children: 'Enfant(s) concerné(s)'
+            no_child: "Ajoutez d'abord un enfant pour enregistrer une dépense."
+            custom_share: 'Partage personnalisé'
+            share_hint: 'Par défaut, la dépense est partagée à parts égales entre les parents.'
+        list:
+            count: '{count, plural, one {# dépense} other {# dépenses}}'
+            filtered: 'filtrées'
+            paid_by: '{name} a payé'
+            empty: 'Aucune dépense pour ce filtre.'
+        status:
+            settled: 'Réglée'
+            due: 'À régler'
+        action:
+            settle: 'Marquer réglée'
+            remind: 'Relancer'
+            remind_sent: "Un rappel vient d'être envoyé."
+        balance:
+            eyebrow: 'Solde courant'
+            balanced: 'Comptes équilibrés.'
+            owes: '{debtor} doit {amount} à {creditor}.'
+            excluded: '{count, plural, one {# dépense exclue du solde (compte supprimé).} other {# dépenses exclues du solde (compte supprimé).}}'
+        totals:
+            eyebrow: 'Par catégorie'
+            total: 'Total engagé'
+            remaining: 'Reste à régler'

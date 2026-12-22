@@ -1,24 +1,24 @@
 {% extends 'base.html.twig' %}
-{% block title %}Vérification de l'e-mail · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.auth.verify.page_title'|trans }}{% endblock %}
 {% block body %}
 <div class="auth">
     <div class="auth__card" data-controller="auth-form" data-auth-form-auto-value="true">
-        <div class="auth__brand">🧡 CoParentPlanner</div>
-        <h1 class="auth__title">Vérification de l'e-mail</h1>
+        <div class="auth__brand">🧡 {{ 'web.common.brand'|trans }}</div>
+        <h1 class="auth__title">{{ 'web.auth.verify.title'|trans }}</h1>
 
         <p class="form-note" data-auth-form-target="notice" role="status" hidden>
-            Votre adresse est vérifiée. <a href="{{ path('app_login') }}">Se connecter</a>.
+            {{ 'web.auth.verify.done'|trans_html({a: {tag: 'a', attr: {href: path('app_login')}}}) }}
         </p>
 
         <form data-auth-form-target="form" data-action="submit->auth-form#submit"
               action="/api/auth/verify-email" novalidate>
             <input type="hidden" name="token" value="{{ token }}">
-            <p class="auth__sub" data-auth-form-target="pending">Validation de votre adresse en cours…</p>
+            <p class="auth__sub" data-auth-form-target="pending">{{ 'web.auth.verify.pending'|trans }}</p>
             <p class="form-error" data-auth-form-target="error" role="alert"></p>
-            <button class="btn btn--primary btn--block" type="submit" data-auth-form-target="submit">Vérifier mon e-mail</button>
+            <button class="btn btn--primary btn--block" type="submit" data-auth-form-target="submit">{{ 'web.auth.verify.submit'|trans }}</button>
         </form>
 
-        <p class="auth__alt"><a href="{{ path('app_login') }}">Retour à la connexion</a></p>
+        <p class="auth__alt"><a href="{{ path('app_login') }}">{{ 'web.auth.back_to_login'|trans }}</a></p>
     </div>
 </div>
 {% endblock %}

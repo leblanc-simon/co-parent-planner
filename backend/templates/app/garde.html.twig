@@ -1,15 +1,17 @@
 {% extends 'app/shell.html.twig' %}
-{% block title %}Garde · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.garde.page_title'|trans }}{% endblock %}
 {% set nav_active = 'garde' %}
 
 {# Noms et marqueurs non chromatiques résolus par le contrôleur (cdc §8) : l'initiale portée par une
    case doit toujours désigner le nom de la légende. `|default` couvre les rendus dégradés (famille
    unie, droit de lecture absent) où le calendrier n'est pas construit. #}
-{% set pAName = parentNames.A|default('Parent A') %}
-{% set pBName = parentNames.B|default('Parent B') %}
+{% set pAName = parentNames.A|default('web.garde.parent_fallback.a'|trans) %}
+{% set pBName = parentNames.B|default('web.garde.parent_fallback.b'|trans) %}
 {% set pAInitial = initials.A|default('A') %}
 {% set pBInitial = initials.B|default('B') %}
-{% set rhythmLabel = {'alternating':'Une semaine sur deux','pattern_2_2_3':'Rythme 2-2-3','midweek_weekends':'Milieu de semaine + week-ends','custom':'Rythme personnalisé (14 jours)'} %}
+{% set rhythmKey = {'alternating':'web.garde.rhythm.alternating','pattern_2_2_3':'web.garde.rhythm.pattern_2_2_3','midweek_weekends':'web.garde.rhythm.midweek_weekends','custom':'web.garde.rhythm.custom'} %}
+{# Clés de catalogue des règles de vacances — mêmes libellés que la fiche de jour (`_garde_day`). #}
+{% set holidayRuleKey = {'alternating_weeks':'web.garde.holiday_rule.alternating_weeks','split_50_50':'web.garde.holiday_rule.split_50_50','fixed_parent':'web.garde.holiday_rule.fixed_parent','eve_alternating':'web.garde.holiday_rule.eve_alternating','custom':'web.garde.holiday_rule.custom'} %}
 {# Classe de couleur de catégorie des pastilles d'activité — mêmes correspondances que `/agenda`. #}
 {% set catClass = {'sport':'sport','musique':'music','ecole':'school','sante':'health','autre':'other'} %}
 {# Nombre d'activités listées dans une case avant bascule en « + N » : la case fait 1:1, le numéro du
@@ -19,20 +21,20 @@
 {% block main %}
 <header class="main__header">
     <div>
-        <div class="eyebrow">Planning</div>
-        <h1>Planning de garde</h1>
+        <div class="eyebrow">{{ 'web.garde.header.eyebrow'|trans }}</div>
+        <h1>{{ 'web.garde.header.title'|trans }}</h1>
         {# Le sous-titre décrit le planning : il ne doit apparaître qu'avec le droit `custody`. Rendu
            dans le header, il était affiché AVANT le branchement sur le droit, divulguant rythme et
            heure d'échange à un membre que l'API refuse (revue 2026-08 C7). Le contrôleur ne
            transmet plus non plus le pattern dans ce cas — double garde. #}
-        {% if pattern|default(false) %}<p class="main__subtitle">{{ rhythmLabel[pattern.kind.value] ?? '' }}{% if pattern.handoverTime %} · échange à {{ pattern.handoverTime }}{% endif %}</p>{% endif %}
+        {% if pattern|default(false) %}<p class="main__subtitle">{% set rhythm = rhythmKey[pattern.kind.value] is defined ? rhythmKey[pattern.kind.value]|trans : '' %}{{ pattern.handoverTime ? 'web.garde.header.subtitle_with_handover'|trans({rhythm: rhythm, time: pattern.handoverTime}) : 'web.garde.header.subtitle'|trans({rhythm: rhythm}) }}</p>{% endif %}
     </div>
 </header>
 
 {% if intact %}
-    <section class="card"><p class="empty-state">Toute la famille est réunie — pas de planning de garde.</p></section>
+    <section class="card"><p class="empty-state">{{ 'web.garde.empty.intact'|trans }}</p></section>
 {% elseif not canView %}
-    <section class="card"><p class="empty-state">Vous n'avez pas accès au planning de garde de cette famille.</p></section>
+    <section class="card"><p class="empty-state">{{ 'web.garde.empty.denied'|trans }}</p></section>
 {% else %}
 <div data-controller="garde"
      data-garde-family-id-value="{{ family.id }}"
@@ -66,7 +68,7 @@
             <label class="agenda-overlay-toggle">
                 <input type="checkbox" {{ link.enabled ? 'checked' }}
                        data-action="change->garde#toggleOverlay" data-link-id="{{ link.linkId }}" data-view="custody">
-                <span><i class="agenda-linked-dot"></i> Overlay famille liée · {{ link.name }}</span>
+                <span><i class="agenda-linked-dot"></i> {{ 'web.garde.overlay.toggle'|trans({name: link.name}) }}</span>
             </label>
             {% endfor %}
         </div>
@@ -75,14 +77,14 @@
 
     {% if pattern is null %}
         <section class="card">
-            <p class="empty-state">Aucun rythme de garde configuré.</p>
+            <p class="empty-state">{{ 'web.garde.empty.no_pattern'|trans }}</p>
             {# Renvoyer vers le builder de rythme n'a de sens que s'il est utilisable. Avec un seul
                parent il répond 422, et l'utilisateur bouclait entre cet écran et /settings. #}
             {% if canEdit and parents|length < 2 %}
-                <p>Le planning répartit les jours entre <strong>deux parents</strong> : il pourra être configuré dès que le second parent aura rejoint la famille.</p>
-                <p><a class="btn btn--primary" href="{{ path('app_settings', {tab: 'famille'}) }}#sec-members">Voir les membres de la famille</a></p>
+                <p>{{ 'web.garde.empty.needs_two_parents'|trans_html({strong: {tag: 'strong'}}) }}</p>
+                <p><a class="btn btn--primary" href="{{ path('app_settings', {tab: 'famille'}) }}#sec-members">{{ 'web.garde.empty.see_members'|trans }}</a></p>
             {% elseif canEdit %}
-                <p>Configurez un rythme dans <a href="{{ path('app_settings', {tab: 'garde'}) }}#sec-custody">Paramètres › Rythme de garde</a> pour générer le planning.</p>
+                <p>{{ 'web.garde.empty.configure'|trans_html({a: {tag: 'a', attr: {href: path('app_settings', {tab: 'garde'}) ~ '#sec-custody'}}}) }}</p>
             {% endif %}
         </section>
     {% else %}
@@ -99,33 +101,33 @@
                 <div class="garde-legend">
                     <span><i class="garde-dot garde-dot--a" aria-hidden="true">{{ pAInitial }}</i> {{ pAName }}</span>
                     <span><i class="garde-dot garde-dot--b" aria-hidden="true">{{ pBInitial }}</i> {{ pBName }}</span>
-                    <span><i class="garde-legend__tag" aria-hidden="true">vac.</i> Vacances scolaires</span>
+                    <span><i class="garde-legend__tag" aria-hidden="true">{{ 'web.garde.legend.holiday_tag'|trans }}</i> {{ 'web.garde.legend.holiday'|trans }}</span>
                     {# Le filet vertical d'une case partagée ne s'explique pas de lui-même — et il
                        est le seul canal qui survit aux niveaux de gris, où les deux teintes de la
                        case se confondent (cdc §8.1). #}
                     {% if hasSplit %}
-                    <span><i class="garde-legend__split" aria-hidden="true"></i> Journée partagée : le filet marque l'heure du passage d'un parent à l'autre</span>
+                    <span><i class="garde-legend__split" aria-hidden="true"></i> {{ 'web.garde.legend.split'|trans }}</span>
                     {% endif %}
                     {% if overlayBadges is defined and overlayBadges|length %}
-                    <span><i class="garde-legend__ring" aria-hidden="true"></i> Famille liée</span>
+                    <span><i class="garde-legend__ring" aria-hidden="true"></i> {{ 'web.garde.legend.linked_family'|trans }}</span>
                     {% endif %}
                 </div>
                 {# Une fois le rythme configuré, plus rien sur cet écran ne menait à son éditeur :
                    le lien n'existait que dans l'état vide, et la fiche d'un jour ne se découvre
                    qu'en ouvrant une case. #}
                 {% if canEdit %}
-                <a class="garde-cal__edit" href="{{ path('app_settings', {tab: 'garde'}) }}#sec-custody">Modifier le rythme</a>
+                <a class="garde-cal__edit" href="{{ path('app_settings', {tab: 'garde'}) }}#sec-custody">{{ 'web.garde.calendar.edit_rhythm'|trans }}</a>
                 {% endif %}
-                <a class="garde-cal__nav-btn" href="{{ path('app_garde', { month: prevMonth }) }}" aria-label="Mois précédent">
+                <a class="garde-cal__nav-btn" href="{{ path('app_garde', { month: prevMonth }) }}" aria-label="{{ 'web.garde.calendar.previous_month'|trans }}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                 </a>
-                <a class="garde-cal__nav-btn" href="{{ path('app_garde', { month: nextMonth }) }}" aria-label="Mois suivant">
+                <a class="garde-cal__nav-btn" href="{{ path('app_garde', { month: nextMonth }) }}" aria-label="{{ 'web.garde.calendar.next_month'|trans }}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                 </a>
             </div>
         </div>
         <div class="garde-cal">
-            {% for d in ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'] %}<div class="garde-cal__dow">{{ d }}</div>{% endfor %}
+            {% for d in ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %}<div class="garde-cal__dow">{{ ('web.garde.calendar.weekday.' ~ d)|trans }}</div>{% endfor %}
             {% for week in weeks %}
                 {% for cell in week %}
                     {% set cellEvents = dayEvents[cell.date]|default([]) %}
@@ -134,7 +136,7 @@
                        matérialisé (cdc §3.4) ; le jour reste compté ENTIER au parent majoritaire —
                        les statistiques ne connaissent pas les demi-journées. #}
                     {% set paint = cell.paint %}
-                    {% set shared = paint ? ' — ' ~ cell.segments|map(seg => 'chez ' ~ (seg.slot == 'A' ? pAName : (seg.slot == 'B' ? pBName : 'personne')) ~ ' de ' ~ seg.from ~ ' à ' ~ seg.to)|join(', ') : '' %}
+                    {% set shared = paint ? cell.segments|map(seg => 'web.garde.segment.span'|trans({name: seg.slot == 'A' ? pAName : (seg.slot == 'B' ? pBName : 'web.garde.segment.nobody'|trans), from: seg.from, to: seg.to}))|join('web.garde.list_separator'|trans) : '' %}
                     <div class="garde-day garde-day--{{ cell.slot == 'A' ? 'a' : (cell.slot == 'B' ? 'b' : 'none') }}
                                 {{ paint ? 'garde-day--split' }}
                                 {{ paint and paint.boundaries|length > 1 ? 'garde-day--split-3' }}
@@ -150,8 +152,8 @@
                                fiche, sous `custody=edit`, comme la maquette le prescrit (`:862`). #}
                             data-action="click->garde#openDay keydown.enter->garde#openDay keydown.space->garde#openDay"
                             data-day-url="{{ path('app_garde_day', { date: cell.date }) }}"
-                            role="button" tabindex="0" title="Voir le détail de ce jour"
-                            aria-label="{{ cell.date|date('d/m/Y') }}{% if paint %}{{ shared }}{% elseif cell.slot %} — chez {{ cell.slot == 'A' ? pAName : pBName }}{% endif %}{{ cell.source == 'exception' ? ' (exception)' }}{{ cell.source == 'holiday' ? ' (vacances scolaires)' }}{% if cellEvents is not empty %} · {{ cellEvents|length }} activité{{ cellEvents|length > 1 ? 's' : '' }}{% endif %}. Voir le détail de ce jour."
+                            role="button" tabindex="0" title="{{ 'web.garde.calendar.day_title'|trans }}"
+                            aria-label="{{ 'web.garde.calendar.day_aria'|trans({date: cell.date|date('d/m/Y'), custody: paint ? 'shared' : (cell.slot ? 'single' : 'none'), segments: shared, name: cell.slot == 'A' ? pAName : pBName, source: cell.source|default('none'), events: cellEvents|length}) }}"
                          {% endif %}>
                         <span class="garde-day__num">{{ cell.day }}</span>
                         {# ── Pastilles d'activité de la famille (maquette `:236-238`) ──
@@ -181,11 +183,11 @@
                             {# Les cases du mois portent le nom dans leur aria-label ; celles des mois
                                voisins ne sont pas des boutons et ont donc besoin du texte caché. #}
                             {% if not cell.inMonth %}
-                                <span class="sr-only">chez {{ cell.slot == 'A' ? pAName : pBName }}</span>
+                                <span class="sr-only">{{ 'web.garde.at_parent'|trans({name: cell.slot == 'A' ? pAName : pBName}) }}</span>
                             {% endif %}
                         {% endif %}
-                        {% if cell.source == 'holiday' %}<span class="garde-day__tag">vac.</span>{% endif %}
-                        {% if overlayBadges is defined and overlayBadges[cell.date] is defined %}<span class="garde-day__overlay" title="Famille liée"></span>{% endif %}
+                        {% if cell.source == 'holiday' %}<span class="garde-day__tag">{{ 'web.garde.legend.holiday_tag'|trans }}</span>{% endif %}
+                        {% if overlayBadges is defined and overlayBadges[cell.date] is defined %}<span class="garde-day__overlay" title="{{ 'web.garde.legend.linked_family'|trans }}"></span>{% endif %}
                     </div>
                 {% endfor %}
             {% endfor %}
@@ -194,29 +196,29 @@
            n'ont jamais été matérialisés, et rien ne le disait — on croyait à un calendrier à moitié
            cassé. #}
         {% if weeks|reduce((carry, week) => carry + week|filter(c => c.inMonth and not c.slot)|length, 0) %}
-        <p class="garde-cal__note">Les jours sans couleur ne sont pas attribués : ils précèdent la mise en place du rythme, ou dépassent la période déjà générée.</p>
+        <p class="garde-cal__note">{{ 'web.garde.calendar.unassigned_note'|trans }}</p>
         {% endif %}
     </section>
 
     <aside class="garde-aside">
         {# ───────── Statistiques ───────── #}
         <section class="card">
-            <div class="eyebrow">Statistiques du mois</div>
+            <div class="eyebrow">{{ 'web.garde.stats.eyebrow'|trans }}</div>
             <div class="garde-stats">
                 <div class="garde-stat garde-stat--a">
                     <strong>{{ stats.parentACount }}</strong>
-                    <span>{{ pAName }} · {{ stats.pctA }} %</span>
+                    <span>{{ 'web.garde.stats.share'|trans({name: pAName, percent: stats.pctA ~ ''}) }}</span>
                 </div>
                 <div class="garde-stat garde-stat--b">
                     <strong>{{ stats.parentBCount }}</strong>
-                    <span>{{ pBName }} · {{ stats.pctB }} %</span>
+                    <span>{{ 'web.garde.stats.share'|trans({name: pBName, percent: stats.pctB ~ ''}) }}</span>
                 </div>
             </div>
             {# Le moteur ne génère pas le passé (ni au-delà de l'horizon glissant) : un mois peut
                n'être couvert qu'en partie. Les pourcentages étaient alors présentés comme ceux du
                mois entier — « 66,7 % / 33,3 % » sur 6 jours matérialisés sur 31 (revue C19). #}
             {% if stats.total < stats.daysInWindow %}
-            <p class="form-note">Calculé sur les {{ stats.total }} jour{{ stats.total > 1 ? 's' : '' }} déjà planifiés de ce mois (sur {{ stats.daysInWindow }}).</p>
+            <p class="form-note">{{ 'web.garde.stats.partial'|trans({total: stats.total, window: stats.daysInWindow ~ ''}) }}</p>
             {% endif %}
         </section>
 
@@ -230,16 +232,16 @@
            exception attribuée en entier à un seul parent. #}
         {% if exceptions|length or holidays|length %}
         <section class="card">
-            <div class="eyebrow">Périodes spéciales du mois</div>
+            <div class="eyebrow">{{ 'web.garde.special.eyebrow'|trans }}</div>
             <div class="garde-special">
                 {% for e in exceptions %}
                 <div class="garde-special__item">
                     <div class="garde-special__head">
-                        <span class="garde-special__title">Exception{% if e.reason %} · {{ e.reason }}{% endif %}</span>
+                        <span class="garde-special__title">{{ e.reason ? 'web.garde.special.exception_with_reason'|trans({reason: e.reason}) : 'web.garde.special.exception'|trans }}</span>
                         <span class="garde-special__dates">{{ e.startDate|date('d/m/Y') }}→{{ e.endDate|date('d/m/Y') }}</span>
                     </div>
                     <div class="garde-special__rule">
-                        Chez {{ e.parentMembership ? (e.parentMembership.user.fullName ?: e.parentMembership.user.email) : '—' }}
+                        {{ 'web.garde.special.at_parent'|trans({name: e.parentMembership ? (e.parentMembership.user.fullName ?: e.parentMembership.user.email) : '—'}) }}
                     </div>
                 </div>
                 {% endfor %}
@@ -251,9 +253,9 @@
                     </div>
                     <div class="garde-special__rule">
                         {% if h.rule %}
-                            {{ holidayRuleLabel[h.rule.kind.value] ?? h.rule.kind.value }}
+                            {{ holidayRuleKey[h.rule.kind.value] is defined ? holidayRuleKey[h.rule.kind.value]|trans : h.rule.kind.value }}
                         {% else %}
-                            <span class="garde-special__norule">Aucune règle de partage — le rythme habituel s'applique</span>
+                            <span class="garde-special__norule">{{ 'web.garde.special.no_rule'|trans }}</span>
                         {% endif %}
                     </div>
                 </div>
@@ -278,7 +280,7 @@
     <dialog class="day-modal" data-garde-target="dayDialog" aria-labelledby="garde-day-title"
             data-action="click->garde#dayBackdrop">
         <turbo-frame id="garde-day" data-garde-target="dayFrame">
-            <p class="day-modal__loading">Chargement…</p>
+            <p class="day-modal__loading">{{ 'web.garde.day.loading'|trans }}</p>
         </turbo-frame>
     </dialog>
 

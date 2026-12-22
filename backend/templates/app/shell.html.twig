@@ -7,39 +7,39 @@
    Objectif : aucune valeur d'enum ni nom technique à l'écran (`alternating_weeks`, `step_parent`,
    `children_notes`, `none`/`view`/`edit`). #}
 {% set holidayRuleLabel = {
-    'alternating_weeks': 'Une semaine sur deux',
-    'split_50_50':       'Moitié / moitié',
-    'fixed_parent':      'Toujours chez le même parent',
-    'eve_alternating':   'Réveillons en alternance',
-    'custom':            'Répartition personnalisée',
+    'alternating_weeks': 'web.shell.holiday_rule.alternating_weeks'|trans,
+    'split_50_50':       'web.shell.holiday_rule.split_50_50'|trans,
+    'fixed_parent':      'web.shell.holiday_rule.fixed_parent'|trans,
+    'eve_alternating':   'web.shell.holiday_rule.eve_alternating'|trans,
+    'custom':            'web.shell.holiday_rule.custom'|trans,
 } %}
 
 {% set roleLabel = {
-    'parent':      'Parent',
-    'step_parent': 'Beau-parent',
-    'child':       'Enfant',
+    'parent':      'web.common.role.parent'|trans,
+    'step_parent': 'web.common.role.step_parent'|trans,
+    'child':       'web.common.role.child'|trans,
 } %}
 
 {% set rightDomainLabel = {
-    'custody':         'Garde',
-    'agenda':          'Agenda',
-    'children_notes':  'Enfants & notes',
-    'exchanges':       'Échanges',
-    'expenses':        'Dépenses',
-    'family_settings': 'Réglages de la famille',
+    'custody':         'web.shell.right_domain.custody'|trans,
+    'agenda':          'web.shell.right_domain.agenda'|trans,
+    'children_notes':  'web.shell.right_domain.children_notes'|trans,
+    'exchanges':       'web.shell.right_domain.exchanges'|trans,
+    'expenses':        'web.shell.right_domain.expenses'|trans,
+    'family_settings': 'web.shell.right_domain.family_settings'|trans,
 } %}
 
 {% set rightLevelLabel = {
-    'none': 'Aucun accès',
-    'view': 'Lecture',
-    'edit': 'Édition',
+    'none': 'web.shell.right_level.none'|trans,
+    'view': 'web.shell.right_level.view'|trans,
+    'edit': 'web.shell.right_level.edit'|trans,
 } %}
 
 
 {% block body %}
 {# Lien d'évitement (WCAG 2.4.1) : la barre latérale porte huit liens, retraversés à chaque page
    par qui navigue au clavier ou au lecteur d'écran. Visible dès qu'il reçoit le focus. #}
-<a class="skip-link" href="#main">Aller au contenu</a>
+<a class="skip-link" href="#main">{{ 'web.shell.skip_link'|trans }}</a>
 {# Couleurs du planning de garde du spectateur (cdc §8.2, évolution E5). Posées ici, sur le
    conteneur applicatif : l'accueil, le calendrier, la fiche de jour chargée dans son `<turbo-frame>`
    et les aperçus de la page Paramètres en héritent d'un seul coup. Chaîne vide — donc rien — sans
@@ -49,19 +49,19 @@
     <aside class="sidebar">
         <div class="sidebar__brand">
             <img class="sidebar__logo" src="{{ asset('icons/logo.png') }}" width="32" height="32" alt="" aria-hidden="true">
-            CoParentPlanner
+            {{ 'web.common.brand'|trans }}
         </div>
 
         {% if activeMembership is defined %}
         <div class="sidebar__switcher">{{ include('app/_family_select.html.twig') }}</div>
         {% endif %}
 
-        <div class="sidebar__eyebrow">Navigation</div>
+        <div class="sidebar__eyebrow">{{ 'web.shell.nav.eyebrow'|trans }}</div>
         <nav class="sidebar__nav">
             {% set nav = nav_active|default('home') %}
             <a href="{{ path('app_home') }}" class="{{ nav == 'home' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-                Accueil
+                {{ 'web.shell.nav.home'|trans }}
             </a>
             {# Onglet Garde masqué pour les familles unies (intact, cdc §2.4) ET pour qui n'a pas le
                domaine : proposer un onglet qui mène à un écran de refus n'informe personne (revue
@@ -69,19 +69,19 @@
             {% if activeMembership is defined and activeMembership.family.hasCustody and can('custody') %}
                 <a href="{{ path('app_garde') }}" class="{{ nav == 'garde' ? 'is-active' }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                    Garde
+                    {{ 'web.shell.nav.custody'|trans }}
                 </a>
             {% endif %}
             {% if can('agenda') %}
             <a href="{{ path('app_agenda') }}" class="{{ nav == 'agenda' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                Agenda
+                {{ 'web.shell.nav.agenda'|trans }}
             </a>
             {% endif %}
             {% if can('children_notes') %}
             <a href="{{ path('app_children') }}" class="{{ nav == 'children' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M17 11l2 2 4-4"/></svg>
-                Enfants
+                {{ 'web.shell.nav.children'|trans }}
             </a>
             {% endif %}
             {# Onglet Dépenses (Lot 10, v2) : `can('expenses')` porte à lui seul les trois conditions
@@ -91,20 +91,20 @@
             {% if can('expenses') %}
             <a href="{{ path('app_depenses') }}" class="{{ nav == 'depenses' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>
-                Dépenses
+                {{ 'web.shell.nav.expenses'|trans }}
             </a>
             {% endif %}
             {% set openExchanges = exchanges_open_count() %}
             {% if openExchanges is not null %}
             <a href="{{ path('app_echanges') }}" class="{{ nav == 'echanges' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                Échanges
+                {{ 'web.shell.nav.exchanges'|trans }}
                 <span class="nav-badge" id="exchanges-badge"{% if openExchanges == 0 %} hidden{% endif %}>{{ openExchanges > 9 ? '9+' : openExchanges }}</span>
             </a>
             {% endif %}
             <a href="{{ path('app_settings') }}" class="{{ nav == 'settings' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                Paramètres
+                {{ 'web.shell.nav.settings'|trans }}
             </a>
             {# Onglet Échanges ajouté au Lot 6. #}
         </nav>
@@ -116,19 +116,19 @@
                 <span class="avatar avatar--36" style="background: {{ activeMembership.displayColor ?: '#C2643D' }}">{{ (activeMembership.user.fullName ?: activeMembership.user.email)|first|upper }}</span>
                 <span class="sidebar__profile-id">
                     <span class="sidebar__profile-name">{{ activeMembership.user.fullName ?: activeMembership.user.email }}</span>
-                    <span class="sidebar__profile-role">{{ {'parent':'Parent','step_parent':'Beau-parent','child':'Enfant'}[activeMembership.role.value] ?? activeMembership.role.value }}</span>
+                    <span class="sidebar__profile-role">{{ roleLabel[activeMembership.role.value] ?? activeMembership.role.value }}</span>
                 </span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </a>
             <form action="{{ path('app_logout') }}" method="post">
                 <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
-                <button class="sidebar__logout" type="submit">Se déconnecter</button>
+                <button class="sidebar__logout" type="submit">{{ 'web.common.action.logout'|trans }}</button>
             </form>
         </div>
         {% else %}
         <form action="{{ path('app_logout') }}" method="post">
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
-            <button class="btn btn--ghost btn--block" type="submit">Se déconnecter</button>
+            <button class="btn btn--ghost btn--block" type="submit">{{ 'web.common.action.logout'|trans }}</button>
         </form>
         {% endif %}
     </aside>

@@ -235,10 +235,13 @@ class AppL10nFr extends AppL10n {
   String get homeUpcomingEmpty => 'Aucun événement à venir.';
 
   @override
-  String get homeDecisionsTitle => 'À décider';
+  String get homeTopicsTitle => 'À suivre';
 
   @override
-  String get homeDecisionsEmpty => 'Rien à décider pour le moment.';
+  String get homeTopicsAll => 'Tous les sujets';
+
+  @override
+  String get homeTopicsEmpty => 'Rien à suivre pour le moment.';
 
   @override
   String get homeNotesTitle => 'Dernières notes';
@@ -1105,52 +1108,10 @@ class AppL10nFr extends AppL10n {
       'Aucune activité de la famille liée sur cette période.';
 
   @override
-  String get exchangesTitle => 'Échanges';
-
-  @override
-  String get exchangesEmpty => 'Aucun échange pour le moment.';
-
-  @override
-  String get exchangesNew => 'Nouvel échange';
-
-  @override
-  String get exchangesFilterOpen => 'Ouverts';
-
-  @override
-  String get exchangesFilterDecided => 'Décidés';
-
-  @override
-  String exchangesOpenCount(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count échanges ouverts',
-      one: '$count échange ouvert',
-      zero: 'Aucun échange ouvert',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get exchangeTypeDiscussion => 'Discussion';
-
-  @override
-  String get exchangeTypeDecision => 'Décision';
-
-  @override
-  String get exchangeWholeFamily => 'Toute la famille';
-
-  @override
   String get exchangeOverdue => 'En retard';
 
   @override
   String get exchangeDecided => 'Décidé';
-
-  @override
-  String get exchangeUnread => 'Non lu';
-
-  @override
-  String get exchangeMoreOptions => 'Plus d\'options';
 
   @override
   String get exchangeSetDeadline => 'Fixer une échéance';
@@ -1186,9 +1147,6 @@ class AppL10nFr extends AppL10n {
 
   @override
   String get exchangeDecidedBanner => 'Décision tranchée';
-
-  @override
-  String get exchangeValidateOption => 'Valider cette option';
 
   @override
   String get exchangeChooseOption => 'Valider mon choix';
@@ -1257,52 +1215,10 @@ class AppL10nFr extends AppL10n {
   String get exchangeConflict => 'Cette décision est déjà tranchée.';
 
   @override
-  String get exchangeClose => 'Clôturer';
-
-  @override
-  String get exchangeCloseConfirmTitle => 'Clore définitivement ?';
-
-  @override
-  String exchangeCloseConfirmBody(String title) {
-    return 'L\'échange « $title » sera clos et ne pourra plus être rouvert. Les membres concernés en seront informés.';
-  }
-
-  @override
   String get exchangeClosed => 'Échange clôturé.';
 
   @override
-  String get exchangeCreate => 'Créer';
-
-  @override
-  String get exchangeCreated => 'Échange créé.';
-
-  @override
-  String get exchangeFieldTitle => 'Titre';
-
-  @override
   String get exchangeFieldBody => 'Message ou contexte (optionnel)';
-
-  @override
-  String get exchangeChooseChild => 'Enfant concerné';
-
-  @override
-  String get exchangeFieldDeadline => 'Échéance (optionnelle)';
-
-  @override
-  String get exchangeNoDeadline => 'Aucune échéance';
-
-  @override
-  String get exchangeFieldOptions => 'Options';
-
-  @override
-  String get exchangeOptionLabel => 'Option';
-
-  @override
-  String get exchangeAddOption => 'Ajouter une option';
-
-  @override
-  String get exchangeOptionsHint =>
-      'Une décision requiert au moins deux options.';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -1317,7 +1233,7 @@ class AppL10nFr extends AppL10n {
   String get notifCategoryAgenda => 'Agenda';
 
   @override
-  String get notifCategoryExchanges => 'Échanges';
+  String get notifCategoryExchanges => 'Messages';
 
   @override
   String get notifCategoryInvitation => 'Invitations';
@@ -1524,4 +1440,313 @@ class AppL10nFr extends AppL10n {
 
   @override
   String get privacyDeleteConfirm => 'Supprimer';
+
+  @override
+  String get messagesTitle => 'Messages';
+
+  @override
+  String messagesBadge(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses vous attendent',
+      one: 'Une chose vous attend',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messagesSegmentDaily => 'Au quotidien';
+
+  @override
+  String messagesSegmentTopics(num count) {
+    return 'À suivre · $count';
+  }
+
+  @override
+  String messagesComposerHint(String name) {
+    return 'Un mot pour $name…';
+  }
+
+  @override
+  String get messagesComposerHintFamily => 'Un mot pour la famille…';
+
+  @override
+  String get messagesComposerFollow => 'Suivre jusqu\'à une date';
+
+  @override
+  String get messagesComposerSend => 'Envoyer';
+
+  @override
+  String get messagesConcerns => 'Concerne';
+
+  @override
+  String get messagesWholeFamily => 'Toute la famille';
+
+  @override
+  String get messagesMemoSent => 'Mot envoyé.';
+
+  @override
+  String get messagesReplySent => 'Réponse envoyée.';
+
+  @override
+  String get messagesFeedEmpty => 'Aucun mot pour le moment.';
+
+  @override
+  String get messagesArchivedEmpty => 'Aucun mot archivé.';
+
+  @override
+  String get messagesToday => 'Aujourd\'hui';
+
+  @override
+  String get messagesYesterday => 'Hier';
+
+  @override
+  String get messagesNew => 'Nouveau';
+
+  @override
+  String get messagesUnreadSemantics => 'Non lu';
+
+  @override
+  String messagesReplies(num count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count réponses',
+      one: '1 réponse',
+    );
+    return '$_temp0 · dernière de $name';
+  }
+
+  @override
+  String get messagesReply => 'Répondre';
+
+  @override
+  String get messagesReplyHint => 'Votre réponse…';
+
+  @override
+  String get messagesAcknowledge => 'Bien noté';
+
+  @override
+  String messagesAcknowledged(String names) {
+    return 'Bien noté par $names';
+  }
+
+  @override
+  String get messagesYou => 'vous';
+
+  @override
+  String get messagesMore => 'Plus d\'actions';
+
+  @override
+  String get messagesMenuFollow => 'Suivre jusqu\'à une date';
+
+  @override
+  String get messagesMenuCopy => 'Copier le texte';
+
+  @override
+  String get messagesCopied => 'Texte copié.';
+
+  @override
+  String get messagesPending => 'En attente d\'envoi';
+
+  @override
+  String get messagesShowArchived => 'Voir les mots archivés';
+
+  @override
+  String get messagesHideArchived => 'Revenir aux mots récents';
+
+  @override
+  String get messagesArchivedTitle => 'Mots archivés';
+
+  @override
+  String get messagesNextTopic => 'Prochain sujet';
+
+  @override
+  String get messagesTopicsEmpty => 'Rien à suivre pour le moment.';
+
+  @override
+  String get messagesTopicsIntro =>
+      'Ce qui engage les mois à venir, rangé par date — pas par dernier message.';
+
+  @override
+  String get messagesNewTopic => 'Nouveau sujet à suivre';
+
+  @override
+  String get messagesSettledRecently => 'Réglés récemment';
+
+  @override
+  String get messagesHorizonOverdue => 'En retard';
+
+  @override
+  String get messagesHorizonThisWeek => 'Cette semaine';
+
+  @override
+  String get messagesHorizonNext3Months => 'D\'ici 3 mois';
+
+  @override
+  String get messagesHorizonLater => 'Plus tard';
+
+  @override
+  String get messagesHorizonUndated => 'Sans date';
+
+  @override
+  String get messagesTypeDiscussion => 'À discuter';
+
+  @override
+  String get messagesTypeDecision => 'À décider';
+
+  @override
+  String get messagesTypeTodo => 'À faire';
+
+  @override
+  String get messagesTypeAppointment => 'Rendez-vous';
+
+  @override
+  String get messagesStateAwaitingMe => 'Votre réponse est attendue';
+
+  @override
+  String messagesStateAwaitingOther(String name) {
+    return 'En attente de $name';
+  }
+
+  @override
+  String messagesStateAssignedTo(String name) {
+    return 'Pris en charge par $name';
+  }
+
+  @override
+  String get messagesStateUnassigned => 'Personne n\'est désigné';
+
+  @override
+  String messagesStateOptionsNoChoice(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count options',
+      one: '$count option',
+    );
+    return '$_temp0 · aucun choix';
+  }
+
+  @override
+  String messagesStateMessages(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+      zero: 'Aucun message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messagesInDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dans $count jours',
+      one: 'demain',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messagesInMonths(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dans $count mois',
+      one: 'dans 1 mois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messagesDeadlineShort(String date) {
+    return 'avant le $date';
+  }
+
+  @override
+  String messagesDateSemantics(String date, String relative) {
+    return '$date, $relative';
+  }
+
+  @override
+  String get messagesSettled => 'Réglé';
+
+  @override
+  String get messagesDecided => 'Décidé';
+
+  @override
+  String get messagesTopicSheetTitle => 'Nouveau sujet à suivre';
+
+  @override
+  String get messagesPromoteTitle => 'Suivre ce mot jusqu\'à une date';
+
+  @override
+  String get messagesPromoteHint =>
+      'Le texte du mot devient la description du sujet.';
+
+  @override
+  String get messagesFieldTitle => 'Titre du sujet';
+
+  @override
+  String get messagesFieldType => 'Type';
+
+  @override
+  String get messagesFieldConcerned => 'Date concernée';
+
+  @override
+  String get messagesFieldDeadline => 'Réponse avant';
+
+  @override
+  String get messagesFieldOptions => 'Options · au moins deux';
+
+  @override
+  String messagesOptionLabel(num index) {
+    return 'Option $index';
+  }
+
+  @override
+  String get messagesAddOption => 'Ajouter une option';
+
+  @override
+  String get messagesNoDate => 'Aucune';
+
+  @override
+  String get messagesClearDate => 'Retirer la date';
+
+  @override
+  String get messagesOpenTopic => 'Ouvrir le sujet';
+
+  @override
+  String get messagesPromoteSubmit => 'Passer à suivre';
+
+  @override
+  String get messagesTopicCreated => 'Sujet ouvert.';
+
+  @override
+  String get messagesPromoted => 'Le mot est passé à suivre.';
+
+  @override
+  String get messagesMarkDone => 'Marquer réglé';
+
+  @override
+  String get messagesMarkedDone => 'Sujet réglé.';
+
+  @override
+  String get messagesReopen => 'Rouvrir';
+
+  @override
+  String get messagesReopened => 'Sujet rouvert.';
+
+  @override
+  String messagesConcernedLabel(String date) {
+    return 'Date concernée : $date';
+  }
+
+  @override
+  String get messagesNothingAwaits => 'Rien ne vous attend.';
 }

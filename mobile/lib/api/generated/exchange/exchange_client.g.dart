@@ -62,6 +62,46 @@ class _ExchangeClient extends ExchangeClient {
   }
 
   @override
+  Future<Exchange> apiExchangesIdacknowledgePost({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    final _extra = <String, dynamic>{};
+    _extra.addAll(extra);
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{r'Accept': 'application/json'};
+    _headers.removeWhere((k, v) => v == null);
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<Exchange>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/exchanges/${id}/acknowledge',
+            queryParameters: queryParameters,
+            data: _data,
+            cancelToken: cancelToken,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late Exchange _value;
+    try {
+      _value = Exchange.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<Exchange> apiExchangesIddecidePost({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -94,6 +134,56 @@ class _ExchangeClient extends ExchangeClient {
           .compose(
             _dio.options,
             '/api/exchanges/${id}/decide',
+            queryParameters: queryParameters,
+            data: _data,
+            cancelToken: cancelToken,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late Exchange _value;
+    try {
+      _value = Exchange.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<Exchange> apiExchangesIdpromotePost({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required ExchangePromoteRequest body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    _extra.addAll(extra);
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{
+      r'Accept': 'application/json',
+      r'Content-Type': 'application/json',
+    };
+    _headers.removeWhere((k, v) => v == null);
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<Exchange>(
+      Options(
+            method: 'POST',
+            headers: _headers,
+            extra: _extra,
+            contentType: 'application/json',
+          )
+          .compose(
+            _dio.options,
+            '/api/exchanges/${id}/promote',
             queryParameters: queryParameters,
             data: _data,
             cancelToken: cancelToken,

@@ -1,0 +1,140 @@
+{% extends 'app/shell.html.twig' %}
+{% block title %}{{ 'messages.title'|trans }} · CoParentPlanner{% endblock %}
+{% set nav_active = 'messages' %}
+
+{% block main %}
+<header class="main__header messages-header">
+    <div>
+        <div class="eyebrow">{{ 'messages.eyebrow'|trans }}</div>
+        <h1>{{ 'messages.title'|trans }}</h1>
+    </div>
+    {% if canView and children|length %}
+    {# Le filtre vaut pour les deux colonnes ; un sujet « toute la famille » concerne aussi chaque
+       enfant, il reste donc affiché. Prénoms triés en PHP (champ chiffré, `ChildSorter`). #}
+    <nav class="messages-filter" aria-label="{{ 'messages.filter.label'|trans }}">
+        <a class="agenda-chip {{ childFilter is null ? 'is-active' }}" {{ childFilter is null ? 'aria-current="true"' }}
+           href="{{ path('app_messages', archived ? { archived: 1 } : {}) }}">{{ 'messages.filter.all'|trans }}</a>
+        {% for c in children %}
+            <a class="agenda-chip {{ childFilter == c.id ~ '' ? 'is-active' }}" {{ childFilter == c.id ~ '' ? 'aria-current="true"' }}
+               href="{{ path('app_messages', { child: c.id }|merge(archived ? { archived: 1 } : {})) }}">{{ c.firstName }}</a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+</header>
+
+{% if not canView %}
+    <section class="card"><p class="empty-state">{{ 'messages.no_access'|trans }}</p></section>
+{% else %}
+{# Libellés des confirmations et erreurs : traduits ici, transmis au JS par attributs `data-`. #}
+<div class="messages" data-controller="messages"
+     data-messages-family-id-value="{{ family.id }}"
+     data-messages-unread-ids-value="{{ unreadMemoIds|json_encode }}"
+     data-messages-sent-label-value="{{ 'messages.composer.sent'|trans }}"
+     data-messages-topic-label-value="{{ 'messages.composer.topic_opened'|trans }}"
+     data-messages-replied-label-value="{{ 'messages.memo.replied'|trans }}"
+     data-messages-acknowledged-label-value="{{ 'messages.memo.acknowledged'|trans }}"
+     data-messages-promoted-label-value="{{ 'messages.promote.done'|trans }}"
+     data-messages-network-error-label-value="{{ 'messages.js.network_error'|trans }}"
+     data-messages-generic-error-label-value="{{ 'messages.js.generic_error'|trans }}">
+    <p class="form-error" data-messages-target="error" role="alert" hidden></p>
+    <p class="form-success" data-messages-target="notice" role="status" aria-live="polite" hidden></p>
+
+    {# Temps réel : sujets (liste) et, pour les adultes seulement, mots (M-3). `<turbo-mercure-stream-source>`
+       est le seul élément qui honore `private` et transmet le cookie d'abonnement (revue 2026-08 C2). #}
+    <turbo-mercure-stream-source private data-controller="realtime" src="{{ mercureHub }}?{% for t in topics %}{{ loop.first ? '' : '&' }}match={{ t|url_encode }}{% endfor %}"></turbo-mercure-stream-source>
+
+    <div class="messages__layout">
+        {% if canSeeMemos %}
+        {# ===== Au quotidien ===== #}
+        <section class="messages-feed" aria-labelledby="messages-feed-title">
+            <div class="messages-feed__head">
+                <h2 id="messages-feed-title">{{ (archived ? 'messages.feed.archived_title' : 'messages.feed.title')|trans }}</h2>
+                <span class="messages-feed__subtitle">{{ (archived ? 'messages.feed.archived_subtitle' : 'messages.feed.subtitle')|trans }}</span>
+            </div>
+
+            {% if canEdit and not archived %}
+                {% include 'app/messages/_memo_composer.html.twig' with { topicOnly: false } %}
+            {% endif %}
+
+            {% for day in memoDays %}
+                <div class="memo-day"><span>{{ messages_day_label(day.at, timezone) }}</span></div>
+                {% for memo in day.memos %}
+                    {% include 'app/messages/_memo_card.html.twig' %}
+                {% endfor %}
+            {% else %}
+                <p class="empty-state">{{ (archived ? 'messages.feed.archived_empty' : 'messages.feed.empty')|trans }}</p>
+            {% endfor %}
+
+            {% if nextCursor %}
+                <a class="messages-feed__more" href="{{ path('app_messages', nextCursor|merge(childFilter ? { child: childFilter } : {})|merge(archived ? { archived: 1 } : {})) }}">{{ 'messages.feed.older'|trans }}</a>
+            {% endif %}
+            {% if archived %}
+                <a class="messages-feed__more" href="{{ path('app_messages', childFilter ? { child: childFilter } : {}) }}">{{ 'messages.feed.back_link'|trans }}</a>
+            {% else %}
+                <a class="messages-feed__more" href="{{ path('app_messages', { archived: 1 }|merge(childFilter ? { child: childFilter } : {})) }}">{{ 'messages.feed.archived_link'|trans }}</a>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {# ===== À suivre ===== #}
+        <section class="messages-topics {{ showAllTopics or settled ? 'is-expanded' }}" aria-labelledby="messages-topics-title" id="a-suivre">
+            <div class="messages-topics__head">
+                <h2 id="messages-topics-title">{{ (settled ? 'messages.topics.settled_title' : 'messages.topics.title')|trans }}</h2>
+                {% if not settled %}
+                    <span class="messages-topics__count" title="{{ 'messages.topics.count'|trans({ count: openCount }) }}">{{ openCount }}<span class="sr-only"> — {{ 'messages.topics.count'|trans({ count: openCount }) }}</span></span>
+                {% endif %}
+                {% if canEdit and canSeeMemos and not settled %}
+                    <button class="btn btn--ghost messages-topics__new" type="button" data-action="messages#startTopic">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        {{ 'messages.topics.new'|trans }}
+                    </button>
+                {% endif %}
+            </div>
+            {% if not settled %}<p class="messages-topics__subtitle">{{ 'messages.topics.subtitle'|trans }}</p>{% endif %}
+
+            {# Sans colonne de mots (rôle enfant, M-3), le sujet s'ouvre depuis cette colonne. #}
+            {% if canEdit and not canSeeMemos and not settled %}
+                {% include 'app/messages/_memo_composer.html.twig' with { topicOnly: true } %}
+            {% endif %}
+
+            {% if settled %}
+                <div class="horizon-group">
+                    {% for topic in recentlySettled %}
+                        {% include 'app/messages/_topic_card.html.twig' with { extra: false } %}
+                    {% else %}
+                        <p class="empty-state">{{ 'messages.topics.settled_empty'|trans }}</p>
+                    {% endfor %}
+                </div>
+                <a class="messages-topics__link" href="{{ path('app_messages', childFilter ? { child: childFilter } : {}) }}">{{ 'messages.topics.back_to_open'|trans }}</a>
+            {% else %}
+                {% set shown = 0 %}
+                {% for group in horizons %}
+                    <div class="horizon-group horizon-group--{{ group.key|replace({'_': '-'}) }}">
+                        <h3 class="horizon-group__label">{{ ('horizon.' ~ group.key)|trans }}</h3>
+                        {% for topic in group.items %}
+                            {# Sous le point de rupture, la colonne passe en tête et ne garde que les
+                               prochains sujets : le reste est replié derrière « Tout voir ». #}
+                            {% include 'app/messages/_topic_card.html.twig' with { extra: shown >= topicsPreview } %}
+                            {% set shown = shown + 1 %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">{{ 'messages.topics.empty'|trans }}</p>
+                {% endfor %}
+
+                {% if openCount > topicsPreview and not showAllTopics %}
+                    <a class="messages-topics__link messages-topics__see-all" href="{{ path('app_messages', { topics: 1 }|merge(childFilter ? { child: childFilter } : {})) }}#a-suivre">{{ 'messages.topics.see_all'|trans }}</a>
+                {% endif %}
+                {% if recentlySettled|length %}
+                    <a class="messages-topics__link" href="{{ path('app_messages', { settled: 1 }|merge(childFilter ? { child: childFilter } : {})) }}#a-suivre">{{ 'messages.topics.settled_recently'|trans({ count: recentlySettled|length }) }}</a>
+                {% endif %}
+            {% endif %}
+        </section>
+    </div>
+
+    {% if canEdit and canSeeMemos %}
+        {% include 'app/messages/_promote_dialog.html.twig' %}
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

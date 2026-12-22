@@ -18,7 +18,7 @@ import { waitForVerificationToken } from '../helpers/mailpit';
 const PASSWORD = 'MotDePasseTresLong123';
 
 /** Ecrans applicatifs a verifier : tous portent la barre laterale et au moins une grille. */
-const APP_SCREENS = ['/', '/garde', '/agenda', '/children', '/echanges', '/settings'] as const;
+const APP_SCREENS = ['/', '/garde', '/agenda', '/children', '/messages', '/settings'] as const;
 
 async function hasHorizontalScroll(page: Page): Promise<boolean> {
   return page.evaluate(

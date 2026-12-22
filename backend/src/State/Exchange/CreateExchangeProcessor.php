@@ -10,7 +10,6 @@ use App\Dto\Exchange\CreateExchangeRequest;
 use App\Dto\Exchange\ExchangeResource;
 use App\Entity\Exchange;
 use App\Enum\AuditAction;
-use App\Enum\NotificationType;
 use App\Repository\ExchangeReadRepository;
 use App\Repository\ExchangeRepository;
 use App\Security\Auth\AuditLogger;
@@ -19,12 +18,12 @@ use App\Security\FamilyContext;
 use App\Service\Exchange\ExchangeAssembler;
 use App\Service\Exchange\ExchangePublisher;
 use App\Service\Exchange\ExchangeWriter;
-use App\Service\Notification\NotificationEmitter;
+use App\Service\Exchange\MessagingNotifications;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * US-EX-1 — crée une discussion ou une décision (exchanges:edit). Idempotent sur `Idempotency-Key`
+ * US-EX-1 — crée un mot ou un sujet à suivre (exchanges:edit ; refonte messagerie §4). Idempotent sur `Idempotency-Key`
  * (outbox mobile §4.2), sérialisé par `pg_advisory_xact_lock` sur (auteur, clé) : un rejeu renvoie
  * l'échange déjà créé. Fan-out temps réel **liste** après commit (badge). Émet `ExchangeOpened`.
  *
@@ -40,7 +39,7 @@ final class CreateExchangeProcessor implements ProcessorInterface
         private readonly ExchangeReadRepository $reads,
         private readonly ExchangeAssembler $assembler,
         private readonly ExchangePublisher $publisher,
-        private readonly NotificationEmitter $notifier,
+        private readonly MessagingNotifications $notifications,
         private readonly AuditLogger $audit,
         private readonly RequestStack $requestStack,
     ) {
@@ -62,12 +61,9 @@ final class CreateExchangeProcessor implements ProcessorInterface
         $this->reads->markRead($ctx->membership, $exchange, $exchange->getCreatedAt());
         $this->em->flush();
 
-        $this->publisher->publishList($ctx->family);
-        // Notification e-mail (Lot 7) : nouvel échange → membres habilités (hors auteur).
-        $this->notifier->emit(NotificationType::ExchangeOpened, $ctx->family, $ctx->membership, (string) $exchange->getId(), [
-            'exchangeId' => (string) $exchange->getId(),
-            'title' => $exchange->getTitle(),
-        ]);
+        $this->publisher->publishListOf($exchange);
+        // Notifications (§7) : « nouveau mot » (adultes, sans texte, anti-rafale) ou « nouveau sujet ».
+        $this->notifications->exchangeCreated($exchange, $ctx->membership);
 
         return $this->assembler->detail($exchange, $tz, $ctx->membership);
     }

@@ -124,7 +124,7 @@ final class WebReviewFixesTest extends WebTestCase
         $this->login($client);
 
         // Les quatre écrans temps réel du projet, chacun avec de quoi rendre sa balise.
-        foreach (['/garde', '/agenda', '/echanges', '/children?child='.$child->getId()] as $path) {
+        foreach (['/garde', '/agenda', '/messages', '/children?child='.$child->getId()] as $path) {
             $client->request('GET', $path);
             self::assertResponseIsSuccessful();
             $html = (string) $client->getResponse()->getContent();

@@ -30,7 +30,8 @@ final class RecipientResolver
 
         return array_values(array_filter(
             $this->memberships->findActiveByFamily($family),
-            static fn (Membership $m): bool => $m->can($domain, RightLevel::View),
+            static fn (Membership $m): bool => $m->can($domain, RightLevel::View)
+                && (!$type->adultsOnly() || !$m->getRole()->isChild()),
         ));
     }
 }

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Service\Exchange;
 
+use App\Dto\Exchange\AcknowledgementView;
 use App\Dto\Exchange\ExchangeResource;
 use App\Dto\Exchange\MessageView;
 use App\Dto\Exchange\OptionView;
 use App\Entity\Exchange;
+use App\Entity\ExchangeRead;
+use App\Entity\Family;
 use App\Entity\Membership;
+use App\Enum\ExchangeType;
 use App\Repository\ExchangeOptionRepository;
 use App\Repository\ExchangeReadRepository;
 use App\Repository\MessageRepository;
@@ -28,6 +32,7 @@ final class ExchangeAssembler
         private readonly ExchangeReadRepository $reads,
         private readonly OverdueChecker $overdue,
         private readonly DecisionEngine $decisions,
+        private readonly TopicHorizonClassifier $horizons,
     ) {
     }
 
@@ -52,7 +57,14 @@ final class ExchangeAssembler
             $lastIds = $this->messages->lastIdsFor($exchanges);
         }
 
-        return array_map(fn (Exchange $e): ExchangeResource => $this->summary($e, $tz, $tally, $stats, $reads, $lastIds), $exchanges);
+        $extras = $this->extrasFor($exchanges, $viewer);
+
+        return array_map(function (Exchange $e) use ($tz, $tally, $stats, $reads, $lastIds, $viewer, $extras): ExchangeResource {
+            $res = $this->summary($e, $tz, $tally, $stats, $reads, $lastIds);
+            $this->decorate($res, $e, $tz, $viewer, $extras);
+
+            return $res;
+        }, $exchanges);
     }
 
     /**
@@ -84,6 +96,28 @@ final class ExchangeAssembler
      * ce membre (X1). Facultatif, parce que la liste n'en a pas besoin — et qu'un appelant qui
      * l'oublie doit obtenir un détail sans état personnel, jamais l'état de quelqu'un d'autre.
      */
+    /**
+     * Flux des mots (web, §8.2) : la liste, plus le fil de chaque mot — chargé en une requête pour
+     * toute la page, et non mot par mot.
+     *
+     * @param list<Exchange> $memos
+     *
+     * @return list<ExchangeResource>
+     */
+    public function feed(array $memos, \DateTimeZone $tz, Membership $viewer): array
+    {
+        $threads = $this->messages->findForExchanges($memos);
+        $views = $this->list($memos, $tz, $viewer);
+        foreach ($views as $view) {
+            $view->messages = array_map(
+                static fn ($m): MessageView => MessageView::fromEntity($m, $tz),
+                $threads[$view->id] ?? [],
+            );
+        }
+
+        return $views;
+    }
+
     public function detail(Exchange $exchange, \DateTimeZone $tz, ?Membership $viewer = null): ExchangeResource
     {
         $tally = $this->votes->tallyFor([$exchange]);
@@ -105,8 +139,117 @@ final class ExchangeAssembler
         // compare à `MAX(id)` — les deux règles doivent désigner le même message.
         $lastId = [] !== $messages ? max(array_map(static fn ($m): string => (string) $m->getId(), $messages)) : null;
         $res->hasUnread = null !== $viewer && $this->isUnread($lastId, $this->readState($viewer, $exchange));
+        $this->decorate($res, $exchange, $tz, $viewer, $this->extrasFor([$exchange], $viewer));
 
         return $res;
+    }
+
+    /**
+     * Données de la refonte messagerie, précalculées pour toute une liste en quelques requêtes :
+     * accusés, réponses non lues de l'appelant, votants et électorat (ligne d'état des sujets).
+     *
+     * @param list<Exchange> $exchanges
+     *
+     * @return array{acks: array<string, list<ExchangeRead>>, unread: array<string, int>, voters: array<string, list<string>>, electorate: list<Membership>, messages: array<string, array{count: int, last: ?\DateTimeImmutable}>}
+     */
+    private function extrasFor(array $exchanges, ?Membership $viewer): array
+    {
+        $hasDecision = [] !== array_filter($exchanges, static fn (Exchange $e): bool => $e->isDecision() && $e->isOpen());
+        $family = [] !== $exchanges ? $exchanges[0]->getFamily() : null;
+
+        return [
+            'acks' => $this->reads->acknowledgementsFor(array_values(array_filter($exchanges, static fn (Exchange $e): bool => $e->isMemo()))),
+            'unread' => null !== $viewer ? $this->messages->unreadCountsFor($viewer, $exchanges) : [],
+            'voters' => $hasDecision ? $this->votes->voterIdsFor($exchanges) : [],
+            'electorate' => $hasDecision && $family instanceof Family ? $this->decisions->electorate($family) : [],
+            'messages' => $this->messages->statsFor($exchanges),
+        ];
+    }
+
+    /**
+     * Champs de la refonte messagerie : horizon et ligne d'état d'un sujet, accusés d'un mot,
+     * réponses non lues — tous du point de vue de [$viewer] quand il est connu.
+     *
+     * @param array{acks: array<string, list<ExchangeRead>>, unread: array<string, int>, voters: array<string, list<string>>, electorate: list<Membership>, messages: array<string, array{count: int, last: ?\DateTimeImmutable}>} $extras
+     */
+    private function decorate(ExchangeResource $res, Exchange $exchange, \DateTimeZone $tz, ?Membership $viewer, array $extras): void
+    {
+        $id = (string) $exchange->getId();
+        $res->unreadReplyCount = $extras['unread'][$id] ?? 0;
+
+        if ($exchange->isMemo()) {
+            $acks = $extras['acks'][$id] ?? [];
+            $res->acknowledgedBy = array_map(static fn (ExchangeRead $r): AcknowledgementView => AcknowledgementView::fromEntity($r, $tz), $acks);
+            if (null !== $viewer) {
+                foreach ($res->acknowledgedBy as $ack) {
+                    if ($ack->membershipId === (string) $viewer->getId()) {
+                        $res->myAcknowledgedAt = $ack->at;
+                    }
+                }
+                $isAuthor = (string) $exchange->getAuthorMembership()?->getId() === (string) $viewer->getId();
+                $res->canAcknowledge = !$isAuthor && null === $res->myAcknowledgedAt;
+            }
+
+            return;
+        }
+
+        $res->horizon = $this->horizons->classify($exchange, $tz);
+        if ($exchange->isOpen()) {
+            [$res->stateKey, $res->stateParams] = $this->state($exchange, $viewer, $extras);
+        }
+    }
+
+    /**
+     * Ligne « où on en est » d'un sujet ouvert (§3.2), par ordre de priorité. Clé + paramètres : la
+     * phrase se compose côté client, dans sa langue.
+     *
+     * @param array{acks: array<string, list<ExchangeRead>>, unread: array<string, int>, voters: array<string, list<string>>, electorate: list<Membership>, messages: array<string, array{count: int, last: ?\DateTimeImmutable}>} $extras
+     *
+     * @return array{0: string, 1: array<string, string>}
+     */
+    private function state(Exchange $exchange, ?Membership $viewer, array $extras): array
+    {
+        $id = (string) $exchange->getId();
+
+        if ($exchange->isDecision()) {
+            $voted = array_flip($extras['voters'][$id] ?? []);
+            $viewerId = null !== $viewer ? (string) $viewer->getId() : null;
+            $meMissing = false;
+            $others = [];
+            foreach ($extras['electorate'] as $elector) {
+                $electorId = (string) $elector->getId();
+                if (isset($voted[$electorId])) {
+                    continue;
+                }
+                if ($electorId === $viewerId) {
+                    $meMissing = true;
+                    continue;
+                }
+                $others[] = $elector->getUser()->getFullName() ?: $elector->getUser()->getEmail();
+            }
+
+            if ($meMissing) {
+                return ['awaiting_me', []];
+            }
+            if ([] === $voted) {
+                return ['options_no_choice', ['count' => (string) \count($this->options->findForExchange($exchange))]];
+            }
+            if ([] !== $others) {
+                return ['awaiting_other', ['name' => implode(', ', $others)]];
+            }
+            // Tout le monde a voté sans majorité stricte (égalité, §3.3) : on retombe sur le fil.
+        }
+
+        if (\in_array($exchange->getType(), [ExchangeType::Todo, ExchangeType::Appointment], true)) {
+            $assignee = $exchange->getAssigneeMembership();
+            if (null !== $assignee) {
+                return ['assigned_to', ['name' => $assignee->getUser()->getFullName() ?: $assignee->getUser()->getEmail()]];
+            }
+
+            return ['unassigned', []];
+        }
+
+        return ['messages', ['count' => (string) ($extras['messages'][$id]['count'] ?? 0)]];
     }
 
     /**

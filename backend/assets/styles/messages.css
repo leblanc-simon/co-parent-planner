@@ -1,0 +1,392 @@
+/* ---------- Refonte messagerie : écran Messages (specs/refonte-messagerie-2026-12.md §8.4) ----------
+ * Deux colonnes : *Au quotidien* (mots) et *À suivre* (sujets). Uniquement les jetons du §8, plus
+ * les quatre paires de couleurs de type de sujet. Texte secondaire de 12-13 px en #6B6458 (contraste
+ * ≥ 4,5:1 sur --surface ; --muted n'atteint que 3,6:1). CSS imbriqué natif. */
+
+.messages {
+    /* Les colonnes se replient selon la largeur de la ZONE PRINCIPALE, pas de la fenêtre : la
+       barre latérale de 252 px mange la place bien avant le point de rupture global. */
+    container: messages / inline-size;
+}
+
+.messages-filter {
+    display: flex; flex-wrap: wrap; gap: 6px;
+
+    & .agenda-chip.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
+}
+
+.messages__layout {
+    display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;
+}
+
+/* ---------- Chips (type de sujet, enfant, état) ---------- */
+.chip {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px;
+    border-radius: var(--radius-pill); background: var(--cat-other-bg); color: #4F493F; white-space: nowrap;
+
+    &.chip--new { background: var(--accent); color: #fff; }
+    &.chip--overdue { background: var(--cat-health-bg); color: #8F3B3B; }
+    &.chip--settled { background: var(--positive-soft); color: var(--positive-strong); }
+    &.chip--type-decision { background: var(--accent-soft); color: var(--accent-strong); }
+    &.chip--type-todo { background: var(--cat-school-bg); color: #6E5320; }
+    &.chip--type-appointment { background: var(--cat-sport-bg); color: #3F5689; }
+    &.chip--type-discussion { background: var(--cat-other-bg); color: #4F493F; }
+
+    @media (forced-colors: active) { border: 1px solid CanvasText; }
+}
+
+.avatar.avatar--24 { width: 24px; height: 24px; font-size: 11px; }
+.avatar.avatar--28 { width: 28px; height: 28px; font-size: 12px; }
+.avatar.avatar--30 { width: 30px; height: 30px; font-size: 13px; }
+
+/* ---------- Colonne « Au quotidien » ---------- */
+.messages-feed {
+    flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px;
+
+    & h2 { margin: 0; font-family: var(--font-title); font-size: 19px; }
+
+    & .messages-feed__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+    & .messages-feed__subtitle { font-size: 13px; color: #6B6458; }
+    & .messages-feed__more { align-self: center; font-size: 13.5px; font-weight: 600; padding: 10px; }
+}
+
+.memo-day {
+    display: flex; align-items: center; gap: 10px; margin-top: 6px;
+    font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #6B6458;
+
+    &::after { content: ''; flex: 1; height: 1px; background: var(--border-3); }
+}
+
+/* ---------- Composeur ---------- */
+.memo-composer {
+    display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
+
+    & .memo-composer__main { display: flex; gap: 12px; align-items: flex-start; }
+    & .memo-composer__text { flex: 1; display: flex; }
+    & textarea {
+        flex: 1; font: inherit; font-size: 15px; color: var(--ink); background: transparent;
+        border: 0; resize: vertical; padding: 5px 0; min-height: 2.6rem;
+
+        &:focus-visible { outline: 2px solid var(--accent-soft-2); outline-offset: 4px; border-radius: 6px; }
+    }
+    /* Les champs d'un sujet se déplient AU-DESSUS de la barre : l'envoi reste toujours en bas. */
+    & .memo-composer__bar { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 42px; }
+    & .memo-composer__send { margin-left: auto; }
+    & .memo-composer__spacer { flex: 1; }
+    & .memo-composer__concerns {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0;
+
+        & legend { float: left; margin-right: 4px; font-size: 12.5px; font-weight: 600; color: #6B6458; }
+    }
+    & .memo-composer__follow {
+        display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+        font-size: 13px; font-weight: 600; color: #6B6458; padding: 6px 0;
+
+        &:hover { color: var(--ink); }
+        & input { accent-color: var(--accent); }
+    }
+    & .memo-composer__send-topic { display: none; }
+    & .memo-composer__topic { order: 1; display: none; padding-left: 42px; }
+
+    /* Mode sujet : la case cochée (ou un composeur réservé aux sujets) déplie titre, type et dates. */
+    &:has(.memo-composer__follow input:checked), &.memo-composer--topic {
+        & .memo-composer__topic { display: block; }
+        & .memo-composer__send-memo { display: none; }
+        & .memo-composer__send-topic { display: inline; }
+    }
+    &.memo-composer--topic {
+        & .memo-composer__bar, & .memo-composer__topic { padding-left: 0; }
+    }
+
+    @container messages (width < 560px) {
+        & .memo-composer__bar, & .memo-composer__topic { padding-left: 0; }
+    }
+}
+
+/* Un groupe de boutons radio présenté en chips — utilisable au clavier et sans JS. */
+.chip-radio {
+    position: relative; cursor: pointer;
+
+    & input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    & span {
+        display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px;
+        border: 1px solid var(--border-3); border-radius: var(--radius-pill); background: var(--card); color: #4F493F;
+    }
+    & input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+    & input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    @media (forced-colors: active) {
+        & span { border-color: CanvasText; }
+        & input:checked + span { outline: 2px solid Highlight; }
+    }
+}
+
+/* ---------- Champs d'un sujet (composeur, boîte de promotion) ---------- */
+.topic-fields {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px;
+    padding-top: 6px; border-top: 1px solid var(--border);
+
+    & .topic-fields__title { grid-column: 1 / -1; }
+    & .field { margin-bottom: .75rem; }
+    & .topic-fields__assignee, & .topic-fields__options { display: none; }
+
+    &:has(.topic-fields__type option[value='todo']:checked),
+    &:has(.topic-fields__type option[value='appointment']:checked) {
+        & .topic-fields__assignee { display: block; }
+    }
+    &:has(.topic-fields__type option[value='decision']:checked) {
+        & .topic-fields__options { display: block; }
+    }
+
+    & .topic-fields__options {
+        grid-column: 1 / -1; margin: 0 0 .75rem; padding: .8rem; border: 1px solid var(--border-3);
+        border-radius: 12px; background: var(--surface);
+
+        & legend { font-weight: 600; font-size: .85rem; color: var(--ink-2); padding: 0 .3rem; }
+        & legend span { font-weight: 500; color: #6B6458; }
+    }
+    & .topic-fields__option {
+        display: flex; gap: .5rem; margin-bottom: .5rem;
+
+        & input { flex: 1; min-width: 0; padding: .5rem .7rem; font: inherit; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+    }
+}
+
+/* ---------- Carte d'un mot ---------- */
+.memo-card {
+    display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
+    box-shadow: 0 1px 2px rgba(41, 38, 33, .04);
+    scroll-margin-top: 1.5rem;
+
+    &.memo-card--unread { border-color: var(--accent); }
+    &:target { box-shadow: 0 0 0 3px var(--accent-soft-2); }
+
+    & .memo-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    & .memo-card__head {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+
+        & strong { font-size: 14px; }
+        & time { font-size: 12.5px; color: #6B6458; }
+    }
+    & .memo-card__text { margin: 0; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+
+    & .memo-card__replies {
+        & > summary {
+            display: inline-block; cursor: pointer; padding: 6px 0;
+            font-size: 13px; font-weight: 600; color: var(--accent-strong); list-style: none;
+
+            &::-webkit-details-marker { display: none; }
+            &:hover { color: #8A4022; }
+            &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+        }
+        &[open] > summary { color: #6B6458; }
+    }
+    & .memo-card__thread {
+        list-style: none; margin: 4px 0 10px; padding: 10px 0 0; border-top: 1px solid var(--border);
+        display: flex; flex-direction: column; gap: 10px;
+
+        & li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+        & time { color: #6B6458; font-size: 12.5px; margin-left: 4px; }
+        & p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    }
+    & .memo-card__reply {
+        display: flex; gap: 8px; align-items: center;
+
+        & input {
+            flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 8px 12px;
+            border: 1px solid var(--border-3); border-radius: 10px; background: var(--surface);
+
+            &:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+        }
+    }
+    & .memo-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+    & .memo-card__spacer { flex: 1; }
+    & .memo-card__ack, & .memo-card__promote {
+        font: inherit; font-size: 13px; font-weight: 600; background: none; border: 0; padding: 6px 0;
+        cursor: pointer; min-height: 32px;
+
+        &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    }
+    & .memo-card__ack {
+        display: inline-flex; align-items: center; gap: 5px; color: var(--positive-strong);
+
+        &:hover { color: #18544B; }
+    }
+    & .memo-card__promote { color: #6B6458; &:hover { color: var(--ink); } }
+    & .memo-card__acked { font-size: 12.5px; font-weight: 600; color: var(--positive-strong); }
+}
+
+/* ---------- Colonne « À suivre » ---------- */
+.messages-topics {
+    flex: 1 1 340px; max-width: 430px; min-width: 0; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 14px; padding: 18px;
+    background: var(--surface); border: 1px solid var(--border-3); border-radius: var(--radius-card-lg);
+    scroll-margin-top: 1rem;
+
+    & h2 { margin: 0; font-family: var(--font-title); font-size: 19px; }
+    & .messages-topics__head { display: flex; align-items: center; gap: 10px; }
+    & .messages-topics__count {
+        font-size: 12px; font-weight: 700; background: var(--ink); color: #fff;
+        border-radius: var(--radius-pill); padding: 2px 8px;
+    }
+    & .messages-topics__new { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+    & .messages-topics__subtitle { margin: -6px 0 0; font-size: 13px; color: #6B6458; line-height: 1.45; }
+    & .messages-topics__link { align-self: flex-start; font-size: 13px; font-weight: 600; padding: 6px 0; }
+    & .messages-topics__see-all { display: none; }
+
+    /* Colonnes empilées : « À suivre » passe en tête et ne garde que les prochains sujets. */
+    @container messages (width < 824px) {
+        max-width: none; order: -1;
+
+        &:not(.is-expanded) .topic-card.topic-card--extra { display: none; }
+        &:not(.is-expanded) .horizon-group:not(:has(.topic-card:not(.topic-card--extra))) { display: none; }
+        & .messages-topics__see-all { display: inline; }
+    }
+}
+
+.horizon-group {
+    display: flex; flex-direction: column; gap: 8px;
+
+    & .horizon-group__label {
+        margin: 4px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: .06em; color: #6B6458;
+    }
+    &.horizon-group--overdue .horizon-group__label { color: #8F3B3B; }
+}
+
+/* Encart « À suivre » de l'accueil : mêmes groupes et cartes que la colonne de Messages. */
+.home-topics {
+    & .horizon-group + .horizon-group { margin-top: 12px; }
+}
+
+/* ---------- Carte d'un sujet ---------- */
+.topic-card {
+    display: flex; gap: 12px; padding: 12px; text-decoration: none; color: var(--ink);
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+
+    &:hover { text-decoration: none; border-color: var(--border-3); }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    &.topic-card--unread .topic-card__title { font-weight: 800; }
+
+    & .topic-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    & .topic-card__title { font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; }
+    & .topic-card__meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    & .topic-card__when { font-size: 12.5px; color: #6B6458; }
+}
+
+/* Vignette mois/jour : le QUAND se lit avant le QUOI. */
+.topic-card__date {
+    flex: 0 0 50px; height: 56px; box-sizing: border-box; display: flex; flex-direction: column;
+    text-align: center; overflow: hidden; background: var(--card);
+    border: 1px solid var(--border-3); border-radius: 12px;
+
+    & .topic-card__month {
+        background: #6B6458; color: #fff; font-size: 10.5px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .05em; padding: 3px 0;
+    }
+    & .topic-card__day { font-family: var(--font-title); font-size: 21px; font-weight: 700; line-height: 1; padding-top: 6px; }
+    &.topic-card__date--soon .topic-card__month { background: var(--accent-strong); }
+    &.topic-card__date--none .topic-card__day { color: #6B6458; }
+    &.topic-card__date--lg {
+        flex-basis: 58px; height: 64px;
+
+        & .topic-card__month { font-size: 11px; }
+        & .topic-card__day { font-size: 25px; }
+    }
+
+    @media (forced-colors: active) { border-color: CanvasText; }
+}
+
+.topic-card__state {
+    font-size: 13px; font-weight: 600; color: #6B6458;
+
+    &.topic-card__state--urgent { color: var(--accent-strong); }
+    &.topic-card__state--positive { color: var(--positive-strong); }
+}
+
+/* ---------- Boîte « Passer à suivre » ---------- */
+.promote-dialog {
+    width: min(560px, calc(100vw - 2rem)); padding: 22px 24px; border: 0;
+    border-radius: var(--radius-card-lg); box-shadow: var(--shadow-pop); color: var(--ink);
+
+    &::backdrop { background: rgba(41, 38, 33, .45); }
+    & h2 { margin: 0 0 .4rem; font-family: var(--font-title); font-size: 20px; }
+    & .promote-dialog__intro { margin: 0 0 .8rem; font-size: 13.5px; color: #6B6458; }
+    & .promote-dialog__quote {
+        margin: 0 0 1rem; padding: .6rem .8rem; border-left: 3px solid var(--accent-soft-2);
+        background: var(--surface); border-radius: 0 10px 10px 0; font-size: 14px; white-space: pre-wrap;
+    }
+    & .promote-dialog__actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .4rem; }
+}
+
+/* ---------- Détail d'un sujet ---------- */
+.topic-page {
+    container: topic / inline-size;
+
+    & .topic-page__back { display: inline-block; font-weight: 600; font-size: 14px; margin-bottom: 1rem; }
+    & .topic-page__layout { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+    & .topic-page__main { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+    & .topic-page__aside { flex: 1 1 280px; max-width: 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    & .topic-page__card { display: flex; flex-direction: column; gap: 12px; border-radius: var(--radius-card-lg); }
+    & .topic-page__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    & .topic-page__title { margin: 0; font-family: var(--font-title); font-size: 28px; line-height: 1.15; overflow-wrap: anywhere; }
+    & .topic-page__body { margin: 0; font-size: 15.5px; line-height: 1.55; white-space: pre-wrap; }
+    & .topic-page__meta { margin: 0; font-size: 13px; color: #6B6458; }
+    & .topic-page__state { margin: 0; }
+
+    @container topic (width < 640px) {
+        & .topic-page__aside { max-width: none; }
+    }
+}
+
+.topic-thread {
+    border-radius: var(--radius-card-lg);
+
+    & h2 { margin: 0 0 .9rem; font-family: var(--font-title); font-size: 18px; }
+    & .topic-thread__list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+    & .topic-thread__item { display: flex; gap: 12px; }
+    & .topic-thread__meta { font-size: 13px; color: #6B6458; & strong { color: var(--ink); } }
+    & .topic-thread__text { margin: 3px 0 0; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    & .topic-thread__form {
+        display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--border); padding-top: 14px;
+
+        & textarea {
+            flex: 1; min-width: 0; font: inherit; font-size: 14.5px; padding: 10px 12px; resize: vertical;
+            border: 1px solid var(--border-3); border-radius: 10px; background: var(--surface);
+
+            &:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+        }
+    }
+}
+
+.topic-facts {
+    display: flex; flex-direction: column; gap: 14px; padding: 18px;
+    background: var(--surface); border: 1px solid var(--border-3); border-radius: 20px;
+
+    & .topic-facts__when { display: flex; gap: 12px; align-items: center; }
+    & .topic-facts__date { font-weight: 700; font-size: 15px; }
+    & .topic-facts__sub { font-size: 13px; color: #6B6458; }
+    & .topic-facts__list {
+        margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 13.5px;
+
+        & dt { color: #6B6458; }
+        & dd { margin: 0; font-weight: 600; }
+    }
+    & .topic-facts__link { font-weight: 600; font-size: 13.5px; }
+}
+
+.topic-actions {
+    display: flex; flex-direction: column; gap: 8px;
+
+    & > .btn { width: 100%; justify-content: center; }
+    & .topic-actions__dates {
+        & > summary { list-style: none; width: 100%; justify-content: center; cursor: pointer; box-sizing: border-box; }
+        & > summary::-webkit-details-marker { display: none; }
+        & form { margin-top: .8rem; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+    }
+}
+
+.topic-decision { margin-top: .4rem; }

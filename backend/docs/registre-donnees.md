@@ -115,10 +115,11 @@ les références (`SET NULL`) sans casser les liens/audits :
 
 ## Champs (Lot 6 — Échanges)
 
-> Les échanges (`Exchange`, `ExchangeOption`, `OptionVote`) portent du **texte métier libre** non
-> marqué 🔒 dans le cdc §5.2 (`title`, `body`, `label`, `sub`) — **aucune donnée de santé typée**.
-> Seul `Message.text` (contenu du fil) est **chiffré au repos** 🔒 : un dump SQL brut ne révèle aucun
-> message. Le clair n'est exposé qu'à un membre habilité (API) ou poussé au topic Mercure protégé
+> Les échanges (`Exchange`, `ExchangeOption`, `OptionVote`) portent du **texte métier libre** —
+> **aucune donnée de santé typée**. `Message.text` (contenu du fil) est **chiffré au repos** 🔒 : un
+> dump SQL brut ne révèle aucun message. Depuis la refonte de la messagerie (2026-12),
+> `Exchange.title` et `Exchange.body` le sont aussi (section dédiée plus bas) ; les libellés
+> d'options (`label`, `sub`) restent en clair. Le clair n'est exposé qu'à un membre habilité (API) ou poussé au topic Mercure protégé
 > (§3.7). L'auteur (`Membership`) est en `ON DELETE SET NULL` : anonymisation « membre supprimé » (Lot 8).
 
 | Champ | Catégorie | Sensibilité | Base légale | Finalité | Conservation | Destinataires |
@@ -201,6 +202,25 @@ les références (`SET NULL`) sans casser les liens/audits :
 | Champ | Catégorie | Sensibilité | Base légale | Finalité | Conservation | Destinataires |
 |---|---|---|---|---|---|---|
 | `ExchangeRead.lastReadAt` | Technique (horodatage d'activité) | Standard | Exécution du contrat (coordination parentale) | Distinguer les échanges qui ont du nouveau de ceux déjà lus | Durée de vie de l'échange ou du membership (`CASCADE`) ; purge RGPD (Lot 8) | Interne (usage serveur) — jamais exposé aux autres membres |
+
+## Champs (refonte de la messagerie — décembre 2026)
+
+> `specs/refonte-messagerie-2026-12.md`. Un échange est désormais un **mot du quotidien** (`memo`)
+> ou un **sujet à suivre** (`topic`). Un mot dit souvent quelque chose d'intime sur un enfant
+> (« Clémence a été privée de téléphone ») : son texte et le titre d'un sujet sont **chiffrés au
+> repos** 🔒 (M-4), et les mots ne sont **jamais visibles du rôle enfant** (M-3), ni en liste ni en
+> détail (404 non révélateur).
+>
+> L'accusé « Bien noté » (`ExchangeRead.acknowledgedAt`) est, lui, **montré aux autres membres** :
+> c'est un geste volontaire, à la différence de `lastReadAt` qui n'est jamais exposé (M-2 : pas
+> d'accusé de lecture passif). Le responsable d'un sujet (`assignee_membership_id`) est une clé
+> étrangère vers un membre, sans donnée nouvelle.
+
+| Champ | Catégorie | Sensibilité | Base légale | Finalité | Conservation | Destinataires |
+|---|---|---|---|---|---|---|
+| `Exchange.title` | Contenu | 🔒 Chiffré (AES-256-GCM) | Exécution du contrat (coordination parentale) | Intituler un sujet à suivre (enfant/famille) | Durée de vie de l'échange ; purge RGPD (Lot 8) | Membres habilités de la famille (exchanges ≥ view) |
+| `Exchange.body` | Contenu | 🔒 Chiffré (AES-256-GCM) | Exécution du contrat (coordination parentale) | Texte d'un mot du quotidien ou description d'un sujet | Durée de vie de l'échange ; purge RGPD (Lot 8) | Membres habilités de la famille (exchanges ≥ view) ; mots : jamais le rôle enfant |
+| `ExchangeRead.acknowledgedAt` | Technique (horodatage d'un geste volontaire) | Standard | Exécution du contrat (coordination parentale) | Accuser réception d'un mot (« Bien noté ») | Durée de vie de l'échange ou du membership (`CASCADE`) ; purge RGPD (Lot 8) | Membres habilités de la famille (exchanges ≥ view), hors rôle enfant |
 
 ## Champs (Lot 10 — dépenses partagées, v2)
 

@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Request;
  * Cible à retrouver après connexion (« next »).
  *
  * Les liens des e-mails de notification pointent une page précise
- * (`/echanges?exchange=…`, `/garde`, `/agenda`). Ouverts depuis une session
+ * (`/messages/sujets/…`, `/garde`, `/agenda`). Ouverts depuis une session
  * expirée — le cas le plus fréquent, un e-mail se lit rarement dans la minute —,
  * ils menaient à `/login` **sans conserver la destination**, puis à l'accueil :
  * la notification perdait sa cible, et l'utilisateur devait retrouver à la main

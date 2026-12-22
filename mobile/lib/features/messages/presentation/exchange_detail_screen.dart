@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/generated/exports.dart' as api;
+import '../application/exchange_headline.dart';
 import '../../../core/error/api_exception.dart';
 import '../../../core/error/error_text.dart';
 import '../../../core/theme/button_styles.dart';
@@ -17,7 +18,9 @@ import '../../members/data/members_repository.dart';
 import '../application/exchanges_realtime.dart';
 import '../application/visible_exchange.dart';
 import '../data/exchanges_repository.dart';
-import 'exchanges_screen.dart' show exchangeDate, exchangeDateOnly;
+import 'messages_format.dart'
+    show exchangeDate, exchangeDateOnly, topicTypeLabel;
+import 'topic_card.dart' show MessagesChip;
 
 /// US-EX-3/5 — détail d'un échange : corps, options d'une décision (décomptes,
 /// bandeau « décision tranchée », validation), fil de messages, saisie.
@@ -247,30 +250,27 @@ class _ExchangeDetailScreenState extends ConsumerState<ExchangeDetailScreen> {
     }
   }
 
-  /// Clôture — **irréversible** : le serveur interdit la réouverture (§4.5) et
-  /// notifie tous les membres habilités. Le bouton siège dans la barre de titre,
-  /// à portée du retour : il demandait la clôture au premier effleurement, sans
-  /// rien demander (constat C46).
-  Future<void> _close(String title) async {
+  /// Marque le sujet réglé (`done`) ou le rouvre (`open`) — refonte §3.2. Réversible depuis la
+  /// refonte, donc sans confirmation : la clôture d'avant (`decided`) était définitive, d'où la
+  /// demande de confirmation du constat C46, qui n'a plus d'objet.
+  Future<void> _setStatus(String status) async {
     if (_closing) return;
     final l = AppL10n.of(context);
-    final confirmed = await confirmAction(
-      context,
-      title: l.exchangeCloseConfirmTitle,
-      body: l.exchangeCloseConfirmBody(title),
-      confirmLabel: l.exchangeClose,
-      confirmKey: const ValueKey('exchange-close-confirm'),
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
     setState(() => _closing = true);
     final messenger = ScaffoldMessenger.of(context);
     final providers = context.providers;
     try {
       await ref
           .read(exchangesRepositoryProvider)
-          .patch(widget.exchangeId, status: 'decided');
-      messenger.showSnackBar(SnackBar(content: Text(l.exchangeClosed)));
+          .patch(widget.exchangeId, status: status);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            status == 'done' ? l.messagesMarkedDone : l.messagesReopened,
+          ),
+        ),
+      );
+      providers.invalidate(messagesAttentionProvider);
       _reload(providers);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.localized(l))));
@@ -289,14 +289,22 @@ class _ExchangeDetailScreenState extends ConsumerState<ExchangeDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.exchangesTitle),
+        title: Text(l.messagesTitle),
         actions: [
           async.maybeWhen(
-            data: (e) => e.type == 'discussion' && e.status == 'open'
+            data: (e) => e.nature == 'memo' || e.type == 'decision'
+                ? const SizedBox.shrink()
+                : e.status == 'open'
                 ? TextButton(
                     key: const ValueKey('exchange-close'),
-                    onPressed: _closing ? null : () => _close(e.title),
-                    child: Text(l.exchangeClose),
+                    onPressed: _closing ? null : () => _setStatus('done'),
+                    child: Text(l.messagesMarkDone),
+                  )
+                : e.status == 'done'
+                ? TextButton(
+                    key: const ValueKey('exchange-reopen'),
+                    onPressed: _closing ? null : () => _setStatus('open'),
+                    child: Text(l.messagesReopen),
                   )
                 : const SizedBox.shrink(),
             orElse: () => const SizedBox.shrink(),
@@ -423,6 +431,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final isDecided = exchange.status == 'decided';
+    final isDone = exchange.status == 'done';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -440,7 +449,17 @@ class _Header extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ),
-            if (isDecided)
+            if (isDone)
+              Text(
+                l.messagesSettled,
+                key: const ValueKey('exchange-done'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.positiveStrong,
+                ),
+              )
+            else if (isDecided)
               Text(
                 l.exchangeDecided,
                 style: const TextStyle(
@@ -460,8 +479,28 @@ class _Header extends StatelessWidget {
               ),
           ],
         ),
+        if (exchange.nature == 'topic') ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            children: [
+              MessagesChip(label: topicTypeLabel(l, exchange.type)),
+              MessagesChip(label: exchange.childName ?? l.messagesWholeFamily),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
-        Text(exchange.title, style: AppTypography.textTheme.titleLarge),
+        Text(exchange.headline, style: AppTypography.textTheme.titleLarge),
+        if (exchange.concernedStart != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            l.messagesConcernedLabel(
+              exchangeDate(l.localeName, exchange.concernedStart),
+            ),
+            key: const ValueKey('exchange-concerned'),
+            style: const TextStyle(fontSize: 13, color: AppColors.ink2),
+          ),
+        ],
         if (exchange.deadline != null) ...[
           const SizedBox(height: 6),
           Text(

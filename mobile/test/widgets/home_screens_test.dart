@@ -3,7 +3,8 @@ import 'package:coparentplanner/core/theme/app_colors.dart';
 import 'package:coparentplanner/core/sync/read_cache.dart';
 import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/agenda/data/agenda_repository.dart';
-import 'package:coparentplanner/features/exchanges/data/exchanges_repository.dart';
+import 'package:coparentplanner/features/messages/application/exchanges_realtime.dart';
+import 'package:coparentplanner/features/messages/data/exchanges_repository.dart';
 import 'package:coparentplanner/features/auth/application/auth_controller.dart';
 import 'package:coparentplanner/features/auth/application/auth_state.dart';
 import 'package:coparentplanner/features/custody/application/current_custody.dart';
@@ -42,7 +43,8 @@ List<Override> _overrides(
   AuthState auth,
   FamilyContext? family, {
   List<api.Event> events = const [],
-  List<api.Exchange> exchanges = const [],
+  int attention = 0,
+  List<api.Exchange> topics = const [],
   CurrentCustody? custody,
 }) => [
   authControllerProvider.overrideWith(() => _AuthStub(auth)),
@@ -54,8 +56,11 @@ List<Override> _overrides(
     (ref) => CachedResult<api.Event>.fresh(events),
   ),
   upcomingEventsProvider.overrideWith((ref) => events),
-  // Neutralise l'appel réseau de la carte Échanges (badge).
-  familyExchangesProvider.overrideWith((ref) => exchanges),
+  // Neutralise l'appel réseau de la carte Messages (badge « ce qui m'attend »).
+  messagesAttentionProvider.overrideWith((ref) => attention),
+  // Encart « À suivre » : sujets fournis, sans abonnement temps réel.
+  familyExchangesProvider.overrideWith((ref) => topics),
+  exchangesListSignalProvider.overrideWith((ref) => const Stream.empty()),
   // Garde du jour de la carte héro : `null` = inconnue, la carte reste neutre
   // (constat C59). Les cas colorés la surchargent avec une valeur.
   currentCustodyProvider.overrideWith((ref) => custody),
@@ -115,32 +120,32 @@ void main() {
     expect(find.text('Cours de tennis'), findsOneWidget);
   });
 
-  testWidgets('HomeTab : carte Échanges affiche le badge des ouverts', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      const HomeTab(),
-      overrides: _overrides(
-        const AuthAuthenticated(_user),
-        const FamilyContext(
-          familyId: 'f1',
-          familyName: 'Maison',
-          type: 'separated',
+  testWidgets(
+    'HomeTab : carte Messages affiche le badge « ce qui m\'attend »',
+    (tester) async {
+      await pumpScreen(
+        tester,
+        const HomeTab(),
+        overrides: _overrides(
+          const AuthAuthenticated(_user),
+          const FamilyContext(
+            familyId: 'f1',
+            familyName: 'Maison',
+            type: 'separated',
+          ),
+          attention: 2,
         ),
-        exchanges: const [
-          api.Exchange(id: 'a', status: 'open'),
-          api.Exchange(id: 'b', status: 'open'),
-          api.Exchange(id: 'c', status: 'decided'),
-        ],
-      ),
-    );
-    await tester.pump();
-    expect(find.byKey(const ValueKey('home-exchanges-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-exchanges-badge')), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('2 échanges ouverts'), findsOneWidget);
-  });
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('home-exchanges-card')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('home-exchanges-badge')),
+        findsOneWidget,
+      );
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('2 choses vous attendent'), findsOneWidget);
+    },
+  );
 
   group('carte héro « Garde de la semaine » (C59)', () {
     // Le liseré était figé sur `accent`, la couleur du parent A du §8, et le corps
@@ -348,4 +353,70 @@ void main() {
       expect(find.text('23'), findsOneWidget);
     },
   );
+
+  // ---- Refonte messagerie, étape 5 : encart « À suivre » ----
+
+  const separated = FamilyContext(
+    familyId: 'f1',
+    familyName: 'Maison',
+    type: 'separated',
+  );
+
+  testWidgets('À suivre : les 3 prochains sujets ouverts, sous leur horizon', (
+    tester,
+  ) async {
+    api.Exchange topic(String id, String title, String horizon) => api.Exchange(
+      id: id,
+      nature: 'topic',
+      type: 'todo',
+      title: title,
+      status: 'open',
+      horizon: horizon,
+    );
+    await pumpScreen(
+      tester,
+      const HomeTab(),
+      size: const Size(400, 2000),
+      overrides: _overrides(
+        const AuthAuthenticated(_user),
+        separated,
+        topics: [
+          const api.Exchange(
+            id: 't0',
+            title: 'Inscription au judo',
+            status: 'done',
+          ),
+          topic('t1', 'Choisir le centre aéré', 'overdue'),
+          topic('t2', 'Rendez-vous orthodontiste', 'this_week'),
+          topic('t3', 'Photo de classe', 'this_week'),
+          topic('t4', 'Renouveler le passeport', 'undated'),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('À SUIVRE'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-horizon-overdue')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('home-horizon-this_week')),
+      findsOneWidget,
+    );
+    expect(find.text('Choisir le centre aéré'), findsOneWidget);
+    expect(find.text('Photo de classe'), findsOneWidget);
+    expect(find.text('Renouveler le passeport'), findsNothing, reason: '3 max');
+    expect(find.text('Inscription au judo'), findsNothing, reason: 'réglé');
+    expect(find.byKey(const ValueKey('home-topics-all')), findsOneWidget);
+  });
+
+  testWidgets('À suivre : rien d\'ouvert -> état vide', (tester) async {
+    await pumpScreen(
+      tester,
+      const HomeTab(),
+      size: const Size(400, 2000),
+      overrides: _overrides(const AuthAuthenticated(_user), separated),
+    );
+    await tester.pump();
+
+    expect(find.text('Rien à suivre pour le moment.'), findsOneWidget);
+  });
 }

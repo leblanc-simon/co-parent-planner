@@ -75,17 +75,19 @@ final class WebReviewWave2Test extends WebTestCase
     public function testEmailLinkKeepsItsTargetThroughLogin(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/echanges?exchange=abc');
-        // Le générateur d'URL n'échappe pas le `?` d'une valeur de query : la chaîne reste
-        // lisible et se relit correctement (le premier `?` ouvre la query, les suivants sont
-        // littéraux).
-        self::assertResponseRedirects('/login?next=/echanges?exchange%3Dabc');
+        // Lien d'un e-mail du Lot 6 : l'ancien écran redirige vers le détail du sujet, qui garde
+        // à son tour la cible à travers la connexion (refonte messagerie).
+        $id = '01a2673d-9100-7755-887f-7900cb46c7b6';
+        $client->request('GET', '/echanges?exchange='.$id);
+        self::assertResponseRedirects('/messages/sujets/'.$id, 301);
+        $client->followRedirect();
+        self::assertResponseRedirects('/login?next=/messages/sujets/'.$id);
 
         $client->followRedirect();
         self::assertResponseIsSuccessful();
         // Le formulaire de connexion renvoie vers la page demandée (et non vers `/`).
         $redirect = $client->getCrawler()->filter('form[data-auth-form-redirect-value]')->first();
-        self::assertSame('/echanges?exchange=abc', $redirect->attr('data-auth-form-redirect-value'));
+        self::assertSame('/messages/sujets/'.$id, $redirect->attr('data-auth-form-redirect-value'));
     }
 
     /** Déjà connecté, `/login?next=…` mène directement à la cible plutôt qu'à l'accueil. */

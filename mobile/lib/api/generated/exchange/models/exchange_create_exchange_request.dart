@@ -18,17 +18,25 @@ part 'exchange_create_exchange_request.g.dart';
 )
 class ExchangeCreateExchangeRequest {
   const ExchangeCreateExchangeRequest({
+    this.nature,
     this.type,
     this.title,
     this.body,
     this.childId,
     this.deadline,
+    this.concernedStart,
+    this.concernedEnd,
+    this.assigneeMembershipId,
+    this.remindOn,
     this.options,
     this.additionalProperties = const {},
   });
 
   factory ExchangeCreateExchangeRequest.fromJson(Map<String, Object?> json) =>
       _$ExchangeCreateExchangeRequestFromJson(json);
+
+  @JsonKey(includeIfNull: false)
+  final String? nature;
 
   @JsonKey(includeIfNull: false)
   final String? type;
@@ -45,6 +53,18 @@ class ExchangeCreateExchangeRequest {
   @JsonKey(includeIfNull: false)
   final String? deadline;
 
+  @JsonKey(includeIfNull: false)
+  final String? concernedStart;
+
+  @JsonKey(includeIfNull: false)
+  final String? concernedEnd;
+
+  @JsonKey(includeIfNull: false)
+  final String? assigneeMembershipId;
+
+  @JsonKey(includeIfNull: false)
+  final String? remindOn;
+
   @JsonKey(
     includeIfNull: false,
     fromJson: ExchangeCreateExchangeRequest._read_options,
@@ -54,11 +74,16 @@ class ExchangeCreateExchangeRequest {
   options;
 
   static const _knownKeys = <String>{
+    "nature",
     "type",
     "title",
     "body",
     "childId",
     "deadline",
+    "concernedStart",
+    "concernedEnd",
+    "assigneeMembershipId",
+    "remindOn",
     "options",
   };
 

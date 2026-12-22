@@ -2211,6 +2211,90 @@
                 }
             }
         },
+        "/api/exchanges/{id}/acknowledge": {
+            "post": {
+                "operationId": "api_exchanges_idacknowledge_post",
+                "tags": [
+                    "Exchange"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Exchange resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exchange"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exchange.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a Exchange resource.",
+                "description": "Creates a Exchange resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Exchange identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            }
+        },
         "/api/exchanges/{id}/decide": {
             "post": {
                 "operationId": "api_exchanges_iddecide_post",
@@ -2304,6 +2388,106 @@
                         "application/ld+json": {
                             "schema": {
                                 "$ref": "#/components/schemas/Exchange.DecideRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            }
+        },
+        "/api/exchanges/{id}/promote": {
+            "post": {
+                "operationId": "api_exchanges_idpromote_post",
+                "tags": [
+                    "Exchange"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Exchange resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exchange"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exchange.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a Exchange resource.",
+                "description": "Creates a Exchange resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Exchange identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The new Exchange resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Exchange.PromoteRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Exchange.PromoteRequest"
                             }
                         }
                     },
@@ -2457,17 +2641,84 @@
                         "explode": false
                     },
                     {
-                        "name": "status",
+                        "name": "nature",
                         "in": "query",
-                        "description": "Filtre de statut : `open` ou `decided`. Absent = tous les \u00e9changes de la famille.",
+                        "description": "Nature : `topic` (sujets \u00e0 suivre, d\u00e9faut \u2014 seule nature connue des clients ant\u00e9rieurs \u00e0 la refonte) ou `memo` (flux des mots, pagin\u00e9 par curseur).",
                         "required": false,
                         "deprecated": false,
                         "schema": {
                             "type": "string",
                             "enum": [
-                                "open",
-                                "decided"
+                                "topic",
+                                "memo"
                             ]
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Sujets : statut(s) s\u00e9par\u00e9s par des virgules parmi `open`, `decided`, `done`. Absent = tous.",
+                        "required": false,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
+                        "name": "child",
+                        "in": "query",
+                        "description": "Identifiant d'enfant : ses \u00e9changes **et** ceux de toute la famille.",
+                        "required": false,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
+                        "name": "archived",
+                        "in": "query",
+                        "description": "Mots : `1` = mots archiv\u00e9s (sans activit\u00e9 depuis 30 jours). D\u00e9faut : le flux courant.",
+                        "required": false,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
+                        "name": "before",
+                        "in": "query",
+                        "description": "Mots : curseur \u2014 `lastActivityAt` (ATOM) du dernier mot re\u00e7u.",
+                        "required": false,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
+                        "name": "beforeId",
+                        "in": "query",
+                        "description": "Mots : curseur \u2014 `id` du dernier mot re\u00e7u (d\u00e9partage \u00e0 horodatage \u00e9gal).",
+                        "required": false,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
                         },
                         "style": "form",
                         "explode": true
@@ -5066,6 +5317,68 @@
                 }
             }
         },
+        "/api/families/{familyId}/messages/attention": {
+            "get": {
+                "operationId": "api_families_familyIdmessagesattention_get",
+                "tags": [
+                    "MessagesAttention"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "MessagesAttention resource",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MessagesAttention"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MessagesAttention.jsonld"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Retrieves a MessagesAttention resource.",
+                "description": "Retrieves a MessagesAttention resource.",
+                "parameters": [
+                    {
+                        "name": "familyId",
+                        "in": "path",
+                        "description": "FamilyResource identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            }
+        },
         "/api/children/{childId}/notes": {
             "get": {
                 "operationId": "api_children_childIdnotes_get_collection",
@@ -6953,6 +7266,40 @@
                 ],
                 "description": "US-ONB-1 sc.3-5 \u2014 accepter une invitation (squelette Lot 0). Authentification requise :\nl'e-mail du compte connect\u00e9 doit correspondre \u00e0 l'invit\u00e9. Renvoie la famille rejointe."
             },
+            "AcknowledgementView": {
+                "type": "object",
+                "properties": {
+                    "membershipId": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "name": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "at": {
+                        "default": "",
+                        "type": "string"
+                    }
+                }
+            },
+            "AcknowledgementView.jsonld": {
+                "type": "object",
+                "properties": {
+                    "membershipId": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "name": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "at": {
+                        "default": "",
+                        "type": "string"
+                    }
+                }
+            },
             "AdminStepUp": {
                 "type": "object",
                 "description": "Auth renforc\u00e9e admin technique (cdc \u00a76.2). `POST /api/admin/step-up` (ROLE_ADMIN requis) : re-saisie\ndu mot de passe \u2192 grant step-up court \u00e0 pr\u00e9senter dans l'en-t\u00eate `X-Admin-Step-Up` sur `/api/admin/rgpd/*`.",
@@ -8780,13 +9127,24 @@
                         "default": "",
                         "type": "string"
                     },
-                    "type": {
-                        "default": "",
+                    "nature": {
+                        "description": "`memo` (mot du quotidien) ou `topic` (sujet \u00e0 suivre) \u2014 refonte messagerie \u00a72.1.",
+                        "default": "topic",
                         "type": "string"
                     },
+                    "type": {
+                        "description": "Type d'un sujet ; `null` pour un mot.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "title": {
-                        "default": "",
-                        "type": "string"
+                        "description": "Titre d'un sujet ; `null` pour un mot.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "body": {
                         "type": [
@@ -8830,6 +9188,91 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "concernedStart": {
+                        "description": "Date concern\u00e9e (`Y-m-d`) : celle de l'\u00e9v\u00e9nement, distincte de l'\u00e9ch\u00e9ance.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedEnd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assigneeMembershipId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assigneeName": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "remindOn": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "horizon": {
+                        "description": "Horizon d'un sujet ouvert : `overdue`, `this_week`, `next_3_months`, `later`, `undated`.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stateKey": {
+                        "description": "Ligne \u00ab o\u00f9 on en est \u00bb d'un sujet ouvert, en **cl\u00e9 de traduction** + param\u00e8tres (jamais une\nphrase toute faite, i18n) : `awaiting_me`, `awaiting_other` {name}, `assigned_to` {name},\n`unassigned`, `options_no_choice` {count}, `messages` {count}. `null` pour un mot ou un sujet\nr\u00e9gl\u00e9. R\u00e9solue sous `messages.topic.state.*`.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stateParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "promotedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lastActivityAt": {
+                        "description": "Derni\u00e8re activit\u00e9 (cr\u00e9ation, message, vote, promotion) : tri du flux et curseur des mots.",
+                        "default": "",
+                        "type": "string"
+                    },
+                    "acknowledgedBy": {
+                        "description": "Accus\u00e9s \u00ab Bien not\u00e9 \u00bb d'un mot (M-2), du plus ancien au plus r\u00e9cent.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AcknowledgementView"
+                        }
+                    },
+                    "myAcknowledgedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "canAcknowledge": {
+                        "description": "L'appelant peut accuser r\u00e9ception : c'est un mot, il n'en est pas l'auteur, pas encore fait.",
+                        "default": false,
+                        "type": "boolean"
+                    },
+                    "unreadReplyCount": {
+                        "description": "R\u00e9ponses que l'appelant n'a pas lues \u2014 le fil d'un mot se d\u00e9plie de lui-m\u00eame s'il y en a.",
+                        "default": 0,
+                        "type": "integer"
                     },
                     "status": {
                         "default": "",
@@ -8895,7 +9338,7 @@
                         }
                     },
                     "messages": {
-                        "description": "Fil complet (d\u00e9tail) ; vide en liste.",
+                        "description": "Fil complet (d\u00e9tail), ou r\u00e9ponses d'un mot dans le flux des mots ; vide dans la liste des sujets.",
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/MessageView"
@@ -8907,6 +9350,12 @@
                 "type": "object",
                 "description": "\u00c9change expos\u00e9 (Lot 6 \u00a76.1). La collection `/families/{id}/exchanges?status=` renvoie les r\u00e9sum\u00e9s\n(sans le fil) tri\u00e9s (\u00a73.6) ; `GET /exchanges/{id}` renvoie le d\u00e9tail (options + d\u00e9comptes + fil en\nclair). `POST .../decide` valide une option et renvoie l'\u00e9change (statut + options \u00e0 jour) ;\n`POST .../read` marque le fil lu pour l'appelant (X5). Le\nmarqueur `overdue` est d\u00e9riv\u00e9 (fuseau famille, \u00a73.4).",
                 "properties": {
+                    "nature": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "type": {
                         "type": [
                             "string",
@@ -8932,6 +9381,30 @@
                         ]
                     },
                     "deadline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedStart": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedEnd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assigneeMembershipId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "remindOn": {
                         "type": [
                             "string",
                             "null"
@@ -8973,6 +9446,76 @@
                     }
                 }
             },
+            "Exchange.PromoteRequest": {
+                "type": "object",
+                "description": "\u00c9change expos\u00e9 (Lot 6 \u00a76.1). La collection `/families/{id}/exchanges?status=` renvoie les r\u00e9sum\u00e9s\n(sans le fil) tri\u00e9s (\u00a73.6) ; `GET /exchanges/{id}` renvoie le d\u00e9tail (options + d\u00e9comptes + fil en\nclair). `POST .../decide` valide une option et renvoie l'\u00e9change (statut + options \u00e0 jour) ;\n`POST .../read` marque le fil lu pour l'appelant (X5). Le\nmarqueur `overdue` est d\u00e9riv\u00e9 (fuseau famille, \u00a73.4).",
+                "properties": {
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "deadline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedStart": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedEnd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assigneeMembershipId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "remindOn": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "options": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "anyOf": [
+                                    {
+                                        "type": "integer"
+                                    },
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
             "Exchange.UpdateExchangeRequest.jsonMergePatch": {
                 "type": "object",
                 "description": "\u00c9change expos\u00e9 (Lot 6 \u00a76.1). La collection `/families/{id}/exchanges?status=` renvoie les r\u00e9sum\u00e9s\n(sans le fil) tri\u00e9s (\u00a73.6) ; `GET /exchanges/{id}` renvoie le d\u00e9tail (options + d\u00e9comptes + fil en\nclair). `POST .../decide` valide une option et renvoie l'\u00e9change (statut + options \u00e0 jour) ;\n`POST .../read` marque le fil lu pour l'appelant (X5). Le\nmarqueur `overdue` est d\u00e9riv\u00e9 (fuseau famille, \u00a73.4).",
@@ -8990,6 +9533,36 @@
                         ]
                     },
                     "deadline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedStart": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "concernedEnd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assigneeMembershipId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "remindOn": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "body": {
                         "type": [
                             "string",
                             "null"
@@ -9015,13 +9588,24 @@
                                 "default": "",
                                 "type": "string"
                             },
-                            "type": {
-                                "default": "",
+                            "nature": {
+                                "description": "`memo` (mot du quotidien) ou `topic` (sujet \u00e0 suivre) \u2014 refonte messagerie \u00a72.1.",
+                                "default": "topic",
                                 "type": "string"
                             },
+                            "type": {
+                                "description": "Type d'un sujet ; `null` pour un mot.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
                             "title": {
-                                "default": "",
-                                "type": "string"
+                                "description": "Titre d'un sujet ; `null` pour un mot.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             },
                             "body": {
                                 "type": [
@@ -9065,6 +9649,91 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "concernedStart": {
+                                "description": "Date concern\u00e9e (`Y-m-d`) : celle de l'\u00e9v\u00e9nement, distincte de l'\u00e9ch\u00e9ance.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "concernedEnd": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "assigneeMembershipId": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "assigneeName": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "remindOn": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "horizon": {
+                                "description": "Horizon d'un sujet ouvert : `overdue`, `this_week`, `next_3_months`, `later`, `undated`.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "stateKey": {
+                                "description": "Ligne \u00ab o\u00f9 on en est \u00bb d'un sujet ouvert, en **cl\u00e9 de traduction** + param\u00e8tres (jamais une\nphrase toute faite, i18n) : `awaiting_me`, `awaiting_other` {name}, `assigned_to` {name},\n`unassigned`, `options_no_choice` {count}, `messages` {count}. `null` pour un mot ou un sujet\nr\u00e9gl\u00e9. R\u00e9solue sous `messages.topic.state.*`.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "stateParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
+                            },
+                            "promotedAt": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "lastActivityAt": {
+                                "description": "Derni\u00e8re activit\u00e9 (cr\u00e9ation, message, vote, promotion) : tri du flux et curseur des mots.",
+                                "default": "",
+                                "type": "string"
+                            },
+                            "acknowledgedBy": {
+                                "description": "Accus\u00e9s \u00ab Bien not\u00e9 \u00bb d'un mot (M-2), du plus ancien au plus r\u00e9cent.",
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/AcknowledgementView.jsonld"
+                                }
+                            },
+                            "myAcknowledgedAt": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "canAcknowledge": {
+                                "description": "L'appelant peut accuser r\u00e9ception : c'est un mot, il n'en est pas l'auteur, pas encore fait.",
+                                "default": false,
+                                "type": "boolean"
+                            },
+                            "unreadReplyCount": {
+                                "description": "R\u00e9ponses que l'appelant n'a pas lues \u2014 le fil d'un mot se d\u00e9plie de lui-m\u00eame s'il y en a.",
+                                "default": 0,
+                                "type": "integer"
                             },
                             "status": {
                                 "default": "",
@@ -9130,7 +9799,7 @@
                                 }
                             },
                             "messages": {
-                                "description": "Fil complet (d\u00e9tail) ; vide en liste.",
+                                "description": "Fil complet (d\u00e9tail), ou r\u00e9ponses d'un mot dans le flux des mots ; vide dans la liste des sujets.",
                                 "type": "array",
                                 "items": {
                                     "$ref": "#/components/schemas/MessageView.jsonld"
@@ -11072,6 +11741,43 @@
                     }
                 }
             },
+            "MessagesAttention": {
+                "type": "object",
+                "description": "Badge de l'onglet Messages : \u00ab ce qui m'attend \u00bb (refonte messagerie \u00a73.3).\n\nM\u00eame calcul que le badge web ({@see \\App\\Service\\Exchange\\AttentionCounter}) : mots non lus, et\nsujets ouverts en retard, o\u00f9 mon vote est attendu ou dont je suis responsable. Expos\u00e9 \u00e0 part plut\u00f4t\nque recompt\u00e9 par le mobile : la r\u00e8gle ne doit vivre qu'\u00e0 un endroit, et le mobile ne charge pas\ntous les mots pour afficher un nombre.",
+                "properties": {
+                    "familyId": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "count": {
+                        "description": "Nombre de choses qui demandent un geste du membre appelant.",
+                        "default": 0,
+                        "type": "integer"
+                    }
+                }
+            },
+            "MessagesAttention.jsonld": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/HydraItemBaseSchema"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "familyId": {
+                                "default": "",
+                                "type": "string"
+                            },
+                            "count": {
+                                "description": "Nombre de choses qui demandent un geste du membre appelant.",
+                                "default": 0,
+                                "type": "integer"
+                            }
+                        }
+                    }
+                ],
+                "description": "Badge de l'onglet Messages : \u00ab ce qui m'attend \u00bb (refonte messagerie \u00a73.3).\n\nM\u00eame calcul que le badge web ({@see \\App\\Service\\Exchange\\AttentionCounter}) : mots non lus, et\nsujets ouverts en retard, o\u00f9 mon vote est attendu ou dont je suis responsable. Expos\u00e9 \u00e0 part plut\u00f4t\nque recompt\u00e9 par le mobile : la r\u00e8gle ne doit vivre qu'\u00e0 un endroit, et le mobile ne charge pas\ntous les mots pour afficher un nombre."
+            },
             "Note": {
                 "type": "object",
                 "description": "Note partag\u00e9e expos\u00e9e (US-CH-6). `text` d\u00e9chiffr\u00e9 au rendu serveur ; auteur r\u00e9solu (nom + couleur).",
@@ -12414,6 +13120,10 @@
         {
             "name": "Member",
             "description": "Vue d'un membre d'une famille (US-MBR-1) : r\u00f4le, admin, couleur, matrice de droits **effectifs**,\net identit\u00e9 \ud83d\udd12 d\u00e9chiffr\u00e9e \u00e0 la vol\u00e9e pour les membres habilit\u00e9s (jamais en clair dans un dump)."
+        },
+        {
+            "name": "MessagesAttention",
+            "description": "Badge de l'onglet Messages : \u00ab ce qui m'attend \u00bb (refonte messagerie \u00a73.3).\n\nM\u00eame calcul que le badge web ({@see \\App\\Service\\Exchange\\AttentionCounter}) : mots non lus, et\nsujets ouverts en retard, o\u00f9 mon vote est attendu ou dont je suis responsable. Expos\u00e9 \u00e0 part plut\u00f4t\nque recompt\u00e9 par le mobile : la r\u00e8gle ne doit vivre qu'\u00e0 un endroit, et le mobile ne charge pas\ntous les mots pour afficher un nombre."
         },
         {
             "name": "Note",

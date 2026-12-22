@@ -6,6 +6,7 @@ namespace App\Rgpd\Export;
 
 use App\Entity\User;
 use App\Repository\DeviceTokenRepository;
+use App\Repository\ExchangeRepository;
 use App\Repository\ExpenseRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\MessageRepository;
@@ -28,6 +29,7 @@ final class UserDataExporter
         private readonly ExpenseRepository $expenses,
         private readonly NoteRepository $notes,
         private readonly MessageRepository $messages,
+        private readonly ExchangeRepository $exchanges,
         private readonly NotificationPrefRepository $notificationPrefs,
         private readonly DeviceTokenRepository $deviceTokens,
         private readonly ClockInterface $clock,
@@ -53,6 +55,7 @@ final class UserDataExporter
             ],
             'memberships' => $this->memberships($user),
             'notes' => $this->notesOf($user),
+            'exchanges' => $this->exchangesOf($user),
             'messages' => $this->messagesOf($user),
             'expenses' => $this->expensesOf($user),
             'notificationPreferences' => $this->preferences($user),
@@ -90,6 +93,31 @@ final class UserDataExporter
                 'noteDate' => $note->getNoteDate()->format('Y-m-d'),
                 'text' => $note->getText(),
                 'createdAt' => $note->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Mots et sujets écrits par le sujet (refonte messagerie §5) : titre et texte 🔒 déchiffrés pour
+     * lui seul ; les réponses des autres membres n'y figurent pas.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function exchangesOf(User $user): array
+    {
+        $out = [];
+        foreach ($this->exchanges->findByAuthorUser($user) as $exchange) {
+            $out[] = [
+                'id' => (string) $exchange->getId(),
+                'familyId' => (string) $exchange->getFamily()->getId(),
+                'nature' => $exchange->getNature()->value,
+                'type' => $exchange->getType()?->value,
+                'title' => $exchange->getTitle(),
+                'body' => $exchange->getBody(),
+                'status' => $exchange->getStatus()->value,
+                'createdAt' => $exchange->getCreatedAt()->format(\DateTimeInterface::ATOM),
             ];
         }
 

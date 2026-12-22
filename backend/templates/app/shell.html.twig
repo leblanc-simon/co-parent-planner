@@ -94,19 +94,22 @@
                 Dépenses
             </a>
             {% endif %}
-            {% set openExchanges = exchanges_open_count() %}
-            {% if openExchanges is not null %}
-            <a href="{{ path('app_echanges') }}" class="{{ nav == 'echanges' ? 'is-active' }}">
+            {% set attention = messages_attention_count() %}
+            {% if attention is not null %}
+            <a href="{{ path('app_messages') }}" class="{{ nav == 'messages' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                Échanges
-                <span class="nav-badge" id="exchanges-badge"{% if openExchanges == 0 %} hidden{% endif %}>{{ openExchanges > 9 ? '9+' : openExchanges }}</span>
+                {{ 'nav.messages'|trans }}
+                {# « Ce qui m'attend » (refonte messagerie §3.3) : mots non lus, votes attendus,
+                   sujets assignés ou en retard. Le nombre seul ne dit pas ce qu'il compte : le
+                   libellé accessible le dit en toutes lettres. #}
+                <span class="nav-badge" id="messages-badge"{% if attention == 0 %} hidden{% endif %}
+                      title="{{ 'messages.badge'|trans({ count: attention }) }}">{{ attention > 9 ? '9+' : attention }}<span class="sr-only"> — {{ 'messages.badge'|trans({ count: attention }) }}</span></span>
             </a>
             {% endif %}
             <a href="{{ path('app_settings') }}" class="{{ nav == 'settings' ? 'is-active' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 Paramètres
             </a>
-            {# Onglet Échanges ajouté au Lot 6. #}
         </nav>
         <div class="sidebar__spacer"></div>
 

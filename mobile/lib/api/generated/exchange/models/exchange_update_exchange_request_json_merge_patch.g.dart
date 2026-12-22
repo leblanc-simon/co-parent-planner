@@ -13,6 +13,11 @@ _$ExchangeUpdateExchangeRequestJsonMergePatchFromJson(
   status: json['status'] as String?,
   decidedOptionId: json['decidedOptionId'] as String?,
   deadline: json['deadline'] as String?,
+  concernedStart: json['concernedStart'] as String?,
+  concernedEnd: json['concernedEnd'] as String?,
+  assigneeMembershipId: json['assigneeMembershipId'] as String?,
+  remindOn: json['remindOn'] as String?,
+  body: json['body'] as String?,
   expectedVersion:
       ExchangeUpdateExchangeRequestJsonMergePatch._read_expectedVersion(
         json['expectedVersion'],
@@ -38,6 +43,11 @@ Map<String, dynamic> _$ExchangeUpdateExchangeRequestJsonMergePatchToJson(
   'status': ?instance.status,
   'decidedOptionId': ?instance.decidedOptionId,
   'deadline': ?instance.deadline,
+  'concernedStart': ?instance.concernedStart,
+  'concernedEnd': ?instance.concernedEnd,
+  'assigneeMembershipId': ?instance.assigneeMembershipId,
+  'remindOn': ?instance.remindOn,
+  'body': ?instance.body,
   'expectedVersion':
       ?ExchangeUpdateExchangeRequestJsonMergePatch._write_expectedVersion(
         instance.expectedVersion,

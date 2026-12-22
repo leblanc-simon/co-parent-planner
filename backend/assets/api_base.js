@@ -109,7 +109,7 @@ export class ApiController extends Controller {
             const data = await response.json().catch(() => ({}));
             this._showError(this._errorMessage(data));
         } catch (e) {
-            this._showError('Connexion impossible. Réessayez.');
+            this._showError(this._label('networkError', 'Connexion impossible. Réessayez.'));
         } finally {
             this._busy(trigger, false);
         }
@@ -163,7 +163,17 @@ export class ApiController extends Controller {
             if (messages.length > 0) return messages.join(' ');
         }
 
-        return data.detail || data['hydra:description'] || 'Une erreur est survenue.';
+        return data.detail || data['hydra:description'] || this._label('genericError', 'Une erreur est survenue.');
+    }
+
+    /**
+     * Libellé traduit transmis par le gabarit (`data-<contrôleur>-<clé>-label-value`), à défaut le
+     * texte historique : les écrans antérieurs à l'i18n du JS ne déclarent pas ces valeurs.
+     */
+    _label(key, fallback) {
+        const value = this[`${key}LabelValue`];
+
+        return 'string' === typeof value && '' !== value ? value : fallback;
     }
 
     _showError(message) {

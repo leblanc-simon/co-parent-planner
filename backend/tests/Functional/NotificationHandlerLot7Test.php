@@ -17,8 +17,7 @@ use App\MessageHandler\SendNotificationHandler;
 use App\Repository\NotificationDispatchRepository;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Clock\Clock;
-use Symfony\Component\Mailer\Messenger\SendEmailMessage;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
 
 /**
  * Lot 7 — le worker d'envoi rend le template et compose l'e-mail sans lever, et marque l'idempotence
@@ -44,11 +43,9 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
 
         $handler($message); // ne doit pas lever (rendu + composition OK)
 
-        // Un e-mail a été remis au transport (SendEmailMessage), et l'idempotence est marquée 'sent'.
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $emails = array_filter($transport->getSent(), static fn ($e): bool => $e->getMessage() instanceof SendEmailMessage);
-        self::assertNotEmpty($emails);
+        // Un e-mail a été envoyé (en synchrone, dans le handler : SendEmailMessage n'est plus routé
+        // vers la file, revue 2026-12 H2), et l'idempotence est marquée 'sent'.
+        self::assertNotSame(0, $this->sentEmailCount());
 
         $dispatches = self::getContainer()->get(NotificationDispatchRepository::class);
         self::assertInstanceOf(NotificationDispatchRepository::class, $dispatches);
@@ -57,9 +54,9 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
         self::assertSame(NotificationStatus::Sent, $dispatch->getStatus());
 
         // Rejeu : idempotent (pas de second envoi).
-        $before = \count(array_filter($transport->getSent(), static fn ($e): bool => $e->getMessage() instanceof SendEmailMessage));
+        $before = $this->sentEmailCount();
         $handler($message);
-        $after = \count(array_filter($transport->getSent(), static fn ($e): bool => $e->getMessage() instanceof SendEmailMessage));
+        $after = $this->sentEmailCount();
         self::assertSame($before, $after);
     }
 
@@ -92,6 +89,29 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
         $body = $this->lastEmailBody();
         self::assertStringContainsString('Sophie Durand et Bob Martin', $body);
         self::assertStringContainsString('12 septembre 2026', $body);
+    }
+
+    /**
+     * Le lien de l'e-mail désigne la famille de la notification (revue 2026-12) : un membre de
+     * plusieurs familles n'atterrit plus sur l'écran de sa famille active du moment.
+     */
+    public function testEmailLinkCarriesTheFamily(): void
+    {
+        self::createClient();
+        $recipient = $this->createActiveUser('link-recipient@example.com');
+        [$family, $parent] = $this->seedCouple(withPartner: false);
+
+        $handler = self::getContainer()->get(SendNotificationHandler::class);
+        self::assertInstanceOf(SendNotificationHandler::class, $handler);
+        $handler(new SendNotification(
+            'custody_changed:fact-link:'.$recipient->getId(),
+            (string) $recipient->getId(),
+            (string) $family->getId(),
+            'custody_changed',
+            ['date' => '2026-09-12', 'membershipId' => (string) $parent->getId()],
+        ));
+
+        self::assertStringContainsString('/garde?family='.$family->getId(), $this->lastEmailBody());
     }
 
     /**
@@ -179,23 +199,27 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
 
     private function lastEmailBody(): string
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $sent = array_values(array_filter(
-            $transport->getSent(),
-            static fn ($e): bool => $e->getMessage() instanceof SendEmailMessage,
-        ));
+        $logger = self::getContainer()->get('mailer.message_logger_listener');
+        self::assertInstanceOf(MessageLoggerListener::class, $logger);
+        $sent = $logger->getEvents()->getMessages();
         self::assertNotEmpty($sent);
 
-        $last = end($sent);
-        self::assertNotFalse($last);
-        $message = $last->getMessage();
-        self::assertInstanceOf(SendEmailMessage::class, $message);
-        $email = $message->getMessage();
+        $email = end($sent);
         self::assertInstanceOf(TemplatedEmail::class, $email);
-        $body = $email->getContext()['body'] ?? '';
+        // Envoi synchrone : l'e-mail est déjà rendu (le Mailer vide alors son contexte) — on lit
+        // la partie texte, qui reprend le corps.
+        $body = $email->getTextBody();
         self::assertIsString($body);
 
         return $body;
+    }
+
+    /** E-mails remis au Mailer depuis le démarrage du noyau (hors file Messenger). */
+    private function sentEmailCount(): int
+    {
+        $logger = self::getContainer()->get('mailer.message_logger_listener');
+        self::assertInstanceOf(MessageLoggerListener::class, $logger);
+
+        return \count($logger->getEvents()->getMessages());
     }
 }

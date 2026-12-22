@@ -5,7 +5,7 @@
 > Maquettes (rendu visuel fait foi) : `specs/design/` (`CoParentPlanner Desktop.dc.html`, variante
 > mobile, `ios-frame.jsx`, `screenshots/`).
 
-En cours : **2026-12-12** — **Refonte de la messagerie** (`specs/refonte-messagerie-2026-12.md`, avancement au §14) : étape 1 (socle de données, API, client Dart), étape 2 (écran web `/messages` en deux colonnes « Au quotidien » / « À suivre », détail `/messages/sujets/{id}`, `/echanges` redirigé en 301) et étape 3 (écran mobile `MessagesScreen`, badge `GET …/messages/attention`, mots, réponses et accusés hors ligne) et étape 4 (notifications `memo_posted` / `memo_replied` / `topic_reminder`, adultes seulement, anti-rafale de 10 min, sujets d'e-mail et push génériques M-4) et étape 5 (encart d'accueil « À suivre » : 3 prochains sujets par horizon, web et mobile) livrées. La refonte est complète en code ; reste la recette sur appareil.
+En cours : **2026-12-12** — **Refonte de la messagerie** (`specs/refonte-messagerie-2026-12.md`, avancement au §14) : étape 1 (socle de données, API, client Dart), étape 2 (écran web `/messages` en deux colonnes « Au quotidien » / « À suivre », détail `/messages/sujets/{id}`, `/echanges` redirigé en 301) et étape 3 (écran mobile `MessagesScreen`, badge `GET …/messages/attention`, mots, réponses et accusés hors ligne) et étape 4 (notifications `memo_posted` / `memo_replied` / `topic_reminder`, adultes seulement, anti-rafale de 10 min, sujets d'e-mail et push génériques M-4) et étape 5 (encart d'accueil « À suivre » : 3 prochains sujets par horizon, web et mobile) livrées. La refonte est complète en code (branche `feat/refonte-messagerie`, revue de sécurité 2026-12 intégrée) ; reste la recette sur appareil.
 
 Dernière mise à jour : **2026-09-23** — **Lot 11 livré en code : le canal push mobile existe, de bout en bout, et attend ses identifiants.** Backend (`DeviceToken` 🔒, `/api/me/devices`, préférences `push` en opt-in, `SendPushNotification` idempotent par appareil, passerelle FCM HTTP v1, purge et effacement RGPD), mobile (permission demandée sur un geste, enregistrement et rotation du jeton, outbox hors-ligne, tap → bon écran et bonne famille, bannière de premier plan sans doublon, liste des appareils révocables), configuration native iOS/Android et relais des identifiants par le `Fastfile`. **Arbitrage du 2026-09-23 : tout passe par FCM**, qui relaie APNs — le backend n'a qu'un compte de service, pas de clé APNs ; écart assumé au §0.2 de la spec (pas d'`ApnsSender`). **Reste hors code** : créer le projet Firebase, déposer la clé APNs, cocher la capacité Push de l'App ID et régénérer les profils match, puis valider sur un iPhone réel via TestFlight (`infra/INSTALL.md §G`). Détail : §6, entrée du 2026-09-23 (Lot 11).
 
@@ -499,6 +499,71 @@ web-e2e/scripts/e2e-local.sh --project=desktop  # seulement le parcours desktop
 ---
 
 ## 6. Journal (du plus récent au plus ancien)
+
+### 2026-12-12 — Revue de sécurité : constats bas corrigés
+
+Suite de la revue du jour, constats de sévérité basse :
+
+- **Chiffrement v2.** Format `enc:v2:<kid>:…`, en-tête authentifié (AAD) ; clés AES et HMAC
+  dérivées par HKDF de `APP_ENCRYPTION_KEY` (elles étaient identiques) ; rotation par
+  `APP_ENCRYPTION_PREVIOUS_KEYS` + `app:encryption:rotate` ; le `enc:v1` reste lisible ; une valeur
+  non préfixée est refusée au lieu d'être rendue telle quelle. Empreinte d'e-mail normalisée
+  (trim + NFC + minuscules) ; migration `Version20261212100000` qui recalcule `invitations.email_hash`
+  et `device_tokens.fid_hash`.
+- **Connexion** : plafond par compte toutes IP confondues (`RL_LOGIN_ACCOUNT_LIMIT`, aussi sur
+  `login-and-accept-invitation`) ; inscription d'une adresse existante au même coût (hachage factice).
+- **Liens entre familles** : nom de la famille cible caché à l'initiateur tant que le lien est en
+  attente ; liste réservée à `family_settings ≥ view` (agenda/garde : liens actifs seulement) ;
+  auto-lien comparé en `Uuid` (un identifiant en majuscules donnait un 500) ; 20 demandes/h/famille.
+- **Idempotence** : un rejeu revérifie l'appartenance à la famille et le module Dépenses.
+- **RGPD** : archives d'export en 0600 (répertoire 0700) et supprimées à l'effacement du compte.
+- **Web** : le service worker range une page sous le périmètre porté par sa réponse (`X-Cpp-Scope`),
+  plus celui de la page précédente (après un changement de famille, la nouvelle page était rangée sous
+  l'ancienne) ; copies hors ligne de plus de 7 jours ignorées et supprimées. Bandeau « pas de données
+  de santé » aussi pour qui n'édite que les notes. Liens des e-mails de notification porteurs de
+  `family=`, honoré seulement pour une famille dont l'utilisateur est membre (`FamilyQuerySelector`).
+
+Portes : backend **636 tests / 56 050 assertions**, PHPStan 0, cs-fixer 0, Twig 39, conteneur
+valide, OpenAPI inchangé. **Mise à jour** : `app:encryption:rotate` après la migration (fait par
+l'entrypoint Docker ; à lancer à la main en bare-metal, `INSTALL.md §B.2`).
+
+**Non corrigé, par choix ou faute de moyen** : AAD liée à la colonne (les types Doctrine ne
+connaissent pas leur colonne) ; `email_hash` historiques de `audit_logs` (non recalculables) ;
+historique du hub Mercure non vérifié ; SQLCipher mobile et clés Mercure éditeur/abonné distinctes
+(chantiers dédiés) ; i18n du front web (qualité, hors sécurité).
+
+### 2026-12-12 — Revue de sécurité : constats haute et moyenne corrigés
+
+Revue sécurité et qualité de tout le dépôt (4 angles : authentification, autorisation, front web,
+données/infra/mobile). Aucun constat critique ; cloisonnement famille, Voters, module dépenses,
+dernier admin et chiffrement 🔒 jugés sains. Corrigés :
+
+- **H1 — session révocable.** Le JWT d'accès porte `sid` (famille de refresh tokens) ;
+  `SessionClaimListener` refuse un JWT dont la session n'a plus de refresh token actif. Le reset du
+  mot de passe, la déconnexion et la détection de rejeu coupent donc aussi les JWT déjà émis et la
+  session web glissante, qui se prolongeait jusque-là indéfiniment. Corollaire : une session web
+  dure au plus `REFRESH_TOKEN_TTL` (30 j) sans passage par `/api/auth/refresh`.
+  `RevokedSessionCookieListener` écarte avant le pare-feu un cookie révoqué mais encore dans son TTL
+  (sinon lexik répondait 401 JSON partout, `/login` compris : trouvé par `AuthFlowTest`).
+- **H2 — file Messenger.** `SendEmailMessage` n'est plus routé vers `async` : l'e-mail **rendu**
+  (liens de reset et d'invitation, adresse 🔒) était sérialisé en clair dans `messenger_messages`, et
+  sans limite dans `failed`. L'envoi se fait dans le handler (worker) ; `SendInvitationEmail.toEmail`
+  est chiffré. Mailer `null://` en test, e-mails observés via `mailer.message_logger_listener`.
+- **M1** — déconnexion : révocation de la session par `sid` (le cookie `refresh_token` n'atteint
+  jamais `/logout`), effacement du cookie Mercure. **M2** — rotation de refresh token et jetons à
+  usage unique atomiques (`UPDATE … WHERE … IS NULL`). **M3** — `ProductionSecretsGuard` : refus de
+  démarrer en prod avec un secret de dev versionné. **M4** — stacks Docker de dev publiées sur
+  127.0.0.1. **M5** — en-têtes de sécurité, CSP à nonce : l'import CSS de `app.js` (remplacé par un
+  module `data:` bloqué par la CSP, ce qui cassait tout le JS — vu en navigateur) devient un `<link>`.
+  **M6** — iOS : base Drift dans `Application Support/offline`, exclu de la sauvegarde. **M7** — CI :
+  job de signature sous l'environment `ios-signing`, actions tierces épinglées par SHA.
+
+Portes : backend **623 tests / 55 914 assertions**, PHPStan 0, cs-fixer 0, Twig 39, OpenAPI
+inchangé ; front vérifié en navigateur (connexion + 6 écrans, aucune violation CSP). **Non exécutés** :
+E2E Playwright (stack Mailpit/Mercure non disponible ici) et mobile (Flutter absent) — à passer en CI.
+**Action mainteneur** : créer l'environment GitHub `ios-signing` et y déplacer les secrets
+(`INSTALL.md §E.2`). **Reste ouvert** (constats bas) : clés Mercure éditeur/abonné distinctes,
+SQLCipher mobile, séparation des clés AES/HMAC, i18n du front web.
 
 ### 2026-12-11 — Push : du jeton FCM au FID (« direct-send »)
 

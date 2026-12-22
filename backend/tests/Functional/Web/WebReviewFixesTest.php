@@ -296,6 +296,41 @@ final class WebReviewFixesTest extends WebTestCase
         return $option[1];
     }
 
+    // ───────────────────────── Revue 2026-12 — famille ciblée par lien ─────────────────────────
+
+    /**
+     * `?family=` (liens des e-mails) sélectionne la famille si l'utilisateur en est membre, la
+     * persiste dans `cpp_family` et l'annonce au service worker (`X-Cpp-Scope`) ; une famille
+     * étrangère est ignorée sans rien révéler.
+     */
+    public function testFamilyQueryParameterSelectsOnlyOwnFamilies(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $user = $this->createUser(withFamily: true);
+        $second = (new Family())->setName('Famille Seconde')->setType(FamilyType::Separated);
+        $this->em()->persist($second);
+        $this->em()->persist((new Membership())->setUser($user)->setFamily($second)
+            ->setRole(MembershipRole::Parent)->setIsAdmin(true)->setStatus(MembershipStatus::Active));
+        $foreign = (new Family())->setName('Famille Etrangere')->setType(FamilyType::Separated);
+        $this->em()->persist($foreign);
+        $this->em()->flush();
+        $this->login($client);
+
+        $client->request('GET', '/garde?family='.$second->getId());
+        self::assertResponseIsSuccessful();
+        $cookie = $client->getCookieJar()->get('cpp_family');
+        self::assertNotNull($cookie);
+        self::assertSame((string) $second->getId(), $cookie->getValue());
+        self::assertSame($user->getId().'|'.$second->getId(), $client->getResponse()->headers->get('X-Cpp-Scope'));
+
+        $client->request('GET', '/garde?family='.$foreign->getId());
+        self::assertResponseIsSuccessful();
+        $names = array_map(static fn ($c): string => $c->getName(), $client->getResponse()->headers->getCookies());
+        self::assertNotContains('cpp_family', $names);
+        self::assertSame((string) $second->getId(), $client->getCookieJar()->get('cpp_family')?->getValue());
+    }
+
     private function em(): EntityManagerInterface
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);

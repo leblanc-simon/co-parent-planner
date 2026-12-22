@@ -56,7 +56,10 @@ final class OneTimeTokenManager
             throw new InvalidOneTimeTokenException();
         }
 
-        $token->consume();
+        if (!$this->repository->claim($token)) {
+            throw new InvalidOneTimeTokenException();
+        }
+        $token->consume(); // reflète en mémoire l'UPDATE déjà exécuté
 
         return $token->getUser();
     }

@@ -7,8 +7,12 @@ namespace App\EventSubscriber;
 use App\Entity\IdempotencyKey;
 use App\Entity\User;
 use App\Enum\IdempotencyStatus;
+use App\Enum\RightDomain;
+use App\Enum\RightLevel;
+use App\Exception\ExpenseNotFoundException;
 use App\Exception\IdempotencyConflictException;
 use App\Repository\IdempotencyKeyRepository;
+use App\Security\FamilyScope;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\Clock;
@@ -44,6 +48,7 @@ final class IdempotencySubscriber implements \Symfony\Component\EventDispatcher\
         private readonly EntityManagerInterface $em,
         private readonly IdempotencyKeyRepository $repository,
         private readonly Security $security,
+        private readonly FamilyScope $scope,
     ) {
     }
 
@@ -125,6 +130,7 @@ final class IdempotencySubscriber implements \Symfony\Component\EventDispatcher\
             throw new IdempotencyConflictException();
         }
         if ($replay instanceof IdempotencyKey) {
+            $this->assertStillAuthorized($request, $user);
             $event->setResponse($this->replay($replay));
 
             return;
@@ -167,6 +173,28 @@ final class IdempotencySubscriber implements \Symfony\Component\EventDispatcher\
     }
 
     /** Clé applicable (POST /api hors /api/auth avec en-tête non vide), sinon null. */
+    /**
+     * Le rejeu court-circuite providers, processors et Voters : on revérifie donc ce qui a pu
+     * changer depuis la requête d'origine (revue 2026-12). Un membre retiré de la famille, ou une
+     * famille dont le module dépenses a été éteint, recevait encore le 201 mémorisé pendant 48 h au
+     * lieu du 403/404 — l'invariant « module éteint ⇒ 404 partout » n'était pas tenu au rejeu.
+     * Les exceptions levées ici suivent le rendu RFC 7807 habituel.
+     */
+    private function assertStillAuthorized(Request $request, User $user): void
+    {
+        if (null === $this->familyId($request)) {
+            return;
+        }
+        $ctx = $this->scope->resolve($request, $user); // membre actif, header ↔ chemin
+
+        if (1 === preg_match('#^/api/(families/[^/]+/)?expenses(/|$)#', $request->getPathInfo())) {
+            if (!$ctx->family->isExpensesEnabled()) {
+                throw new ExpenseNotFoundException();
+            }
+            $this->scope->denyUnless($ctx, RightDomain::Expenses, RightLevel::Edit);
+        }
+    }
+
     private function applicableKey(Request $request): ?string
     {
         if ('POST' !== $request->getMethod()) {

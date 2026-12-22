@@ -15,10 +15,9 @@ use App\Security\Auth\AuditLogger;
 use App\Security\Auth\Exception\EmailNotVerifiedException;
 use App\Security\Auth\Exception\InvalidCredentialsException;
 use App\Security\Auth\Exception\TooManyAttemptsException;
-use App\Security\Auth\RefreshTokenManager;
+use App\Security\Auth\SessionTokens;
 use App\Security\Encryption\BlindIndexHasher;
 use Doctrine\ORM\EntityManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -40,12 +39,12 @@ final class LoginProcessor implements ProcessorInterface
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $passwordHasher,
-        private readonly JWTTokenManagerInterface $jwtManager,
-        private readonly RefreshTokenManager $refreshTokens,
+        private readonly SessionTokens $sessionTokens,
         private readonly AuditLogger $audit,
         private readonly BlindIndexHasher $blind,
         private readonly RequestStack $requestStack,
         private readonly RateLimiterFactoryInterface $loginLimiter,
+        private readonly RateLimiterFactoryInterface $loginAccountLimiter,
         #[Autowire('%env(int:ACCESS_TOKEN_TTL)%')]
         private readonly int $accessTokenTtl,
     ) {
@@ -61,6 +60,12 @@ final class LoginProcessor implements ProcessorInterface
 
         $limiter = $this->loginLimiter->create(($ip ?? 'anon').'|'.$email);
         $limit = $limiter->consume(1);
+        // Second plafond par compte seul : un brute-force réparti sur de nombreuses IP n'est plus illimité.
+        $accountLimiter = $this->loginAccountLimiter->create($this->blind->hash($email));
+        $accountLimit = $accountLimiter->consume(1);
+        if (!$accountLimit->isAccepted()) {
+            $limit = $accountLimit;
+        }
         if (!$limit->isAccepted()) {
             // Empreinte aveugle de l'e-mail (pas de donnée Contact en clair dans audit_logs.metadata).
             $this->audit->log(AuditAction::UserLoginLocked, ip: $ip, metadata: ['email_hash' => $this->blind->hash($email)]);
@@ -94,9 +99,9 @@ final class LoginProcessor implements ProcessorInterface
 
         // Succès : reset du compteur, émission des jetons.
         $limiter->reset();
+        $accountLimiter->reset();
         $user->setLastLoginAt(Clock::get()->now());
-        $accessToken = $this->jwtManager->create($user);
-        $refreshToken = $this->refreshTokens->issue($user);
+        ['access' => $accessToken, 'refresh' => $refreshToken] = $this->sessionTokens->open($user);
         $this->audit->log(AuditAction::UserLoginSuccess, $user, ip: $ip); // flush
 
         $request?->attributes->set('_auth_tokens', ['access' => $accessToken, 'refresh' => $refreshToken]);

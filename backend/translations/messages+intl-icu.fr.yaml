@@ -213,6 +213,9 @@ membership:
         partner_already_taken: "Ce parent est déjà associé à un·e autre conjoint·e."
 
 family:
+    links:
+        # Demande envoyée, pas encore acceptée : le nom de l'autre famille n'est révélé qu'à l'acceptation.
+        pending_outgoing: "Demande envoyée, en attente d'acceptation"
     error:
         scope_required: 'Le header X-Family-Id est requis pour cette ressource.'
         scope_mismatch: "L'identifiant de famille du chemin ne correspond pas au header X-Family-Id."

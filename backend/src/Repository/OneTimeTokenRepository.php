@@ -84,4 +84,23 @@ class OneTimeTokenRepository extends ServiceEntityRepository
             ->getQuery()
             ->execute();
     }
+
+    /**
+     * Consommation atomique (`UPDATE … WHERE consumed_at IS NULL`) : deux requêtes concurrentes
+     * avec le même jeton ne peuvent plus le consommer toutes les deux. Retourne false si perdu.
+     */
+    public function claim(OneTimeToken $token): bool
+    {
+        $affected = $this->createQueryBuilder('t')
+            ->update()
+            ->set('t.consumedAt', ':now')
+            ->andWhere('t.id = :id')
+            ->andWhere('t.consumedAt IS NULL')
+            ->setParameter('now', Clock::get()->now())
+            ->setParameter('id', $token->getId(), 'uuid')
+            ->getQuery()
+            ->execute();
+
+        return 1 === $affected;
+    }
 }

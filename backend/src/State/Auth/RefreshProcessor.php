@@ -13,8 +13,8 @@ use App\Security\Auth\AuditLogger;
 use App\Security\Auth\Exception\InvalidRefreshTokenException;
 use App\Security\Auth\Exception\RefreshReuseException;
 use App\Security\Auth\RefreshTokenManager;
+use App\Security\Auth\SessionTokens;
 use Doctrine\ORM\EntityManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -29,7 +29,7 @@ final class RefreshProcessor implements ProcessorInterface
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly RefreshTokenManager $refreshTokens,
-        private readonly JWTTokenManagerInterface $jwtManager,
+        private readonly SessionTokens $sessionTokens,
         private readonly AuditLogger $audit,
         private readonly RequestStack $requestStack,
         #[Autowire('%env(int:ACCESS_TOKEN_TTL)%')]
@@ -58,7 +58,7 @@ final class RefreshProcessor implements ProcessorInterface
 
         $this->em->flush();
 
-        $accessToken = $this->jwtManager->create($rotated->user);
+        $accessToken = $this->sessionTokens->access($rotated->user, $rotated->sessionId);
         $request?->attributes->set('_auth_tokens', ['access' => $accessToken, 'refresh' => $rotated->plaintext]);
 
         return new TokenResponse($accessToken, $rotated->plaintext, $this->accessTokenTtl);

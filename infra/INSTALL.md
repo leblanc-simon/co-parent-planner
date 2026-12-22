@@ -31,6 +31,10 @@ matérialisée (`app:custody:regenerate`, voir B.2). Services exposés :
 | PostgreSQL | localhost:5432 | base (app/!ChangeMe!/app) |
 | Redis | localhost:6379 | cache / rate-limit |
 
+> **Développement uniquement.** Tous les ports sont publiés sur `127.0.0.1` seulement : les secrets
+> de cette stack (mot de passe PostgreSQL, Redis sans mot de passe, clé Mercure qui permet de forger
+> un abonnement à n'importe quel topic) sont versionnés, donc publics. Ne pas l'exposer sur le réseau.
+
 `worker` (Messenger) et `scheduler` tournent en arrière-plan. Vérification :
 ```bash
 curl -fsS http://localhost:8000/api/docs.json | head -c 200
@@ -80,6 +84,16 @@ APP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
 MAILER_DSN="smtp://127.0.0.1:1025"
 ```
 > L'application **refuse de démarrer** (fail-fast) si `APP_ENCRYPTION_KEY` ou les clés JWT manquent.
+> En `APP_ENV=prod`, elle refuse aussi de démarrer si `APP_SECRET`, `APP_ENCRYPTION_KEY`,
+> `JWT_PASSPHRASE` ou `MERCURE_JWT_SECRET` vaut une **valeur de développement versionnée** (`.env`,
+> `infra/docker-compose.yml`, CI) : chacun doit recevoir une valeur propre au déploiement
+> (`ProductionSecretsGuard`).
+>
+> **En-têtes HTTP de sécurité** : l'application pose elle-même CSP (nonce par requête,
+> `frame-ancestors 'none'`), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+> `Permissions-Policy`, et HSTS sur les réponses HTTPS (`SecurityHeadersSubscriber`). Un proxy
+> frontal ne doit pas les écraser ; si le hub Mercure est sur une autre origine que l'app,
+> `MERCURE_PUBLIC_URL` est ajoutée d'office à `connect-src`.
 
 **Clés JWT** (lexik) :
 ```bash
@@ -102,6 +116,20 @@ php bin/console --env=test doctrine:migrations:migrate -n
 > exemple le découpage horaire `custody_days.segments`) laisse sinon l'ancienne forme en place
 > jusqu'au prochain passage du scheduler (03:00). Commande idempotente, passé figé ; un argument
 > optionnel restreint le recalcul à une famille (`app:custody:regenerate <id-famille>`).
+>
+> **Mise à jour vers le format de chiffrement v2 (2026-12)** : la migration `Version20261212100000`
+> recalcule les empreintes aveugles (clé HMAC désormais dérivée, distincte de la clé AES). Lancer
+> ensuite **une fois** `php bin/console app:encryption:rotate` : il réécrit les champs 🔒 encore au
+> format `enc:v1` (ou en clair, héritage) au format `enc:v2`. Le déchiffrement refuse désormais une
+> valeur non préfixée : ne pas sauter cette étape (`--dry-run` pour compter sans écrire).
+>
+> **Rotation de la clé de chiffrement** : 1) placer l'ancienne clé dans
+> `APP_ENCRYPTION_PREVIOUS_KEYS` (liste base64 séparée par des virgules) et la nouvelle dans
+> `APP_ENCRYPTION_KEY` ; 2) redéployer (les deux clés sont lues, la nouvelle chiffre) ;
+> 3) `php bin/console app:encryption:rotate` (rechiffre tout et recalcule les empreintes) ;
+> 4) retirer l'ancienne clé de `APP_ENCRYPTION_PREVIOUS_KEYS`. Les `email_hash` déjà écrits dans
+> `audit_logs.metadata` ne sont pas recalculables (l'adresse n'y figure pas) : ils restent liés à
+> l'ancienne clé.
 
 **Mercure** (temps réel, hub **1.x**) — lancer le binaire avec le secret `MERCURE_JWT_SECRET`, et le
 `Caddyfile` livré avec lui (`Caddyfile.dev` n'existe plus en 1.0). `SERVER_NAME=':80'` est
@@ -227,11 +255,12 @@ php bin/console api:openapi:export --output=../contracts/openapi.json   # contra
 
 | Variable | Rôle | Dev (défaut) |
 |---|---|---|
-| `APP_SECRET` | secret Symfony | dev-only (`.env`) |
-| `APP_ENCRYPTION_KEY` | clé AES-256-GCM des champs 🔒 (base64, 32 o.) | dev-only — **prod : coffre** |
+| `APP_SECRET` | secret Symfony | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
+| `APP_ENCRYPTION_KEY` | clé maîtresse des champs 🔒 (base64, 32 o.) ; clés AES-256-GCM et HMAC (empreintes aveugles) dérivées par HKDF | dev-only — **prod : coffre** |
+| `APP_ENCRYPTION_PREVIOUS_KEYS` | anciennes clés maîtresses (base64, séparées par `,`), lues seulement pour déchiffrer pendant une rotation (§B, `app:encryption:rotate`) | vide |
 | `DATABASE_URL` | connexion PostgreSQL | `…@127.0.0.1:5432/app` |
-| `JWT_PASSPHRASE` | passphrase de la clé privée JWT | dev-only (`.env`) |
-| `MERCURE_JWT_SECRET` | secret de signature des JWT Mercure | dev-only |
+| `JWT_PASSPHRASE` | passphrase de la clé privée JWT | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
+| `MERCURE_JWT_SECRET` | secret de signature des JWT Mercure | dev-only — **prod : valeur propre, la valeur versionnée est refusée** |
 | `MERCURE_JWT_ISSUER` | claim `iss` des jetons Mercure ; doit figurer dans `MERCURE_TRUSTED_ISSUERS` du hub | `https://localhost` (défaut du hub) — **prod : URL publique de l'app** |
 | `MERCURE_COOKIE_NAME` | nom du cookie d'abonnement web ; doit égaler `cookie_name` du hub | `mercure_access_token` — **prod HTTPS : `__Secure-mercure_access_token`** |
 | `MERCURE_COOKIE_DOMAIN` | domaine du cookie d'abonnement temps réel du web ; à renseigner (domaine parent, ex. `.example.org`) **seulement** si le hub est sur un autre sous-domaine que l'app | vide (hôte de l'app) |
@@ -244,6 +273,7 @@ php bin/console api:openapi:export --output=../contracts/openapi.json   # contra
 | `RGPD_ADMIN_STEP_UP_TTL` | TTL (s) du grant step-up admin technique (auth renforcée) | `900` |
 | `RGPD_EU_HOSTING` | hébergement UE confirmé (reporté par le rapport de conformité) | `1` |
 | `RGPD_RETENTION_*` | durées de rétention/purge (comptes inactifs, invitations, exports, journaux, notifications) | 1095 j / 30 j / 24 h / 1095 j / 90 j |
+| `RL_LOGIN_ACCOUNT_LIMIT` | tentatives de connexion max **par compte** et par heure, toutes IP confondues (en plus de `RL_LOGIN_LIMIT` par IP + e-mail) | `20` (E2E/CI : `10000`) |
 | `RL_RGPD_EXPORT_LIMIT` | exports RGPD max par utilisateur et par heure | `5` |
 | `EXPENSE_REMINDER_COOLDOWN_HOURS` | délai minimal entre deux rappels **d'une même dépense** (module Dépenses, Lot 10) — anti-harcèlement, un dépassement répond 429 | `72` |
 | `FCM_CREDENTIALS_FILE` | chemin du JSON du compte de service Firebase (push mobile, Lot 11) — **hors dépôt, hors web-root** ; vide = canal push éteint (§G) | vide |
@@ -307,11 +337,17 @@ Mêmes valeurs des deux côtés (elles pointent vers le même dépôt `match` et
 
 | Secret | Rôle | GitHub Actions | Codemagic (groupe `ios_signing`) |
 |---|---|---|---|
-| `MATCH_GIT_URL` | URL du dépôt de certificats | Repository secret | variable de groupe |
-| `MATCH_PASSWORD` | passphrase de déchiffrement `match` | Repository secret | variable de groupe (masquée) |
-| `MATCH_GIT_TOKEN` | token d'accès (lecture seule) au dépôt de certificats | Repository secret | variable de groupe |
-| `ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_CONTENT` | clé API App Store Connect (upload TestFlight) | Repository secrets | variables de groupe |
-| `APPLE_TEAM_ID` | identifiant d'équipe Apple | Repository secret | variable de groupe |
+| `MATCH_GIT_URL` | URL du dépôt de certificats | Environment secret (`ios-signing`) | variable de groupe |
+| `MATCH_PASSWORD` | passphrase de déchiffrement `match` | Environment secret (`ios-signing`) | variable de groupe (masquée) |
+| `MATCH_GIT_TOKEN` | token d'accès (lecture seule) au dépôt de certificats | Environment secret (`ios-signing`) | variable de groupe |
+| `ASC_KEY_ID` / `ASC_ISSUER_ID` / `ASC_KEY_CONTENT` | clé API App Store Connect (upload TestFlight) | Environment secrets (`ios-signing`) | variables de groupe |
+| `APPLE_TEAM_ID` | identifiant d'équipe Apple | Environment secret (`ios-signing`) | variable de groupe |
+
+**Environment GitHub `ios-signing` (obligatoire)** : le job `build-ios` s'y rattache. Le créer
+(Settings → Environments) avec : *Required reviewers* (au moins un mainteneur), *Deployment
+branches and tags* limité à `main` et aux tags `v*`, et y déclarer les secrets ci-dessus — **pas** en
+Repository secrets, sinon tout collaborateur pourrait lancer le workflow sur sa propre branche avec un
+`Fastfile` modifié et les lire. Supprimer les éventuels Repository secrets homonymes.
 
 **Formats attendus** (identiques des deux côtés) :
 - `ASC_KEY_CONTENT` = **contenu du fichier `.p8` encodé en base64** (`base64 -i ~/secrets/AuthKey_XXXX.p8`,

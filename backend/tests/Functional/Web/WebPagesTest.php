@@ -983,6 +983,11 @@ final class WebPagesTest extends WebTestCase
         // L'ancien écran du Lot 6 redirige ici.
         $client->request('GET', '/echanges');
         self::assertResponseRedirects('/messages', 301);
+
+        // La famille portée par les liens d'e-mail survit à la redirection.
+        $familyId = '01a2673d-9100-7755-887f-7900cb46c7b6';
+        $client->request('GET', '/echanges?family='.$familyId.'&exchange='.$familyId);
+        self::assertResponseRedirects('/messages/sujets/'.$familyId.'?family='.$familyId, 301);
     }
 
     public function testTopicListAndDetailWithBadge(): void

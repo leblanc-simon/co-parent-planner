@@ -66,6 +66,8 @@ class FamilyLinkResource
     public string $id = '';
     public string $status = '';
     public string $otherFamilyId = '';
+    // Vide pour une demande envoyée encore en attente (consentement de la famille sollicitée).
+    // Commentaire simple, pas de docblock : il changerait le contrat OpenAPI et le client Dart généré.
     public string $otherFamilyName = '';
     /** Vrai si la famille active est à l'origine du lien (sinon elle l'a reçu). */
     public bool $initiatedByMe = false;
@@ -78,7 +80,7 @@ class FamilyLinkResource
         $dto->id = (string) $link->getId();
         $dto->status = $link->getStatus()->value;
         $dto->otherFamilyId = (string) $other->getId();
-        $dto->otherFamilyName = $other->getName();
+        $dto->otherFamilyName = $link->revealsOtherFamilyNameTo($viewpoint) ? $other->getName() : '';
         $dto->initiatedByMe = $link->getFamily()->getId()->equals($viewpoint->getId());
 
         return $dto;

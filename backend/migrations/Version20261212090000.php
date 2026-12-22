@@ -21,7 +21,7 @@ use Doctrine\Migrations\AbstractMigration;
  * **`title` et `body` passent en 🔒** (M-4, §5) : un mot comme « Clémence privée de téléphone » ne
  * doit pas se lire dans un dump. Même procédure que `Version20260917204656` (enfants) : le DDL élargit
  * `title` en TEXT, puis `postUp()` chiffre chaque ligne en place, de façon **idempotente** (une valeur
- * déjà préfixée `enc:v1:` est laissée telle quelle) ; `preDown()` refait le chemin inverse avant que
+ * déjà chiffrée est laissée telle quelle) ; `preDown()` refait le chemin inverse avant que
  * `down()` ne rétrécisse la colonne. Aucun tri ni filtre SQL ne portait sur ces colonnes.
  */
 final class Version20261212090000 extends AbstractMigration

@@ -20,7 +20,7 @@ use App\MessageHandler\SendNotificationHandler;
 use App\Repository\FamilyRepository;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Clock\Clock;
-use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
@@ -210,7 +210,7 @@ final class MessagingRedesignTest extends ApiAuthTestCase
         foreach ($rows as $row) {
             foreach (['title', 'body'] as $column) {
                 if (null !== $row[$column]) {
-                    self::assertStringStartsWith('enc:v1:', $row[$column], "exchanges.$column doit être chiffré au repos.");
+                    self::assertStringStartsWith('enc:v2:', $row[$column], "exchanges.$column doit être chiffré au repos.");
                 }
             }
         }
@@ -610,8 +610,8 @@ final class MessagingRedesignTest extends ApiAuthTestCase
         ]));
         $email = $this->lastEmail();
         self::assertSame('Nouveau mot de Marc.email', $email->getSubject());
-        self::assertSame('Marc.email vous a laissé un mot concernant Jules. Ouvrez l\'application pour le lire.', $email->getContext()['body']);
-        self::assertStringEndsWith('/messages', (string) $email->getContext()['actionUrl']);
+        self::assertStringContainsString('Marc.email vous a laissé un mot concernant Jules. Ouvrez l\'application pour le lire.', (string) $email->getTextBody());
+        self::assertStringContainsString('/messages?family='.$familyId."\n", $email->getTextBody()."\n");
 
         $handler(new SendNotification('exchange_opened:e2:'.$hMarc['_userId'], $hMarc['_userId'], $familyId, 'exchange_opened', [
             'exchangeId' => 'ex-1',
@@ -620,19 +620,17 @@ final class MessagingRedesignTest extends ApiAuthTestCase
         ]));
         $email = $this->lastEmail();
         self::assertSame('Nouveau sujet à suivre', $email->getSubject(), 'M-4 : le titre ne s\'affiche pas dans la boîte de réception.');
-        self::assertSame('Un parent a ouvert le sujet « Colonie de vacances ».', $email->getContext()['body']);
+        self::assertStringContainsString('Un parent a ouvert le sujet « Colonie de vacances ».', (string) $email->getTextBody());
+        self::assertStringContainsString('/messages/sujets/ex-1?family='.$familyId."\n", $email->getTextBody()."\n");
     }
 
+    /** L'envoi est synchrone (revue 2026-12 H2) : l'e-mail se lit chez le Mailer, pas dans la file. */
     private function lastEmail(): TemplatedEmail
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $sent = array_values(array_filter($transport->getSent(), static fn ($e): bool => $e->getMessage() instanceof SendEmailMessage));
-        $last = end($sent);
-        self::assertNotFalse($last);
-        $message = $last->getMessage();
-        self::assertInstanceOf(SendEmailMessage::class, $message);
-        $email = $message->getMessage();
+        $logger = self::getContainer()->get('mailer.message_logger_listener');
+        self::assertInstanceOf(MessageLoggerListener::class, $logger);
+        $sent = $logger->getEvents()->getMessages();
+        $email = end($sent);
         self::assertInstanceOf(TemplatedEmail::class, $email);
 
         return $email;

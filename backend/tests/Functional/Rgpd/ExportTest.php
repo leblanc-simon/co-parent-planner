@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Rgpd;
 
 use ApiPlatform\Metadata\Post;
+use App\Entity\RgpdOperation;
 use App\Entity\User;
 use App\Message\ExportUserData;
 use App\MessageHandler\ExportUserDataHandler;
+use App\Rgpd\Export\ExportStorage;
 use App\Security\Auth\Exception\TooManyAttemptsException;
 use App\State\Rgpd\ExportProcessor;
 use App\Tests\Functional\ApiAuthTestCase;
@@ -86,6 +88,35 @@ final class ExportTest extends ApiAuthTestCase
 
         $this->expectException(TooManyAttemptsException::class);
         $processor->process(null, new Post());
+    }
+
+    /**
+     * L'effacement du compte supprime aussi les archives d'export déjà assemblées (revue 2026-12) :
+     * elles contiennent toutes les données de la personne et survivaient à l'anonymisation.
+     */
+    public function testAccountDeletionRemovesExportArchive(): void
+    {
+        [$client, $token] = $this->authenticatedClient('export-leaver@example.com');
+        $auth = $this->bearer($token);
+        $opId = $client->request('POST', '/api/me/export', ['headers' => $auth, 'json' => []])->toArray()['id'];
+        self::assertIsString($opId);
+        $this->runExportWorker($opId, 'export-leaver@example.com');
+
+        $operation = $this->em()->getRepository(RgpdOperation::class)->find($opId);
+        self::assertInstanceOf(RgpdOperation::class, $operation);
+        $ref = $operation->getResultRef();
+        self::assertIsString($ref);
+        $storage = self::getContainer()->get(ExportStorage::class);
+        self::assertInstanceOf(ExportStorage::class, $storage);
+        self::assertTrue($storage->exists($ref));
+
+        self::assertSame(204, $client->request('DELETE', '/api/me', ['headers' => $auth])->getStatusCode());
+
+        self::assertFalse($storage->exists($ref));
+        $this->em()->clear();
+        $reloaded = $this->em()->getRepository(RgpdOperation::class)->find($opId);
+        self::assertInstanceOf(RgpdOperation::class, $reloaded);
+        self::assertNull($reloaded->getResultRef());
     }
 
     private function runExportWorker(string $operationId, string $email): void

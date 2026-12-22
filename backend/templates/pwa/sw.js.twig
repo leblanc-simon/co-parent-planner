@@ -13,6 +13,11 @@ const PRECACHE = {{ precache|json_encode|raw }};
  * (revue 2026-08 C4). Persisté dans un cache dédié : une variable de module ne survit pas à la mise
  * en veille du worker, et le scope doit être connu dès le premier `fetch` du réveil. */
 const SCOPE_CACHE = 'cpp-scope';
+/* Âge maximal d'un écran servi hors ligne (revue 2026-12) : au-delà, la copie (notes, infos enfant,
+ * coordonnées des membres) est supprimée plutôt que servie — elle ne traîne plus indéfiniment dans
+ * Cache Storage après la fin de session. */
+const PAGES_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+const CACHED_AT_HEADER = 'X-Cpp-Cached-At';
 const SCOPE_KEY = '/__cpp_scope';
 let scopePromise = null;
 
@@ -132,18 +137,50 @@ async function cacheFirst(req) {
 }
 
 async function navigationStrategy(req) {
-    const key = await scopedKey(req.url);
     try {
         const resp = await fetch(req);
         // `resp.redirected` : `fetch` suit les 302, donc une session expirée renvoyait la page de
         // login… mémorisée sous l'URL de l'écran demandé, qui affichait ensuite un login hors ligne
         // (revue C4). Une réponse redirigée n'est jamais représentative de l'URL demandée.
-        if (resp.ok && !resp.redirected) { (await caches.open(PAGES_CACHE)).put(key, resp.clone()); }
+        if (resp.ok && !resp.redirected) {
+            // Périmètre porté par la réponse (`X-Cpp-Scope`) : celui de CETTE page, pas celui que la
+            // page précédente avait transmis — après un changement de famille, la page de la nouvelle
+            // famille était rangée sous l'ancienne (revue 2026-12).
+            const scope = await adoptResponseScope(resp);
+            await (await caches.open(PAGES_CACHE)).put(scopedKey(req.url, scope), await stamped(resp.clone()));
+        }
         return resp;
     } catch (e) {
+        const key = scopedKey(req.url, await readScope());
         const cached = await caches.match(key);
-        return cached || offlineFallback();
+        if (cached && isFresh(cached)) { return cached; }
+        if (cached) { await (await caches.open(PAGES_CACHE)).delete(key); }
+        return offlineFallback();
     }
+}
+
+/** Lit `X-Cpp-Scope` (utilisateur|famille) et l'adopte comme périmètre courant. */
+async function adoptResponseScope(resp) {
+    const header = resp.headers.get('X-Cpp-Scope');
+    if (null === header) { return readScope(); }
+    const [user, family] = header.split('|');
+    const next = { user: user || '', family: family || '' };
+    const previous = await readScope();
+    if (previous.user !== next.user) { await purgePages(); }
+    if (previous.user !== next.user || previous.family !== next.family) { await writeScope(next); }
+    return next;
+}
+
+/** Copie de la réponse horodatée, pour l'âge maximal hors ligne. */
+async function stamped(resp) {
+    const headers = new Headers(resp.headers);
+    headers.set(CACHED_AT_HEADER, String(Date.now()));
+    return new Response(await resp.blob(), { status: resp.status, statusText: resp.statusText, headers });
+}
+
+function isFresh(resp) {
+    const at = Number(resp.headers.get(CACHED_AT_HEADER) || 0);
+    return Date.now() - at <= PAGES_MAX_AGE_MS;
 }
 
 async function offlineFallback() {
@@ -152,8 +189,7 @@ async function offlineFallback() {
 
 /* Clé de cache cloisonnée par utilisateur ET famille : ni deux familles ni deux comptes ne partagent
  * jamais le même écran caché. */
-async function scopedKey(rawUrl) {
-    const scope = await readScope();
+function scopedKey(rawUrl, scope) {
     const u = new URL(rawUrl);
     u.searchParams.set('__usr', scope.user);
     u.searchParams.set('__fam', scope.family);

@@ -26,6 +26,45 @@ class RefreshTokenRepository extends ServiceEntityRepository
         return $this->findOneBy(['tokenHash' => $tokenHash]);
     }
 
+    /**
+     * Révocation atomique d'un jeton lors de sa rotation : `UPDATE … WHERE revoked_at IS NULL`.
+     * Retourne false si une requête concurrente l'a déjà révoqué — c'est alors un rejeu (D3), que
+     * la lecture préalable non verrouillée ne suffisait pas à détecter (revue 2026-12 M2).
+     */
+    public function claimForRotation(RefreshToken $token, string $replacedBy): bool
+    {
+        $affected = $this->createQueryBuilder('t')
+            ->update()
+            ->set('t.revokedAt', ':now')
+            ->set('t.replacedBy', ':replacedBy')
+            ->andWhere('t.id = :id')
+            ->andWhere('t.revokedAt IS NULL')
+            ->setParameter('now', Clock::get()->now())
+            ->setParameter('replacedBy', $replacedBy)
+            ->setParameter('id', $token->getId(), 'uuid')
+            ->getQuery()
+            ->execute();
+
+        return 1 === $affected;
+    }
+
+    /** Une session (famille) est active tant qu'elle a un refresh token non révoqué et non expiré. */
+    public function isSessionActive(Uuid $tokenFamilyId): bool
+    {
+        $found = $this->createQueryBuilder('t')
+            ->select('1')
+            ->andWhere('t.tokenFamilyId = :family')
+            ->andWhere('t.revokedAt IS NULL')
+            ->andWhere('t.expiresAt > :now')
+            ->setParameter('family', $tokenFamilyId, 'uuid')
+            ->setParameter('now', Clock::get()->now())
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return null !== $found;
+    }
+
     /** Révoque toute la famille de tokens (détection de réutilisation — §3.3). */
     public function revokeFamily(Uuid $tokenFamilyId): void
     {

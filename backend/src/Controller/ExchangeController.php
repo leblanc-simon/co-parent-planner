@@ -68,10 +68,14 @@ final class ExchangeController extends AbstractController
     public function legacy(Request $request): RedirectResponse
     {
         $id = (string) $request->query->get('exchange', '');
+        // La famille du lien suit la redirection : hors session, elle n'est appliquée qu'après la
+        // connexion, sur la page finale (`FamilyQuerySelector`).
+        $family = (string) $request->query->get('family', '');
+        $params = Uuid::isValid($family) ? ['family' => $family] : [];
 
         return Uuid::isValid($id)
-            ? $this->redirectToRoute('app_messages_topic', ['id' => $id], Response::HTTP_MOVED_PERMANENTLY)
-            : $this->redirectToRoute('app_messages', [], Response::HTTP_MOVED_PERMANENTLY);
+            ? $this->redirectToRoute('app_messages_topic', ['id' => $id] + $params, Response::HTTP_MOVED_PERMANENTLY)
+            : $this->redirectToRoute('app_messages', $params, Response::HTTP_MOVED_PERMANENTLY);
     }
 
     #[Route('/messages', name: 'app_messages', methods: ['GET'])]

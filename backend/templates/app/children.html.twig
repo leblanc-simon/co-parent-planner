@@ -56,7 +56,9 @@
         {% else %}
             {% set child = detail.child %}
 
-            {% if canManage %}
+            {# Aussi pour qui ne peut écrire que des notes (texte libre) : l'avertissement vaut pour toute
+               saisie, pas seulement pour la fiche (revue 2026-12). #}
+            {% if canManage or canEditNotes %}
             <div class="health-banner" role="note">⚠️ {{ 'child.health_warning'|trans }}</div>
             {% endif %}
 

@@ -666,4 +666,4 @@ analyze` propre, 537 tests Flutter verts.
   **Portes** : PHPUnit 659 tests, PHPStan et php-cs-fixer propres, `lint:twig` OK ;
   `dart format` et `dart analyze` propres, 551 tests Flutter, couverture 83,2 %.
 
-**La refonte (§13, étapes 1 à 5) est complète en code et commitée le 2026-12-13.** Il reste à la vérifier sur un appareil réel.
+**La refonte (§13, étapes 1 à 5) est complète en code (branche `feat/refonte-messagerie`, commitée le 2026-12-22).** Il reste à la vérifier sur un appareil réel.

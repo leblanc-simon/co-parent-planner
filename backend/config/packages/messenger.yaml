@@ -18,7 +18,13 @@ framework:
             messenger.bus.default: []
 
         routing:
-            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            # `SendEmailMessage` n'est **pas** routé : nos e-mails sont déjà construits dans des
+            # handlers qui tournent dans le worker, l'envoi SMTP s'y fait donc en synchrone. Routé
+            # vers `async`, le Mailer re-sérialisait l'e-mail *rendu* (liens `?token=…` de reset
+            # et d'invitation en clair, adresse invitée 🔒, noms déchiffrés) dans `messenger_messages`
+            # — et sans limite de durée dans `failed` en cas d'échec : un dump SQL donnait des jetons
+            # de réinitialisation valides (revue 2026-12 H2). Un échec SMTP lève dans le handler
+            # applicatif, qui est rejoué par Messenger avec son message chiffré.
             Symfony\Component\Notifier\Message\ChatMessage: async
             Symfony\Component\Notifier\Message\SmsMessage: async
 

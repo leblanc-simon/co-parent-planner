@@ -74,16 +74,23 @@ final class RefreshTokenManager
         $newPlaintext = $this->hasher->generate();
         $newHash = $this->hasher->hash($newPlaintext);
 
+        // Révocation atomique : deux rotations concurrentes du même jeton (voleur + client légitime)
+        // lisaient toutes deux un jeton non révoqué et repartaient chacune avec un jeton valide,
+        // contournant la détection de réutilisation. La perdante est traitée comme un rejeu.
+        if (!$this->repository->claimForRotation($token, $newHash)) {
+            $this->repository->revokeFamily($token->getTokenFamilyId());
+            throw new RefreshReuseException();
+        }
+
         $rotated = new RefreshToken();
         $rotated->setUser($token->getUser())
             ->setTokenHash($newHash)
             ->setTokenFamilyId($token->getTokenFamilyId())
             ->setExpiresAt($this->expiry());
 
-        $token->revoke($newHash);
         $this->em->persist($rotated);
 
-        return new RotatedToken($token->getUser(), $newPlaintext);
+        return new RotatedToken($token->getUser(), $newPlaintext, $token->getTokenFamilyId());
     }
 
     /** Révoque le refresh token courant (déconnexion). No-op si introuvable. */
@@ -91,6 +98,15 @@ final class RefreshTokenManager
     {
         $token = $this->repository->findOneByHash($this->hasher->hash($plaintext));
         $token?->revoke();
+    }
+
+    /**
+     * Ferme une session : révoque toute sa famille de refresh tokens, ce qui invalide aussi ses JWT
+     * d'accès ({@see SessionTokens}). Exécuté immédiatement (requête UPDATE), sans flush.
+     */
+    public function revokeSession(Uuid $sessionId): void
+    {
+        $this->repository->revokeFamily($sessionId);
     }
 
     /** Révoque tous les refresh tokens d'un utilisateur (reset mot de passe, suppression). */

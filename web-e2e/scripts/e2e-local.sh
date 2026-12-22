@@ -56,6 +56,7 @@ cd "$BACKEND"
 export MESSENGER_TRANSPORT_DSN="sync://"
 # Rate-limiting relâché : la suite E2E crée de nombreux comptes/connexions par run (une seule IP).
 export RL_LOGIN_LIMIT=10000
+export RL_LOGIN_ACCOUNT_LIMIT=10000
 export RL_REGISTER_LIMIT=10000
 export RL_FORGOT_LIMIT=10000
 export MAILER_DSN="smtp://127.0.0.1:11025"

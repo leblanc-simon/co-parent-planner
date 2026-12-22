@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use ApiPlatform\Test\Client;
+use App\Entity\Family;
+use App\Entity\Membership;
+use App\Entity\Right;
+use App\Enum\MembershipRole;
+use App\Enum\MembershipStatus;
+use App\Enum\RightDomain;
+use App\Enum\RightLevel;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -41,7 +48,9 @@ final class FamilyLinkLot1Test extends ApiAuthTestCase
         $link = $create->toArray();
         self::assertSame('pending', $link['status']);
         self::assertSame($f2, $link['otherFamilyId']);
-        self::assertSame('Famille B', $link['otherFamilyName']);
+        // Tant que B n'a pas accepté, l'initiateur n'apprend pas le nom de B (revue 2026-12) :
+        // connaître un identifiant ne doit pas suffire à lire le nom d'une famille.
+        self::assertSame('', $link['otherFamilyName']);
         self::assertTrue($link['initiatedByMe']);
 
         // B voit le lien entrant (pending), du point de vue F2.
@@ -59,6 +68,12 @@ final class FamilyLinkLot1Test extends ApiAuthTestCase
         ]);
         self::assertSame(200, $activate->getStatusCode());
         self::assertSame('active', $activate->toArray()['status']);
+
+        // Une fois actif, le nom est révélé aux deux côtés.
+        $listA = $clientA->request('GET', '/api/families/'.$f1.'/links', [
+            'headers' => $authA + ['X-Family-Id' => $f1],
+        ])->toArray();
+        self::assertSame('Famille B', $listA[0]['otherFamilyName']);
 
         // Déliaison par A (effet bidirectionnel).
         $delete = $clientA->request('DELETE', '/api/families/'.$f1.'/links/'.$linkId, [
@@ -82,6 +97,69 @@ final class FamilyLinkLot1Test extends ApiAuthTestCase
         ]);
         self::assertSame(422, $response->getStatusCode());
         self::assertSame('/errors/self-link-forbidden', $response->toArray(false)['type']);
+    }
+
+    /** Un identifiant en majuscules désignant sa propre famille reste un auto-lien (422), pas un 500. */
+    public function testSelfLinkWithUppercaseIdIsStillForbidden(): void
+    {
+        [$client, $auth, $f1] = $this->adminWithFamily('selflinkcase@example.com', 'Famille Casse');
+
+        $response = $client->request('POST', '/api/families/'.$f1.'/links', [
+            'json' => ['linkedFamilyId' => strtoupper($f1)],
+            'headers' => $auth + ['X-Family-Id' => $f1],
+        ]);
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame('/errors/self-link-forbidden', $response->toArray(false)['type']);
+    }
+
+    /**
+     * Lister les liens demande `family_settings ≥ view` ; un membre qui n'a que l'agenda ne voit
+     * que les liens actifs (ceux qui alimentent l'overlay), et un membre sans aucun des deux : 403.
+     */
+    public function testListingLinksRequiresRights(): void
+    {
+        [$clientA, $authA, $f1] = $this->adminWithFamily('rightsA@example.com', 'Droits A');
+        [$clientB, $authB, $f2] = $this->adminWithFamily('rightsB@example.com', 'Droits B');
+        [, , $f3] = $this->adminWithFamily('rightsC@example.com', 'Droits C');
+
+        $linkId = $clientA->request('POST', '/api/families/'.$f1.'/links', [
+            'json' => ['linkedFamilyId' => $f2],
+            'headers' => $authA + ['X-Family-Id' => $f1],
+        ])->toArray()['id'];
+        $clientB->request('POST', '/api/families/'.$f2.'/links/'.$linkId.'/activate', [
+            'headers' => $authB + ['X-Family-Id' => $f2],
+        ]);
+        $clientA->request('POST', '/api/families/'.$f1.'/links', [
+            'json' => ['linkedFamilyId' => $f3],
+            'headers' => $authA + ['X-Family-Id' => $f1],
+        ]);
+
+        $family = $this->em()->find(Family::class, Uuid::fromString($f1));
+        self::assertInstanceOf(Family::class, $family);
+        $agendaOnly = $this->createActiveUser('rights-agenda@example.com');
+        $this->em()->persist((new Membership())->setUser($agendaOnly)->setFamily($family)
+            ->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active)
+            ->addRight(new Right(RightDomain::Agenda, RightLevel::View)));
+        $nothing = $this->createActiveUser('rights-none@example.com');
+        $this->em()->persist((new Membership())->setUser($nothing)->setFamily($family)
+            ->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active));
+        $this->em()->flush();
+
+        $admin = $clientA->request('GET', '/api/families/'.$f1.'/links', [
+            'headers' => $authA + ['X-Family-Id' => $f1],
+        ])->toArray();
+        self::assertCount(2, $admin);
+
+        $agenda = $clientA->request('GET', '/api/families/'.$f1.'/links', [
+            'headers' => $this->bearer($this->login($clientA, 'rights-agenda@example.com')) + ['X-Family-Id' => $f1],
+        ])->toArray();
+        self::assertCount(1, $agenda);
+        self::assertSame('active', $agenda[0]['status']);
+
+        $denied = $clientA->request('GET', '/api/families/'.$f1.'/links', [
+            'headers' => $this->bearer($this->login($clientA, 'rights-none@example.com')) + ['X-Family-Id' => $f1],
+        ]);
+        self::assertSame(403, $denied->getStatusCode());
     }
 
     public function testDuplicateLinkConflictsRegardlessOfDirection(): void

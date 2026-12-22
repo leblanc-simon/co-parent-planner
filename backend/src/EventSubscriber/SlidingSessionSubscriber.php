@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Entity\User;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use App\Security\Auth\SessionTokens;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Session web **glissante** : chaque navigation authentifiée ré-émet le JWT d'accès (et donc son
@@ -33,7 +34,7 @@ final class SlidingSessionSubscriber
 {
     public function __construct(
         private readonly Security $security,
-        private readonly JWTTokenManagerInterface $jwtManager,
+        private readonly SessionTokens $sessionTokens,
     ) {
     }
 
@@ -70,6 +71,14 @@ final class SlidingSessionSubscriber
             return;
         }
 
-        $request->attributes->set('_auth_tokens', ['access' => $this->jwtManager->create($user)]);
+        // Le JWT ré-émis reste rattaché à sa session (`sid`, déposé par SessionClaimListener) : il
+        // tombe avec elle (déconnexion, reset du mot de passe, rejeu), et la session web ne survit
+        // pas à l'expiration de son refresh token (revue 2026-12 H1).
+        $sessionId = $request->attributes->get(SessionTokens::REQUEST_ATTRIBUTE);
+        if (!$sessionId instanceof Uuid) {
+            return;
+        }
+
+        $request->attributes->set('_auth_tokens', ['access' => $this->sessionTokens->access($user, $sessionId)]);
     }
 }

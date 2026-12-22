@@ -41,7 +41,7 @@ final class MarkReadProcessor implements ProcessorInterface
     {
         $ctx = $this->access->read();
         $tz = new \DateTimeZone($ctx->family->getTimezone());
-        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->family);
+        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->membership);
 
         // Le repère est le dernier message, pas l'heure : cf. `ExchangeAssembler::isUnread()`.
         $this->reads->markRead(

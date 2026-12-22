@@ -10,13 +10,12 @@ use App\Dto\Exchange\CreateMessageRequest;
 use App\Dto\Exchange\MessageResource;
 use App\Entity\Exchange;
 use App\Entity\Message;
-use App\Enum\NotificationType;
 use App\Repository\ExchangeReadRepository;
 use App\Repository\MessageRepository;
 use App\Security\Exchanges\ExchangeAccess;
 use App\Service\Exchange\ExchangePublisher;
 use App\Service\Exchange\MessageWriter;
-use App\Service\Notification\NotificationEmitter;
+use App\Service\Exchange\MessagingNotifications;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -36,7 +35,7 @@ final class CreateMessageProcessor implements ProcessorInterface
         private readonly MessageRepository $messages,
         private readonly ExchangeReadRepository $reads,
         private readonly ExchangePublisher $publisher,
-        private readonly NotificationEmitter $notifier,
+        private readonly MessagingNotifications $notifications,
         private readonly RequestStack $requestStack,
     ) {
     }
@@ -47,7 +46,7 @@ final class CreateMessageProcessor implements ProcessorInterface
 
         $ctx = $this->access->write();
         $tz = new \DateTimeZone($ctx->family->getTimezone());
-        $exchange = $this->access->loadInFamily($uriVariables['exchangeId'] ?? null, $ctx->family);
+        $exchange = $this->access->loadInFamily($uriVariables['exchangeId'] ?? null, $ctx->membership);
 
         $rawKey = $this->requestStack->getCurrentRequest()?->headers->get('Idempotency-Key');
         $key = \is_string($rawKey) && '' !== $rawKey ? $rawKey : null;
@@ -62,11 +61,12 @@ final class CreateMessageProcessor implements ProcessorInterface
         $this->em->flush();
 
         $this->publisher->publishExchange($exchange);
-        // Notification e-mail (Lot 7) : nouveau message → participants habilités (hors auteur).
-        $this->notifier->emit(NotificationType::ExchangeMessage, $ctx->family, $ctx->membership, (string) $message->getId(), [
-            'exchangeId' => (string) $exchange->getId(),
-            'title' => $exchange->getTitle(),
-        ]);
+        // La réponse fait remonter le mot dans le flux : la liste aussi doit se rafraîchir.
+        if ($exchange->isMemo()) {
+            $this->publisher->publishMemoList($ctx->family);
+        }
+        // Notifications (§7) : réponse à un mot (adultes, sans texte, anti-rafale) ou à un sujet.
+        $this->notifications->replied($exchange, $message, $ctx->membership);
 
         return MessageResource::fromEntity($message, $tz);
     }

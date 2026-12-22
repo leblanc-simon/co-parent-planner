@@ -1,0 +1,70 @@
+{# Vote d'une décision (Lot 6, X1/X2), repris tel quel dans le détail d'un sujet : choisir une
+   option est local et réversible, « Valider mon choix » engage. Contrôleur `exchanges`, qui ne
+   porte plus que le vote — libellés traduits transmis par attributs `data-`. #}
+{% set decidedOption = topic.options|filter(o => o.decided)|first %}
+{% set votable = canEdit and topic.status == 'open' %}
+<div class="topic-decision" data-controller="exchanges"
+     data-exchanges-family-id-value="{{ family.id }}"
+     data-exchanges-saved-label-value="{{ 'messages.topic.vote.saved'|trans }}"
+     data-exchanges-settled-label-value="{{ 'messages.topic.vote.settled'|trans }}"
+     data-exchanges-confirm-vote-label-value="{{ 'messages.topic.vote.confirm_settle_vote'|trans }}"
+     data-exchanges-confirm-settle-label-value="{{ 'messages.topic.vote.confirm_settle'|trans }}"
+     data-exchanges-choose-first-label-value="{{ 'messages.topic.vote.choose_first'|trans }}">
+    <p class="form-error" data-exchanges-target="error" role="alert" hidden></p>
+    <p class="form-success" data-exchanges-target="notice" role="status" aria-live="polite" hidden></p>
+
+    <p class="exchange-status {{ topic.status == 'decided' ? 'exchange-status--decided' : (topic.myVoteMaySettle ? 'exchange-status--urgent') }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% if topic.status == 'decided' %}
+            {{ 'messages.topic.vote.decided'|trans({ label: decidedOption ? decidedOption.label : '' }) }}
+        {% elseif topic.myVoteMaySettle %}
+            {{ (topic.awaitingVoters is empty and topic.myVotedOptionId is null ? 'messages.topic.vote.may_settle_last' : 'messages.topic.vote.may_settle')|trans }}
+        {% elseif topic.myVotedOptionId is null and topic.awaitingVoters|length %}
+            {{ 'messages.topic.vote.awaiting_me_and'|trans({ names: topic.awaitingVoters|join(', ') }) }}
+        {% elseif topic.myVotedOptionId is null %}
+            {{ 'messages.topic.state.awaiting_me'|trans }}
+        {% elseif topic.awaitingVoters|length %}
+            {{ (topic.myVotedOptionId ? 'messages.topic.vote.awaiting_changeable' : 'messages.topic.vote.awaiting')|trans({ names: topic.awaitingVoters|join(', ') }) }}
+        {% endif %}
+    </p>
+
+    <div class="exchange-options-list" {{ votable ? ('role="radiogroup" aria-label="' ~ 'messages.topic.options_title'|trans|e('html_attr') ~ '"')|raw }}>
+        {% for o in topic.options %}
+            {% set count = 'messages.topic.vote.votes'|trans({ count: o.voteCount }) ~ (o.myVote ? ' · ' ~ 'messages.topic.vote.my_choice'|trans : '') %}
+            {% if votable %}
+                <button type="button" role="radio" aria-checked="{{ o.myVote ? 'true' : 'false' }}"
+                        class="exchange-option exchange-option--choice {{ o.myVote ? 'is-chosen' }}"
+                        data-exchanges-target="option" data-option-id="{{ o.id }}" data-action="exchanges#chooseOption">
+                    <span class="exchange-option__dot" aria-hidden="true"></span>
+                    <span class="exchange-option__info">
+                        <strong>{{ o.label }}</strong>
+                        {% if o.sub %}<span class="exchange-option__sub">{{ o.sub }}</span>{% endif %}
+                        <span class="exchange-option__count">{{ count }}</span>
+                    </span>
+                </button>
+            {% else %}
+                <div class="exchange-option {{ o.decided ? 'exchange-option--decided' }} {{ o.myVote ? 'is-chosen' }}">
+                    <div class="exchange-option__info">
+                        <strong>{{ o.label }}</strong>
+                        {% if o.sub %}<span class="exchange-option__sub">{{ o.sub }}</span>{% endif %}
+                        <span class="exchange-option__count">{{ count }}</span>
+                    </div>
+                    {% if o.decided %}<span class="exchange-decided-banner">{{ 'messages.topic.vote.decided_banner'|trans }}</span>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if votable %}
+    <div class="exchange-vote-actions">
+        <button class="btn btn--primary" type="button"
+                data-exchanges-target="submitVote" data-action="exchanges#submitVote"
+                data-exchange-id="{{ topic.id }}" data-option-id="{{ topic.myVotedOptionId }}"
+                data-may-settle="{{ topic.myVoteMaySettle ? 'true' : 'false' }}"
+                {{ topic.myVotedOptionId ? '' : 'disabled' }}>
+            {{ (topic.myVotedOptionId ? 'messages.topic.vote.change' : 'messages.topic.vote.submit')|trans }}
+        </button>
+        <button class="btn btn--ghost" type="button" data-action="exchanges#settleDecision" data-exchange-id="{{ topic.id }}">{{ 'messages.topic.vote.settle'|trans }}</button>
+    </div>
+    {% endif %}
+</div>

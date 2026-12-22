@@ -17,8 +17,12 @@ import '../../auth/application/auth_controller.dart';
 import '../../custody/application/current_custody.dart';
 import '../../custody/application/custody_palette.dart';
 import '../../auth/application/auth_state.dart';
-import '../../exchanges/data/exchanges_repository.dart';
-import '../../exchanges/presentation/exchanges_screen.dart';
+import '../../messages/application/exchanges_realtime.dart';
+import '../../messages/data/exchanges_repository.dart';
+import '../../messages/presentation/exchange_detail_screen.dart';
+import '../../messages/presentation/messages_format.dart';
+import '../../messages/presentation/messages_screen.dart';
+import '../../messages/presentation/topic_card.dart';
 import '../../family/application/family_context.dart';
 import '../../family/presentation/family_switcher.dart';
 import 'settings_tab.dart';
@@ -88,6 +92,7 @@ class HomeTab extends ConsumerWidget {
             const SizedBox(height: 16),
             const _ExchangesCard(),
             const SizedBox(height: 16),
+            const _TopicsSection(),
             _EmptyCard(title: l.homeNotesTitle, message: l.homeNotesEmpty),
           ],
         ),
@@ -348,10 +353,10 @@ class _EmptyCard extends StatelessWidget {
   }
 }
 
-/// Carte d'accès aux Échanges (US-EX-7) : intégration la moins invasive — une carte
-/// sur l'accueil plutôt qu'un onglet supplémentaire (le shell garde 4 branches
-/// stables). Porte un **badge du nombre d'échanges ouverts** (pastille 999px)
-/// reflétant la famille active ; masqué à zéro. Ouvre l'écran Échanges par push.
+/// Carte d'accès aux Messages (US-EX-7, refonte messagerie §9) : une carte sur l'accueil plutôt
+/// qu'un onglet supplémentaire (la barre compte déjà jusqu'à cinq onglets, la limite iOS). Porte
+/// le badge **« ce qui m'attend »** (§3.3, calculé par le serveur) ; masqué à zéro. Ouvre l'écran
+/// Messages par push.
 class _ExchangesCard extends ConsumerWidget {
   const _ExchangesCard();
 
@@ -359,14 +364,14 @@ class _ExchangesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final open = ref
-        .watch(familyExchangesProvider)
-        .maybeWhen(data: openCount, orElse: () => 0);
+        .watch(messagesAttentionProvider)
+        .maybeWhen(data: (n) => n, orElse: () => 0);
 
     return InkWell(
       key: const ValueKey('home-exchanges-card'),
       onTap: () => Navigator.of(
         context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const ExchangesScreen())),
+      ).push(MaterialPageRoute<void>(builder: (_) => const MessagesScreen())),
       borderRadius: BorderRadius.circular(AppRadii.card),
       child: AppCard(
         child: Column(
@@ -376,7 +381,7 @@ class _ExchangesCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    l.exchangesTitle.toUpperCase(),
+                    l.messagesTitle.toUpperCase(),
                     style: AppTypography.eyebrow,
                   ),
                 ),
@@ -393,6 +398,7 @@ class _ExchangesCard extends ConsumerWidget {
                     ),
                     child: Text(
                       open > 9 ? '9+' : '$open',
+                      semanticsLabel: l.messagesBadge(open),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -411,7 +417,7 @@ class _ExchangesCard extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              l.exchangesOpenCount(open),
+              open > 0 ? l.messagesBadge(open) : l.messagesNothingAwaits,
               style: const TextStyle(
                 fontFamily: AppFonts.body,
                 fontSize: 14,
@@ -420,6 +426,116 @@ class _ExchangesCard extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Encart « À suivre » (refonte messagerie §13.5, ex-« À décider ensemble ») : les
+/// trois prochains sujets ouverts, sous leur horizon (« En retard », « Cette
+/// semaine »…), avec la carte de Messages. Masqué sans accès aux échanges (erreur
+/// de l'API) ; état vide sinon.
+class _TopicsSection extends ConsumerWidget {
+  const _TopicsSection();
+
+  static const _shown = 3;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppL10n.of(context);
+    final topics = ref.watch(familyExchangesProvider).asData?.value;
+    if (topics == null) return const SizedBox.shrink();
+    // Temps réel : un sujet ouvert, réglé ou redaté par l'autre parent rafraîchit
+    // l'encart (et le badge) sans quitter l'accueil.
+    ref.watch(exchangesListSignalProvider);
+
+    void openAll() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            const MessagesScreen(initialSegment: MessagesSegment.topics),
+      ),
+    );
+
+    // La liste arrive triée par horizon (serveur) : les trois premiers ouverts.
+    final next = topics.where((t) => t.status == 'open').take(_shown).toList();
+    if (next.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: _EmptyCard(
+          title: l.homeTopicsTitle,
+          message: l.homeTopicsEmpty,
+          onTap: openAll,
+        ),
+      );
+    }
+
+    final now = DateTime.now();
+    return Padding(
+      key: const ValueKey('home-topics'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2, right: 2, bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.homeTopicsTitle.toUpperCase(),
+                    style: AppTypography.eyebrow,
+                  ),
+                ),
+                InkWell(
+                  key: const ValueKey('home-topics-all'),
+                  onTap: openAll,
+                  child: Text(
+                    l.homeTopicsAll,
+                    style: const TextStyle(
+                      fontFamily: AppFonts.body,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final horizon in horizonOrder)
+            if (next.where((t) => (t.horizon ?? 'undated') == horizon)
+                case final group when group.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+                child: Text(
+                  horizonLabel(l, horizon),
+                  key: ValueKey('home-horizon-$horizon'),
+                  style: TextStyle(
+                    fontFamily: AppFonts.body,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: horizon == 'overdue'
+                        ? AppColors.accentStrong
+                        : AppColors.muted,
+                  ),
+                ),
+              ),
+              for (final topic in group)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TopicCard(
+                    topic: topic,
+                    now: now,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ExchangeDetailScreen(exchangeId: topic.id),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+        ],
       ),
     );
   }

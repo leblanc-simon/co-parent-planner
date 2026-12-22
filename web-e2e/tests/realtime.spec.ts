@@ -98,8 +98,8 @@ test("Temps réel : un message posté hors de la page arrive sur l'écran ouvert
   const exchangeId: string = (await created.json()).id;
 
   // L'écran de détail s'abonne à DEUX topics : la liste et cet échange précis.
-  await page.goto(`/echanges?exchange=${encodeURIComponent(exchangeId)}`);
-  await expect(page.locator('.exchange-detail__title')).toContainText('Sujet poussé en direct');
+  await page.goto(`/messages/sujets/${encodeURIComponent(exchangeId)}`);
+  await expect(page.locator('.topic-page__title')).toContainText('Sujet poussé en direct');
   await waitForLiveSubscription(page);
 
   // ---- Mutation hors de la page : requête API directe, aucune interaction avec le DOM ----
@@ -111,7 +111,7 @@ test("Temps réel : un message posté hors de la page arrive sur l'écran ouvert
   expect(posted.ok(), await posted.text()).toBeTruthy();
 
   // À partir d'ici, plus aucune navigation : ce qui apparaît vient du hub.
-  await expect(page.locator('.exchange-message__text', { hasText: text })).toBeVisible({
+  await expect(page.locator('.topic-thread__text', { hasText: text })).toBeVisible({
     timeout: 15_000,
   });
 
@@ -138,14 +138,14 @@ test("Temps réel : une poussée n'efface pas la confirmation de l'action qu'on 
   expect(created.ok(), await created.text()).toBeTruthy();
   const exchangeId: string = (await created.json()).id;
 
-  await page.goto(`/echanges?exchange=${encodeURIComponent(exchangeId)}`);
+  await page.goto(`/messages/sujets/${encodeURIComponent(exchangeId)}`);
   await waitForLiveSubscription(page);
 
   // ---- Une mutation faite à l'écran : sa confirmation s'affiche ----
-  await page.fill('.note-form textarea[name="text"]', `Mon message ${stamp}`);
-  await page.locator('.note-form button[type="submit"]').click();
+  await page.fill('.topic-thread__form textarea[name="text"]', `Mon message ${stamp}`);
+  await page.locator('.topic-thread__form button[type="submit"]').click();
   await waitForSaved(page);
-  await expect(page.locator('.form-success:visible').first()).toContainText('Message envoyé.');
+  await expect(page.locator('.form-success:visible').first()).toContainText('Réponse envoyée.');
 
   // ---- Puis une poussée arrive d'ailleurs, et rend l'écran à nouveau ----
   //
@@ -162,8 +162,8 @@ test("Temps réel : une poussée n'efface pas la confirmation de l'action qu'on 
   });
   expect(posted.ok(), await posted.text()).toBeTruthy();
 
-  await expect(page.locator('.exchange-message__text', { hasText: pushed })).toBeVisible({
+  await expect(page.locator('.topic-thread__text', { hasText: pushed })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.locator('.form-success:visible').first()).toContainText('Message envoyé.');
+  await expect(page.locator('.form-success:visible').first()).toContainText('Réponse envoyée.');
 });

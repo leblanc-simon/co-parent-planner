@@ -34,6 +34,7 @@ class ApiClients {
       overlayPreferences = api.OverlayPreferenceClient(dio),
       exchanges = api.ExchangeClient(dio),
       messages = api.MessageClient(dio),
+      messagesAttention = api.MessagesAttentionClient(dio),
       notificationPrefs = api.NotificationPrefsClient(dio),
       meExport = api.MeExportClient(dio),
       expenses = api.ExpenseClient(dio),
@@ -65,6 +66,7 @@ class ApiClients {
   final api.OverlayPreferenceClient overlayPreferences;
   final api.ExchangeClient exchanges;
   final api.MessageClient messages;
+  final api.MessagesAttentionClient messagesAttention;
   final api.NotificationPrefsClient notificationPrefs;
   final api.MeExportClient meExport;
   final api.ExpenseClient expenses;

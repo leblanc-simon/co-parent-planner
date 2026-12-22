@@ -1033,65 +1033,9 @@ a:hover { text-decoration: underline; }
 .agenda-event.agenda-event--linked { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .6rem .8rem; background: #F7F1FA; border: 1px solid var(--linked); border-left-width: 4px; border-radius: 12px; }
 .agenda-linked-badge { font-size: .72rem; font-weight: 600; color: #6F5B7A; background: #EFE6F4; border-radius: var(--radius-pill); padding: .1rem .55rem; }
 
-/* ---------- Lot 6 : Échanges (maître-détail) ---------- */
-.exchanges__layout { display: grid; grid-template-columns: 340px 1fr; gap: 1.25rem; align-items: start; }
-.exchanges__list { display: flex; flex-direction: column; gap: .6rem; }
-.exchanges__detail { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
-.exchange-card { display: flex; flex-direction: column; gap: .3rem; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); text-decoration: none; color: var(--ink); }
-.exchange-card:hover { text-decoration: none; border-color: var(--border-3); }
-.exchange-card.is-active { border-color: var(--accent); background: var(--accent-soft); }
-.exchange-card__head { display: flex; flex-wrap: wrap; gap: .35rem; }
-.exchange-card__title { font-weight: 600; }
-.exchange-card__meta {
-    display: flex; align-items: center; flex-wrap: wrap; gap: .35rem;
-    font-size: .8rem; color: var(--muted); margin-top: .55rem;
-
-    & .exchange-card__sep { color: var(--border-3); }
-    /* Le prenom de l'enfant ferme la ligne, comme dans la maquette. */
-    & .exchange-card__child { margin-left: auto; font-weight: 600; color: var(--ink-2); }
-}
-/* Carte NON LUE (X5) : la pastille porte la couleur, la graisse du titre porte le reste — un
-   marqueur qui ne tient qu'a la teinte n'existe pas pour tout le monde (§8.1), et le texte
-   « Non lu — » du lecteur d'ecran complete la paire. */
-.exchange-card--unread {
-    border-color: var(--accent);
-
-    & .exchange-card__title { font-weight: 700; }
-    & .exchange-card__meta { color: var(--ink-2); }
-}
-.exchange-card__unread {
-    width: 9px; height: 9px; border-radius: var(--radius-pill); background: var(--accent);
-    align-self: center; flex-shrink: 0;
-}
-.avatar--18 { width: 18px; height: 18px; font-size: 9px; }
-.exchange-tag { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: var(--radius-pill); }
-.exchange-tag--discussion { color: var(--cat-sport); background: var(--cat-sport-bg); }
-.exchange-tag--decision { color: var(--accent-strong); background: var(--accent-soft-2); }
-.exchange-tag--overdue { color: #B85C36; background: #F6E3E3; }
-.exchange-tag--decided { color: var(--positive-strong); background: var(--positive-soft); }
-.exchange-detail__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.exchange-detail__title { font-family: var(--font-title); font-size: 24px; font-weight: 700; margin: .4rem 0 .2rem; }
-.exchange-detail__meta { color: var(--muted); font-size: .85rem; margin: 0; }
-.exchange-detail__body { margin: 1rem 0 0; white-space: pre-wrap; }
-/* Echeance editable (point 7) : une ligne d'action discrete, pas un formulaire de plus. */
-.exchange-deadline {
-    display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: 1rem;
-
-    & label { font-size: .8rem; color: var(--muted); }
-    & input { padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: var(--card); color: var(--ink); }
-}
-/* Champs secondaires du formulaire de creation (point 8) : replies par defaut, deplies d'office
-   quand on choisit « Decision ». */
-.exchange-form__more {
-    & > summary {
-        cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--muted);
-        padding: .2rem 0;
-
-        &:hover { color: var(--ink-2); }
-    }
-
-    & .grid-2 { margin-top: .6rem; }
-}
+/* ---------- Lot 6 : échanges — vote d'une décision ----------
+   L'écran maître-détail a laissé place à Messages (`messages.css`), la carte d'accueil à la carte de
+   sujet (`topic-card`) ; reste le vote, repris dans le détail d'un sujet. */
 .exchange-options-list { display: flex; flex-direction: column; gap: .6rem; margin-top: 1.1rem; }
 .exchange-option { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 14px 16px; border: 1px solid var(--border); border-radius: 15px; }
 .exchange-option--decided { border-color: var(--positive); background: var(--positive-soft); }
@@ -1105,6 +1049,7 @@ a:hover { text-decoration: underline; }
    seulement une teinte de bordure (§8.1). */
 .exchange-option--choice {
     width: 100%; text-align: left; background: var(--card); cursor: pointer; font: inherit;
+    justify-content: flex-start;
     border: 2px solid var(--border);
 
     &:hover { border-color: var(--border-3); }
@@ -1137,40 +1082,6 @@ a:hover { text-decoration: underline; }
     &.exchange-status--urgent { background: var(--accent-soft); color: var(--accent-strong); }
 }
 .exchange-vote-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }
-.exchange-thread { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: .8rem; }
-/* Fil en BULLES ASYMETRIQUES (maquette `:467-478`, X3) : les messages etaient tous poses a gauche,
-   avatar puis texte — deux parents qui s'ecrivent lisaient un journal, pas un dialogue. */
-.exchange-message {
-    display: flex; gap: .6rem; align-items: flex-start;
-
-    & .exchange-message__body { min-width: 0; max-width: 72%; }
-
-    & .exchange-message__text {
-        margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
-        background: var(--card); border: 1px solid var(--border);
-        border-radius: 16px; padding: 12px 15px; line-height: 1.45; color: var(--ink-2);
-    }
-
-    & .exchange-message__meta {
-        display: flex; gap: .5rem; align-items: baseline; margin-top: .25rem;
-        font-size: .72rem; color: var(--muted-2);
-    }
-
-    & .exchange-message__meta time { color: var(--muted-2); font-size: .72rem; }
-
-    /* Les siens : a droite, sans avatar (on sait qui l'on est), bulle teintee. */
-    &.exchange-message--mine {
-        flex-direction: row-reverse;
-
-        & .exchange-message__text { background: var(--accent-soft); border-color: var(--accent-soft-2); }
-        & .exchange-message__meta { justify-content: flex-end; }
-    }
-}
-.exchange-options { margin: 0 0 1rem; padding: .8rem; border: 1px solid var(--border-3); border-radius: 12px; background: var(--surface); }
-.exchange-option-row { display: flex; gap: .5rem; margin-bottom: .5rem; }
-.exchange-option-row input { flex: 1; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card); font: inherit; }
-.exchange-form textarea, .exchange-form input, .exchange-form select { font: inherit; }
-.exchange-form textarea { width: 100%; padding: .6rem .7rem; border: 1px solid var(--border-3); border-radius: 12px; background: var(--card); resize: vertical; }
 
 /* ---------- PWA (Lot 8) : bannière hors-ligne, prompt d'installation, écran offline ---------- */
 /* L'attribut `hidden` doit primer sur `display:flex` ci-dessous (sinon bannière vide visible). */
@@ -1249,7 +1160,6 @@ a:hover { text-decoration: underline; }
     .night__name { font-size: 12px; }
     .settings-layout { grid-template-columns: minmax(0, 1fr); }
     .settings-nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border-2); position: static; padding: 0 0 .5rem; }
-    .exchanges__layout { grid-template-columns: minmax(0, 1fr); }
 
     .children__layout { grid-template-columns: minmax(0, 1fr); }
     .children__list { border-right: none; padding-right: 0; }

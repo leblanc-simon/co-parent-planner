@@ -63,6 +63,9 @@ final class HomeController extends AbstractController
     ) {
     }
 
+    /** Sujets « À suivre » montrés sur l'accueil ; le reste est dans Messages. */
+    private const int HOME_TOPICS = 3;
+
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function home(): Response
     {
@@ -85,11 +88,13 @@ final class HomeController extends AbstractController
             ? $this->upcomingEvents->upcoming($active->getFamily(), 4)
             : [];
 
-        // « À décider ensemble » (US-EX-*) : jusqu'à 4 décisions/discussions ouvertes de la famille.
+        // « À suivre » (refonte messagerie §13.5) : les 3 prochains sujets ouverts, dans l'ordre des
+        // horizons (en retard, cette semaine…). La lecture et la ligne d'état dépendent du lecteur.
         $openExchanges = (null !== $active && $active->can(RightDomain::Exchanges, RightLevel::View))
             ? $this->exchangeAssembler->list(
-                \array_slice($this->exchanges->listForFamily($active->getFamily(), ExchangeStatus::Open), 0, 4),
+                \array_slice($this->exchanges->listForFamily($active->getFamily(), ExchangeStatus::Open), 0, self::HOME_TOPICS),
                 $tz,
+                $active,
             )
             : [];
 

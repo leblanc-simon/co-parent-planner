@@ -3,6 +3,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../accept_invitation_request/models/accept_invitation_request_family_resource_jsonld_context.dart';
+import 'acknowledgement_view_jsonld.dart';
 import 'message_view_jsonld.dart';
 import 'option_view_jsonld.dart';
 
@@ -24,8 +25,15 @@ class ExchangeJsonld {
     required this.id,
     required this.type,
     this.id2 = "",
-    this.type2 = "",
-    this.title = "",
+
+    /// `memo` (mot du quotidien) ou `topic` (sujet à suivre) — refonte messagerie §2.1.
+    this.nature = "topic",
+
+    /// Type d'un sujet ; `null` pour un mot.
+    this.type2,
+
+    /// Titre d'un sujet ; `null` pour un mot.
+    this.title,
     this.body,
     this.childId,
 
@@ -36,6 +44,37 @@ class ExchangeJsonld {
     this.authorName,
     this.authorColor,
     this.deadline,
+
+    /// Date concernée (`Y-m-d`) : celle de l'événement, distincte de l'échéance.
+    this.concernedStart,
+    this.concernedEnd,
+    this.assigneeMembershipId,
+    this.assigneeName,
+    this.remindOn,
+
+    /// Horizon d'un sujet ouvert : `overdue`, `this_week`, `next_3_months`, `later`, `undated`.
+    this.horizon,
+
+    /// Ligne « où on en est » d'un sujet ouvert, en **clé de traduction** + paramètres (jamais une
+    /// phrase toute faite, i18n) : `awaiting_me`, `awaiting_other` {name}, `assigned_to` {name},
+    /// `unassigned`, `options_no_choice` {count}, `messages` {count}. `null` pour un mot ou un sujet
+    /// réglé. Résolue sous `messages.topic.state.*`.
+    this.stateKey,
+    this.stateParams,
+    this.promotedAt,
+
+    /// Dernière activité (création, message, vote, promotion) : tri du flux et curseur des mots.
+    this.lastActivityAt = "",
+
+    /// Accusés « Bien noté » d'un mot (M-2), du plus ancien au plus récent.
+    this.acknowledgedBy,
+    this.myAcknowledgedAt,
+
+    /// L'appelant peut accuser réception : c'est un mot, il n'en est pas l'auteur, pas encore fait.
+    this.canAcknowledge = false,
+
+    /// Réponses que l'appelant n'a pas lues — le fil d'un mot se déplie de lui-même s'il y en a.
+    this.unreadReplyCount = 0,
     this.status = "",
     this.decidedOptionId,
     this.overdue = false,
@@ -61,7 +100,7 @@ class ExchangeJsonld {
     this.version = 1,
     this.options,
 
-    /// Fil complet (détail) ; vide en liste.
+    /// Fil complet (détail), ou réponses d'un mot dans le flux des mots ; vide dans la liste des sujets.
     this.messages,
     this.additionalProperties = const {},
   });
@@ -92,22 +131,22 @@ class ExchangeJsonld {
   )
   final String id2;
 
+  /// `memo` (mot du quotidien) ou `topic` (sujet à suivre) — refonte messagerie §2.1.
   @JsonKey(
-    name: "type",
     disallowNullValue: true,
     readValue: ExchangeJsonld._presentValue,
-    fromJson: ExchangeJsonld._read_type2,
-    toJson: ExchangeJsonld._write_type2,
+    fromJson: ExchangeJsonld._read_nature,
+    toJson: ExchangeJsonld._write_nature,
   )
-  final String type2;
+  final String nature;
 
-  @JsonKey(
-    disallowNullValue: true,
-    readValue: ExchangeJsonld._presentValue,
-    fromJson: ExchangeJsonld._read_title,
-    toJson: ExchangeJsonld._write_title,
-  )
-  final String title;
+  /// Type d'un sujet ; `null` pour un mot.
+  @JsonKey(name: "type", includeIfNull: false)
+  final String? type2;
+
+  /// Titre d'un sujet ; `null` pour un mot.
+  @JsonKey(includeIfNull: false)
+  final String? title;
 
   @JsonKey(includeIfNull: false)
   final String? body;
@@ -131,6 +170,73 @@ class ExchangeJsonld {
 
   @JsonKey(includeIfNull: false)
   final String? deadline;
+
+  /// Date concernée (`Y-m-d`) : celle de l'événement, distincte de l'échéance.
+  @JsonKey(includeIfNull: false)
+  final String? concernedStart;
+
+  @JsonKey(includeIfNull: false)
+  final String? concernedEnd;
+
+  @JsonKey(includeIfNull: false)
+  final String? assigneeMembershipId;
+
+  @JsonKey(includeIfNull: false)
+  final String? assigneeName;
+
+  @JsonKey(includeIfNull: false)
+  final String? remindOn;
+
+  /// Horizon d'un sujet ouvert : `overdue`, `this_week`, `next_3_months`, `later`, `undated`.
+  @JsonKey(includeIfNull: false)
+  final String? horizon;
+
+  /// Ligne « où on en est » d'un sujet ouvert, en **clé de traduction** + paramètres (jamais une
+  /// phrase toute faite, i18n) : `awaiting_me`, `awaiting_other` {name}, `assigned_to` {name},
+  /// `unassigned`, `options_no_choice` {count}, `messages` {count}. `null` pour un mot ou un sujet
+  /// réglé. Résolue sous `messages.topic.state.*`.
+  @JsonKey(includeIfNull: false)
+  final String? stateKey;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final Map<String, String>? stateParams;
+
+  @JsonKey(includeIfNull: false)
+  final String? promotedAt;
+
+  /// Dernière activité (création, message, vote, promotion) : tri du flux et curseur des mots.
+  @JsonKey(
+    disallowNullValue: true,
+    readValue: ExchangeJsonld._presentValue,
+    fromJson: ExchangeJsonld._read_lastActivityAt,
+    toJson: ExchangeJsonld._write_lastActivityAt,
+  )
+  final String lastActivityAt;
+
+  /// Accusés « Bien noté » d'un mot (M-2), du plus ancien au plus récent.
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final List<AcknowledgementViewJsonld>? acknowledgedBy;
+
+  @JsonKey(includeIfNull: false)
+  final String? myAcknowledgedAt;
+
+  /// L'appelant peut accuser réception : c'est un mot, il n'en est pas l'auteur, pas encore fait.
+  @JsonKey(
+    disallowNullValue: true,
+    readValue: ExchangeJsonld._presentValue,
+    fromJson: ExchangeJsonld._read_canAcknowledge,
+    toJson: ExchangeJsonld._write_canAcknowledge,
+  )
+  final bool canAcknowledge;
+
+  /// Réponses que l'appelant n'a pas lues — le fil d'un mot se déplie de lui-même s'il y en a.
+  @JsonKey(
+    disallowNullValue: true,
+    readValue: ExchangeJsonld._presentValue,
+    fromJson: ExchangeJsonld._read_unreadReplyCount,
+    toJson: ExchangeJsonld._write_unreadReplyCount,
+  )
+  final int unreadReplyCount;
 
   @JsonKey(
     disallowNullValue: true,
@@ -210,7 +316,7 @@ class ExchangeJsonld {
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final List<OptionViewJsonld>? options;
 
-  /// Fil complet (détail) ; vide en liste.
+  /// Fil complet (détail), ou réponses d'un mot dans le flux des mots ; vide dans la liste des sujets.
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final List<MessageViewJsonld>? messages;
 
@@ -219,6 +325,7 @@ class ExchangeJsonld {
     "@id",
     "@type",
     "id",
+    "nature",
     "type",
     "title",
     "body",
@@ -228,6 +335,20 @@ class ExchangeJsonld {
     "authorName",
     "authorColor",
     "deadline",
+    "concernedStart",
+    "concernedEnd",
+    "assigneeMembershipId",
+    "assigneeName",
+    "remindOn",
+    "horizon",
+    "stateKey",
+    "stateParams",
+    "promotedAt",
+    "lastActivityAt",
+    "acknowledgedBy",
+    "myAcknowledgedAt",
+    "canAcknowledge",
+    "unreadReplyCount",
     "status",
     "decidedOptionId",
     "overdue",
@@ -265,19 +386,33 @@ class ExchangeJsonld {
 
   static Object? _write_id2(String value) => value;
 
-  static String _read_type2(Object value) {
+  static String _read_nature(Object value) {
     final data = (value as ({Object? value})).value;
     return data as String;
   }
 
-  static Object? _write_type2(String value) => value;
+  static Object? _write_nature(String value) => value;
 
-  static String _read_title(Object value) {
+  static String _read_lastActivityAt(Object value) {
     final data = (value as ({Object? value})).value;
     return data as String;
   }
 
-  static Object? _write_title(String value) => value;
+  static Object? _write_lastActivityAt(String value) => value;
+
+  static bool _read_canAcknowledge(Object value) {
+    final data = (value as ({Object? value})).value;
+    return data as bool;
+  }
+
+  static Object? _write_canAcknowledge(bool value) => value;
+
+  static int _read_unreadReplyCount(Object value) {
+    final data = (value as ({Object? value})).value;
+    return _readJsonInteger(data);
+  }
+
+  static Object? _write_unreadReplyCount(int value) => value;
 
   static String _read_status(Object value) {
     final data = (value as ({Object? value})).value;

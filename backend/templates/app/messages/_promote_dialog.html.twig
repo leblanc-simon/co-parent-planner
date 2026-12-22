@@ -1,0 +1,15 @@
+{# « Passer à suivre » (refonte §3.1) : `<dialog>` natif — focus piégé, Échap et fond inerte
+   fournis par le navigateur. Le contrôleur y inscrit l'identifiant du mot avant de l'ouvrir. #}
+<dialog class="promote-dialog" data-messages-target="promoteDialog" aria-labelledby="promote-dialog-title">
+    <form method="dialog" data-action="submit->messages#promote">
+        <h2 id="promote-dialog-title">{{ 'messages.promote.title'|trans }}</h2>
+        <p class="promote-dialog__intro">{{ 'messages.promote.intro'|trans }}</p>
+        <blockquote class="promote-dialog__quote" data-messages-target="promoteQuote"></blockquote>
+        <input type="hidden" name="exchangeId" data-messages-target="promoteId">
+        {% include 'app/messages/_topic_fields.html.twig' with { prefix: 'promote' } %}
+        <div class="promote-dialog__actions">
+            <button class="btn btn--ghost" type="button" data-action="messages#closePromote">{{ 'messages.promote.cancel'|trans }}</button>
+            <button class="btn btn--primary" type="submit">{{ 'messages.promote.submit'|trans }}</button>
+        </div>
+    </form>
+</dialog>

@@ -25,6 +25,7 @@ use App\Service\Exchange\ExchangePublisher;
 use App\Service\Notification\NotificationEmitter;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 
@@ -49,6 +50,7 @@ final class DecideProcessor implements ProcessorInterface
         private readonly NotificationEmitter $notifier,
         private readonly AuditLogger $audit,
         private readonly RequestStack $requestStack,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -58,7 +60,7 @@ final class DecideProcessor implements ProcessorInterface
 
         $ctx = $this->access->write();
         $tz = new \DateTimeZone($ctx->family->getTimezone());
-        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->family);
+        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->membership);
 
         $decided = $this->em->wrapInTransaction(function () use ($exchange, $ctx, $data): bool {
             // Verrou pessimiste + relecture : sérialise les decide concurrents (§3.3, §4.2).
@@ -85,6 +87,8 @@ final class DecideProcessor implements ProcessorInterface
                     ->setMembership($ctx->membership);
                 $this->em->persist($vote);
             }
+            // Un vote fait remonter le sujet (tri, archivage) comme un message.
+            $exchange->touchActivity($this->clock->now());
             $this->em->flush(); // le vote doit être visible du moteur de bascule
 
             $basculed = $this->engine->evaluate($exchange);
@@ -109,7 +113,7 @@ final class DecideProcessor implements ProcessorInterface
             // Notification e-mail (Lot 7) : décision tranchée → participants habilités (hors auteur).
             $this->notifier->emit(NotificationType::ExchangeDecided, $ctx->family, $ctx->membership, (string) $exchange->getId(), [
                 'exchangeId' => (string) $exchange->getId(),
-                'title' => $exchange->getTitle(),
+                'title' => $exchange->requireTitle(),
             ]);
         }
 

@@ -9,11 +9,16 @@ part of 'exchange_create_exchange_request.dart';
 ExchangeCreateExchangeRequest _$ExchangeCreateExchangeRequestFromJson(
   Map<String, dynamic> json,
 ) => ExchangeCreateExchangeRequest(
+  nature: json['nature'] as String?,
   type: json['type'] as String?,
   title: json['title'] as String?,
   body: json['body'] as String?,
   childId: json['childId'] as String?,
   deadline: json['deadline'] as String?,
+  concernedStart: json['concernedStart'] as String?,
+  concernedEnd: json['concernedEnd'] as String?,
+  assigneeMembershipId: json['assigneeMembershipId'] as String?,
+  remindOn: json['remindOn'] as String?,
   options: ExchangeCreateExchangeRequest._read_options(json['options']),
   additionalProperties:
       ExchangeCreateExchangeRequest._extras(json, 'additionalProperties') ==
@@ -27,10 +32,15 @@ ExchangeCreateExchangeRequest _$ExchangeCreateExchangeRequestFromJson(
 Map<String, dynamic> _$ExchangeCreateExchangeRequestToJson(
   ExchangeCreateExchangeRequest instance,
 ) => <String, dynamic>{
+  'nature': ?instance.nature,
   'type': ?instance.type,
   'title': ?instance.title,
   'body': ?instance.body,
   'childId': ?instance.childId,
   'deadline': ?instance.deadline,
+  'concernedStart': ?instance.concernedStart,
+  'concernedEnd': ?instance.concernedEnd,
+  'assigneeMembershipId': ?instance.assigneeMembershipId,
+  'remindOn': ?instance.remindOn,
   'options': ?ExchangeCreateExchangeRequest._write_options(instance.options),
 };

@@ -13,11 +13,13 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\Dto\Family\FamilyResource;
 use App\Entity\Exchange;
+use App\State\Exchange\AcknowledgeProcessor;
 use App\State\Exchange\CreateExchangeProcessor;
 use App\State\Exchange\DecideProcessor;
 use App\State\Exchange\ExchangeItemProvider;
 use App\State\Exchange\ExchangesProvider;
 use App\State\Exchange\MarkReadProcessor;
+use App\State\Exchange\PromoteProcessor;
 use App\State\Exchange\UpdateExchangeProcessor;
 
 /**
@@ -35,9 +37,29 @@ use App\State\Exchange\UpdateExchangeProcessor;
             uriVariables: ['familyId' => new Link(fromClass: FamilyResource::class, identifiers: ['id'])],
             paginationEnabled: false,
             parameters: [
+                'nature' => new QueryParameter(
+                    description: 'Nature : `topic` (sujets à suivre, défaut — seule nature connue des clients antérieurs à la refonte) ou `memo` (flux des mots, paginé par curseur).',
+                    schema: ['type' => 'string', 'enum' => ['topic', 'memo']],
+                ),
                 'status' => new QueryParameter(
-                    description: 'Filtre de statut : `open` ou `decided`. Absent = tous les échanges de la famille.',
-                    schema: ['type' => 'string', 'enum' => ['open', 'decided']],
+                    description: 'Sujets : statut(s) séparés par des virgules parmi `open`, `decided`, `done`. Absent = tous.',
+                    schema: ['type' => 'string'],
+                ),
+                'child' => new QueryParameter(
+                    description: 'Identifiant d\'enfant : ses échanges **et** ceux de toute la famille.',
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                ),
+                'archived' => new QueryParameter(
+                    description: 'Mots : `1` = mots archivés (sans activité depuis 30 jours). Défaut : le flux courant.',
+                    schema: ['type' => 'string', 'enum' => ['0', '1']],
+                ),
+                'before' => new QueryParameter(
+                    description: 'Mots : curseur — `lastActivityAt` (ATOM) du dernier mot reçu.',
+                    schema: ['type' => 'string', 'format' => 'date-time'],
+                ),
+                'beforeId' => new QueryParameter(
+                    description: 'Mots : curseur — `id` du dernier mot reçu (départage à horodatage égal).',
+                    schema: ['type' => 'string', 'format' => 'uuid'],
                 ),
             ],
             provider: ExchangesProvider::class,
@@ -69,6 +91,24 @@ use App\State\Exchange\UpdateExchangeProcessor;
             read: false,
             processor: MarkReadProcessor::class,
         ),
+        // « Bien noté » sur un mot (M-2). Sans corps ; idempotent ; `exchanges:view` suffit. 409 pour
+        // l'auteur du mot ou sur un sujet.
+        new Post(
+            uriTemplate: '/exchanges/{id}/acknowledge',
+            status: 200,
+            input: false,
+            read: false,
+            processor: AcknowledgeProcessor::class,
+        ),
+        // Un mot passe à suivre (§3.1) : il devient un sujet, son texte devient la description et
+        // ses réponses restent dans le fil. 409 si l'échange n'est pas un mot.
+        new Post(
+            uriTemplate: '/exchanges/{id}/promote',
+            status: 200,
+            input: PromoteRequest::class,
+            read: false,
+            processor: PromoteProcessor::class,
+        ),
         new Post(
             uriTemplate: '/exchanges/{id}/decide',
             input: DecideRequest::class,
@@ -80,8 +120,12 @@ use App\State\Exchange\UpdateExchangeProcessor;
 class ExchangeResource
 {
     public string $id = '';
-    public string $type = '';
-    public string $title = '';
+    /** `memo` (mot du quotidien) ou `topic` (sujet à suivre) — refonte messagerie §2.1. */
+    public string $nature = 'topic';
+    /** Type d'un sujet ; `null` pour un mot. */
+    public ?string $type = null;
+    /** Titre d'un sujet ; `null` pour un mot. */
+    public ?string $title = null;
     public ?string $body = null;
     public ?string $childId = null;
     /**
@@ -93,6 +137,40 @@ class ExchangeResource
     public ?string $authorName = null;
     public ?string $authorColor = null;
     public ?string $deadline = null;
+    /** Date concernée (`Y-m-d`) : celle de l'événement, distincte de l'échéance. */
+    public ?string $concernedStart = null;
+    public ?string $concernedEnd = null;
+    public ?string $assigneeMembershipId = null;
+    public ?string $assigneeName = null;
+    public ?string $remindOn = null;
+    /**
+     * Horizon d'un sujet ouvert : `overdue`, `this_week`, `next_3_months`, `later`, `undated`.
+     * Calculé côté serveur (fuseau famille) ; `null` pour un mot ou un sujet réglé.
+     */
+    public ?string $horizon = null;
+    /**
+     * Ligne « où on en est » d'un sujet ouvert, en **clé de traduction** + paramètres (jamais une
+     * phrase toute faite, i18n) : `awaiting_me`, `awaiting_other` {name}, `assigned_to` {name},
+     * `unassigned`, `options_no_choice` {count}, `messages` {count}. `null` pour un mot ou un sujet
+     * réglé. Résolue sous `messages.topic.state.*`.
+     */
+    public ?string $stateKey = null;
+    /** @var array<string, string> */
+    public array $stateParams = [];
+    public ?string $promotedAt = null;
+    /** Dernière activité (création, message, vote, promotion) : tri du flux et curseur des mots. */
+    public string $lastActivityAt = '';
+    /**
+     * Accusés « Bien noté » d'un mot (M-2), du plus ancien au plus récent.
+     *
+     * @var list<AcknowledgementView>
+     */
+    public array $acknowledgedBy = [];
+    public ?string $myAcknowledgedAt = null;
+    /** L'appelant peut accuser réception : c'est un mot, il n'en est pas l'auteur, pas encore fait. */
+    public bool $canAcknowledge = false;
+    /** Réponses que l'appelant n'a pas lues — le fil d'un mot se déplie de lui-même s'il y en a. */
+    public int $unreadReplyCount = 0;
     public string $status = '';
     public ?string $decidedOptionId = null;
     public bool $overdue = false;
@@ -141,14 +219,15 @@ class ExchangeResource
     /** @var list<OptionView> */
     public array $options = [];
 
-    /** @var list<MessageView> Fil complet (détail) ; vide en liste. */
+    /** @var list<MessageView> Fil complet (détail), ou réponses d'un mot dans le flux des mots ; vide dans la liste des sujets. */
     public array $messages = [];
 
     public static function scalarFrom(Exchange $exchange, bool $overdue): self
     {
         $view = new self();
         $view->id = (string) $exchange->getId();
-        $view->type = $exchange->getType()->value;
+        $view->nature = $exchange->getNature()->value;
+        $view->type = $exchange->getType()?->value;
         $view->title = $exchange->getTitle();
         $view->body = $exchange->getBody();
         $view->childId = null !== $exchange->getChild() ? (string) $exchange->getChild()->getId() : null;
@@ -160,6 +239,16 @@ class ExchangeResource
             $view->authorColor = $author->getDisplayColor();
         }
         $view->deadline = $exchange->getDeadline()?->format('Y-m-d');
+        $view->concernedStart = $exchange->getConcernedStart()?->format('Y-m-d');
+        $view->concernedEnd = $exchange->getConcernedEnd()?->format('Y-m-d');
+        $assignee = $exchange->getAssigneeMembership();
+        if (null !== $assignee) {
+            $view->assigneeMembershipId = (string) $assignee->getId();
+            $view->assigneeName = $assignee->getUser()->getFullName() ?: $assignee->getUser()->getEmail();
+        }
+        $view->remindOn = $exchange->getRemindOn()?->format('Y-m-d');
+        $view->promotedAt = $exchange->getPromotedAt()?->format(\DateTimeInterface::ATOM);
+        $view->lastActivityAt = $exchange->getLastActivityAt()->format(\DateTimeInterface::ATOM);
         $view->status = $exchange->getStatus()->value;
         $view->decidedOptionId = null !== $exchange->getDecidedOption() ? (string) $exchange->getDecidedOption()->getId() : null;
         $view->overdue = $overdue;

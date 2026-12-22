@@ -78,8 +78,9 @@
   "homeAllAgenda": "Tout l'agenda",
   "homeUpcomingTitle": "À venir",
   "homeUpcomingEmpty": "Aucun événement à venir.",
-  "homeDecisionsTitle": "À décider",
-  "homeDecisionsEmpty": "Rien à décider pour le moment.",
+  "homeTopicsTitle": "À suivre",
+  "homeTopicsAll": "Tous les sujets",
+  "homeTopicsEmpty": "Rien à suivre pour le moment.",
   "homeNotesTitle": "Dernières notes",
   "homeNotesEmpty": "Aucune note pour le moment.",
   "homeCustodyTitle": "Garde de la semaine",
@@ -224,8 +225,7 @@
   "custodySharedDay": "Journée partagée : le filet marque l'heure du passage d'un parent à l'autre",
   "@custodySharedDay": {
     "description": "Entrée de légende expliquant le filet des cases partagées.",
-    "placeholders": {
-    }
+    "placeholders": {}
   },
   "custodySharedDayDetail": "Journée partagée · {slices}",
   "@custodySharedDayDetail": {
@@ -584,37 +584,13 @@
     }
   },
   "overlayEmpty": "Aucune activité de la famille liée sur cette période.",
-  "exchangesTitle": "Échanges",
-  "exchangesEmpty": "Aucun échange pour le moment.",
-  "exchangesNew": "Nouvel échange",
-  "exchangesFilterOpen": "Ouverts",
-  "exchangesFilterDecided": "Décidés",
-  "exchangesOpenCount": "{count, plural, =0{Aucun échange ouvert} one{{count} échange ouvert} other{{count} échanges ouverts}}",
-  "@exchangesOpenCount": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "exchangeTypeDiscussion": "Discussion",
-  "exchangeTypeDecision": "Décision",
-  "exchangeWholeFamily": "Toute la famille",
   "exchangeOverdue": "En retard",
   "exchangeDecided": "Décidé",
-  "exchangeUnread": "Non lu",
-  "exchangeMoreOptions": "Plus d'options",
-  "@exchangeMoreOptions": {
-    "description": "Déplie les champs secondaires du formulaire de création (point 8 de la revue)."
-  },
   "exchangeSetDeadline": "Fixer une échéance",
   "exchangeChangeDeadline": "Modifier l'échéance",
   "exchangeClearDeadline": "Retirer",
   "exchangeDeadlineSaved": "Échéance enregistrée.",
   "exchangeDeadlineCleared": "Échéance retirée.",
-  "@exchangeUnread": {
-    "description": "Marqueur de fil non lu (X5) — lu par les lecteurs d'écran, la pastille ne l'étant pas."
-  },
   "exchangeAnonymous": "Membre supprimé",
   "exchangeDeadlineLabel": "Échéance : {date}",
   "@exchangeDeadlineLabel": {
@@ -628,7 +604,6 @@
   "exchangeThreadEmpty": "Aucun message pour l'instant.",
   "exchangeMessagePlaceholder": "Écrire un message…",
   "exchangeDecidedBanner": "Décision tranchée",
-  "exchangeValidateOption": "Valider cette option",
   "exchangeChooseOption": "Valider mon choix",
   "exchangeChangeChoice": "Changer mon choix",
   "exchangeMyChoice": "votre choix",
@@ -686,33 +661,13 @@
     }
   },
   "exchangeConflict": "Cette décision est déjà tranchée.",
-  "exchangeClose": "Clôturer",
-  "exchangeCloseConfirmTitle": "Clore définitivement ?",
-  "exchangeCloseConfirmBody": "L'échange « {title} » sera clos et ne pourra plus être rouvert. Les membres concernés en seront informés.",
-  "@exchangeCloseConfirmBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "exchangeClosed": "Échange clôturé.",
-  "exchangeCreate": "Créer",
-  "exchangeCreated": "Échange créé.",
-  "exchangeFieldTitle": "Titre",
   "exchangeFieldBody": "Message ou contexte (optionnel)",
-  "exchangeChooseChild": "Enfant concerné",
-  "exchangeFieldDeadline": "Échéance (optionnelle)",
-  "exchangeNoDeadline": "Aucune échéance",
-  "exchangeFieldOptions": "Options",
-  "exchangeOptionLabel": "Option",
-  "exchangeAddOption": "Ajouter une option",
-  "exchangeOptionsHint": "Une décision requiert au moins deux options.",
   "notificationsTitle": "Notifications",
   "notificationsEmailSection": "Notifications e-mail",
   "notifCategoryCustody": "Garde",
   "notifCategoryAgenda": "Agenda",
-  "notifCategoryExchanges": "Échanges",
+  "notifCategoryExchanges": "Messages",
   "notifCategoryInvitation": "Invitations",
   "notifCategoryExpenses": "Dépenses",
   "notificationsPushSection": "Notifications sur ce téléphone",
@@ -794,5 +749,196 @@
   "privacyDeleteButton": "Supprimer mon compte",
   "privacyDeleteConfirmTitle": "Supprimer définitivement ?",
   "privacyDeleteConfirmBody": "Cette action est irréversible : votre compte sera anonymisé et vous serez déconnecté.",
-  "privacyDeleteConfirm": "Supprimer"
+  "privacyDeleteConfirm": "Supprimer",
+  "messagesTitle": "Messages",
+  "messagesBadge": "{count, plural, one{Une chose vous attend} other{{count} choses vous attendent}}",
+  "@messagesBadge": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesSegmentDaily": "Au quotidien",
+  "messagesSegmentTopics": "À suivre · {count}",
+  "@messagesSegmentTopics": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesComposerHint": "Un mot pour {name}…",
+  "@messagesComposerHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesComposerHintFamily": "Un mot pour la famille…",
+  "messagesComposerFollow": "Suivre jusqu'à une date",
+  "messagesComposerSend": "Envoyer",
+  "messagesConcerns": "Concerne",
+  "messagesWholeFamily": "Toute la famille",
+  "messagesMemoSent": "Mot envoyé.",
+  "messagesReplySent": "Réponse envoyée.",
+  "messagesFeedEmpty": "Aucun mot pour le moment.",
+  "messagesArchivedEmpty": "Aucun mot archivé.",
+  "messagesToday": "Aujourd'hui",
+  "messagesYesterday": "Hier",
+  "messagesNew": "Nouveau",
+  "messagesUnreadSemantics": "Non lu",
+  "messagesReplies": "{count, plural, one{1 réponse} other{{count} réponses}} · dernière de {name}",
+  "@messagesReplies": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesReply": "Répondre",
+  "messagesReplyHint": "Votre réponse…",
+  "messagesAcknowledge": "Bien noté",
+  "messagesAcknowledged": "Bien noté par {names}",
+  "@messagesAcknowledged": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesYou": "vous",
+  "messagesMore": "Plus d'actions",
+  "messagesMenuFollow": "Suivre jusqu'à une date",
+  "messagesMenuCopy": "Copier le texte",
+  "messagesCopied": "Texte copié.",
+  "messagesPending": "En attente d'envoi",
+  "messagesShowArchived": "Voir les mots archivés",
+  "messagesHideArchived": "Revenir aux mots récents",
+  "messagesArchivedTitle": "Mots archivés",
+  "messagesNextTopic": "Prochain sujet",
+  "messagesTopicsEmpty": "Rien à suivre pour le moment.",
+  "messagesTopicsIntro": "Ce qui engage les mois à venir, rangé par date — pas par dernier message.",
+  "messagesNewTopic": "Nouveau sujet à suivre",
+  "messagesSettledRecently": "Réglés récemment",
+  "messagesHorizonOverdue": "En retard",
+  "messagesHorizonThisWeek": "Cette semaine",
+  "messagesHorizonNext3Months": "D'ici 3 mois",
+  "messagesHorizonLater": "Plus tard",
+  "messagesHorizonUndated": "Sans date",
+  "messagesTypeDiscussion": "À discuter",
+  "messagesTypeDecision": "À décider",
+  "messagesTypeTodo": "À faire",
+  "messagesTypeAppointment": "Rendez-vous",
+  "messagesStateAwaitingMe": "Votre réponse est attendue",
+  "messagesStateAwaitingOther": "En attente de {name}",
+  "@messagesStateAwaitingOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesStateAssignedTo": "Pris en charge par {name}",
+  "@messagesStateAssignedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesStateUnassigned": "Personne n'est désigné",
+  "messagesStateOptionsNoChoice": "{count, plural, one{{count} option} other{{count} options}} · aucun choix",
+  "@messagesStateOptionsNoChoice": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesStateMessages": "{count, plural, =0{Aucun message} one{1 message} other{{count} messages}}",
+  "@messagesStateMessages": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesInDays": "{count, plural, one{demain} other{dans {count} jours}}",
+  "@messagesInDays": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesInMonths": "{count, plural, one{dans 1 mois} other{dans {count} mois}}",
+  "@messagesInMonths": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesDeadlineShort": "avant le {date}",
+  "@messagesDeadlineShort": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesDateSemantics": "{date}, {relative}",
+  "@messagesDateSemantics": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesSettled": "Réglé",
+  "messagesDecided": "Décidé",
+  "messagesTopicSheetTitle": "Nouveau sujet à suivre",
+  "messagesPromoteTitle": "Suivre ce mot jusqu'à une date",
+  "messagesPromoteHint": "Le texte du mot devient la description du sujet.",
+  "messagesFieldTitle": "Titre du sujet",
+  "messagesFieldType": "Type",
+  "messagesFieldConcerned": "Date concernée",
+  "messagesFieldDeadline": "Réponse avant",
+  "messagesFieldOptions": "Options · au moins deux",
+  "messagesOptionLabel": "Option {index}",
+  "@messagesOptionLabel": {
+    "placeholders": {
+      "index": {
+        "type": "num"
+      }
+    }
+  },
+  "messagesAddOption": "Ajouter une option",
+  "messagesNoDate": "Aucune",
+  "messagesClearDate": "Retirer la date",
+  "messagesOpenTopic": "Ouvrir le sujet",
+  "messagesPromoteSubmit": "Passer à suivre",
+  "messagesTopicCreated": "Sujet ouvert.",
+  "messagesPromoted": "Le mot est passé à suivre.",
+  "messagesMarkDone": "Marquer réglé",
+  "messagesMarkedDone": "Sujet réglé.",
+  "messagesReopen": "Rouvrir",
+  "messagesReopened": "Sujet rouvert.",
+  "messagesConcernedLabel": "Date concernée : {date}",
+  "@messagesConcernedLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesNothingAwaits": "Rien ne vous attend."
 }

@@ -1,0 +1,36 @@
+{# Carte d'un sujet à suivre (refonte §3.2) : la vignette mois/jour dit QUAND, la ligne d'état
+   « où on en est ». La date de référence est la date concernée, à défaut l'échéance. #}
+{% set ref = topic.concernedStart ?? topic.deadline %}
+{% set soon = topic.horizon in ['overdue', 'this_week'] %}
+{% set stateTone = topic.stateKey == 'awaiting_me' ? 'urgent' : (topic.stateKey == 'assigned_to' ? 'positive' : 'muted') %}
+<a class="topic-card {{ extra ? 'topic-card--extra' }} {{ topic.hasUnread ? 'topic-card--unread' }}" href="{{ path('app_messages_topic', { id: topic.id }) }}" id="topic-card-{{ topic.id }}">
+    {% if ref %}
+        {% set d = messages_topic_date(ref, timezone) %}
+        <span class="topic-card__date {{ soon ? 'topic-card__date--soon' }}" aria-hidden="true">
+            <span class="topic-card__month">{{ d.month }}</span>
+            <span class="topic-card__day">{{ d.day }}</span>
+        </span>
+    {% else %}
+        <span class="topic-card__date topic-card__date--none" aria-hidden="true">
+            <span class="topic-card__month">—</span>
+            <span class="topic-card__day">?</span>
+        </span>
+    {% endif %}
+    <span class="topic-card__body">
+        <strong class="topic-card__title">{{ topic.title }}</strong>
+        <span class="topic-card__meta">
+            <span class="chip chip--type-{{ topic.type }}">{{ ('messages.topic.type.' ~ topic.type)|trans }}</span>
+            <span class="chip">{{ topic.childName ?: 'messages.composer.whole_family'|trans }}</span>
+            {% if topic.status != 'open' %}
+                <span class="chip chip--settled">{{ ('messages.topic.status.' ~ topic.status)|trans }}</span>
+            {% elseif topic.concernedStart %}
+                <span class="topic-card__when">{{ d.relative ?? d.long }}</span>
+            {% elseif topic.deadline %}
+                <span class="topic-card__when">{{ 'messages.topic.before_date'|trans({ date: messages_short_date(topic.deadline, timezone) }) }}</span>
+            {% endif %}
+        </span>
+        {% if topic.stateKey %}
+            <span class="topic-card__state topic-card__state--{{ stateTone }}">{{ ('messages.topic.state.' ~ topic.stateKey)|trans(topic.stateParams) }}</span>
+        {% endif %}
+    </span>
+</a>

@@ -27,7 +27,27 @@ final exchangesListSignalProvider = StreamProvider.autoDispose<void>((ref) {
   if (family == null) return const Stream<void>.empty();
 
   return _watch(ref, ['/families/${family.familyId}/exchanges'], () {
-    ref.invalidate(familyExchangesProvider);
+    ref
+      ..invalidate(familyExchangesProvider)
+      ..invalidate(messagesAttentionProvider);
+  });
+});
+
+/// Signaux du topic des **mots** (refonte §6) : mot écrit, réponse, « Bien noté », promotion.
+///
+/// Le serveur ne l'accorde pas au rôle enfant (M-3) : son abonnement serait refusé, on ne l'ouvre
+/// donc pas — [watchMemos] vaut `false` pour lui.
+final memosSignalProvider = StreamProvider.autoDispose.family<void, bool>((
+  ref,
+  watchMemos,
+) {
+  final family = ref.watch(familyContextProvider);
+  if (family == null || !watchMemos) return const Stream<void>.empty();
+
+  return _watch(ref, ['/families/${family.familyId}/memos'], () {
+    ref
+      ..invalidate(familyMemosProvider)
+      ..invalidate(messagesAttentionProvider);
   });
 });
 
@@ -46,7 +66,8 @@ final exchangeDetailSignalProvider = StreamProvider.autoDispose
         () {
           ref
             ..invalidate(exchangeDetailProvider(exchangeId))
-            ..invalidate(familyExchangesProvider);
+            ..invalidate(familyExchangesProvider)
+            ..invalidate(messagesAttentionProvider);
         },
       );
     });

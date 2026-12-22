@@ -20,6 +20,7 @@ final class PwaController extends AbstractController
     private const array PRECACHE_ASSETS = [
         'app.js',
         'styles/app.css',
+        'styles/messages.css',
         'fonts/BricolageGrotesque.ttf',
         'fonts/HankenGrotesk.ttf',
         'icons/icon-192.png',

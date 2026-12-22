@@ -79,7 +79,8 @@ final class NotificationEmitter
         array $payloadRefs = [],
     ): void {
         try {
-            if (!$recipient->can($type->rightDomain(), RightLevel::View)) {
+            if (!$recipient->can($type->rightDomain(), RightLevel::View)
+                || ($type->adultsOnly() && $recipient->getRole()->isChild())) {
                 return;
             }
             $this->dispatch($type, $family, $recipient, $factId, $payloadRefs);

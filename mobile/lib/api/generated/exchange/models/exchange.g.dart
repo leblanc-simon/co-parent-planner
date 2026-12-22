@@ -11,8 +11,12 @@ Exchange _$ExchangeFromJson(Map<String, dynamic> json) {
     json,
     disallowNullValues: const [
       'id',
-      'type',
-      'title',
+      'nature',
+      'stateParams',
+      'lastActivityAt',
+      'acknowledgedBy',
+      'canAcknowledge',
+      'unreadReplyCount',
       'status',
       'overdue',
       'createdAt',
@@ -29,12 +33,13 @@ Exchange _$ExchangeFromJson(Map<String, dynamic> json) {
     id: Exchange._presentValue(json, 'id') == null
         ? ""
         : Exchange._read_id(Exchange._presentValue(json, 'id') as Object),
-    type: Exchange._presentValue(json, 'type') == null
-        ? ""
-        : Exchange._read_type(Exchange._presentValue(json, 'type') as Object),
-    title: Exchange._presentValue(json, 'title') == null
-        ? ""
-        : Exchange._read_title(Exchange._presentValue(json, 'title') as Object),
+    nature: Exchange._presentValue(json, 'nature') == null
+        ? "topic"
+        : Exchange._read_nature(
+            Exchange._presentValue(json, 'nature') as Object,
+          ),
+    type: json['type'] as String?,
+    title: json['title'] as String?,
     body: json['body'] as String?,
     childId: json['childId'] as String?,
     childName: json['childName'] as String?,
@@ -42,6 +47,36 @@ Exchange _$ExchangeFromJson(Map<String, dynamic> json) {
     authorName: json['authorName'] as String?,
     authorColor: json['authorColor'] as String?,
     deadline: json['deadline'] as String?,
+    concernedStart: json['concernedStart'] as String?,
+    concernedEnd: json['concernedEnd'] as String?,
+    assigneeMembershipId: json['assigneeMembershipId'] as String?,
+    assigneeName: json['assigneeName'] as String?,
+    remindOn: json['remindOn'] as String?,
+    horizon: json['horizon'] as String?,
+    stateKey: json['stateKey'] as String?,
+    stateParams: (json['stateParams'] as Map<String, dynamic>?)?.map(
+      (k, e) => MapEntry(k, e as String),
+    ),
+    promotedAt: json['promotedAt'] as String?,
+    lastActivityAt: Exchange._presentValue(json, 'lastActivityAt') == null
+        ? ""
+        : Exchange._read_lastActivityAt(
+            Exchange._presentValue(json, 'lastActivityAt') as Object,
+          ),
+    acknowledgedBy: (json['acknowledgedBy'] as List<dynamic>?)
+        ?.map((e) => AcknowledgementView.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    myAcknowledgedAt: json['myAcknowledgedAt'] as String?,
+    canAcknowledge: Exchange._presentValue(json, 'canAcknowledge') == null
+        ? false
+        : Exchange._read_canAcknowledge(
+            Exchange._presentValue(json, 'canAcknowledge') as Object,
+          ),
+    unreadReplyCount: Exchange._presentValue(json, 'unreadReplyCount') == null
+        ? 0
+        : Exchange._read_unreadReplyCount(
+            Exchange._presentValue(json, 'unreadReplyCount') as Object,
+          ),
     status: Exchange._presentValue(json, 'status') == null
         ? ""
         : Exchange._read_status(
@@ -97,8 +132,9 @@ Exchange _$ExchangeFromJson(Map<String, dynamic> json) {
 
 Map<String, dynamic> _$ExchangeToJson(Exchange instance) => <String, dynamic>{
   'id': ?Exchange._write_id(instance.id),
-  'type': ?Exchange._write_type(instance.type),
-  'title': ?Exchange._write_title(instance.title),
+  'nature': ?Exchange._write_nature(instance.nature),
+  'type': ?instance.type,
+  'title': ?instance.title,
   'body': ?instance.body,
   'childId': ?instance.childId,
   'childName': ?instance.childName,
@@ -106,6 +142,22 @@ Map<String, dynamic> _$ExchangeToJson(Exchange instance) => <String, dynamic>{
   'authorName': ?instance.authorName,
   'authorColor': ?instance.authorColor,
   'deadline': ?instance.deadline,
+  'concernedStart': ?instance.concernedStart,
+  'concernedEnd': ?instance.concernedEnd,
+  'assigneeMembershipId': ?instance.assigneeMembershipId,
+  'assigneeName': ?instance.assigneeName,
+  'remindOn': ?instance.remindOn,
+  'horizon': ?instance.horizon,
+  'stateKey': ?instance.stateKey,
+  'stateParams': ?instance.stateParams,
+  'promotedAt': ?instance.promotedAt,
+  'lastActivityAt': ?Exchange._write_lastActivityAt(instance.lastActivityAt),
+  'acknowledgedBy': ?instance.acknowledgedBy?.map((e) => e.toJson()).toList(),
+  'myAcknowledgedAt': ?instance.myAcknowledgedAt,
+  'canAcknowledge': ?Exchange._write_canAcknowledge(instance.canAcknowledge),
+  'unreadReplyCount': ?Exchange._write_unreadReplyCount(
+    instance.unreadReplyCount,
+  ),
   'status': ?Exchange._write_status(instance.status),
   'decidedOptionId': ?instance.decidedOptionId,
   'overdue': ?Exchange._write_overdue(instance.overdue),

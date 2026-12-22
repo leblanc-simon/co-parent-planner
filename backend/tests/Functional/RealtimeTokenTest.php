@@ -86,7 +86,10 @@ final class RealtimeTokenTest extends ApiAuthTestCase
                 ['match' => '/families/'.$familyId.'/custody'],
                 ['match' => '/families/'.$familyId.'/agenda'],
                 ['match' => '/families/'.$familyId.'/exchanges'],
+                // Refonte messagerie (M-3) : les mots ont leurs topics, réservés aux adultes.
+                ['match' => '/families/'.$familyId.'/memos'],
                 ['match' => '/families/'.$familyId.'/exchanges/:exchangeId', 'match_type' => 'urlpattern'],
+                ['match' => '/families/'.$familyId.'/memos/:exchangeId', 'match_type' => 'urlpattern'],
             ],
         ]], $payload['authorization_details'] ?? null);
     }

@@ -11,6 +11,7 @@ use App\Enum\NotificationCategory;
 use App\Enum\NotificationStatus;
 use App\Enum\NotificationType;
 use App\Message\SendNotification;
+use App\Repository\ChildRepository;
 use App\Repository\FamilyRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\NotificationDispatchRepository;
@@ -44,6 +45,7 @@ final class SendNotificationHandler
         private readonly FamilyRepository $families,
         private readonly NotificationDispatchRepository $dispatches,
         private readonly MembershipRepository $memberships,
+        private readonly ChildRepository $children,
         private readonly Household $household,
         private readonly \App\Service\Notification\QuietHours $quietHours,
         private readonly \App\Service\Notification\LocaleResolver $localeResolver,
@@ -113,11 +115,11 @@ final class SendNotificationHandler
 
     private function compose(SendNotification $message, NotificationType $type, string $to, string $locale, \DateTimeZone $tz): TemplatedEmail
     {
-        $title = $message->payloadRefs['title'] ?? '';
-        $subject = $this->translator->trans('email.notif.'.$type->value.'.subject', ['title' => $title], 'messages', $locale);
+        $params = $this->names($message->payloadRefs, $locale);
+        $subject = $this->translator->trans('email.notif.'.$type->value.'.subject', $params, 'messages', $locale);
 
         [$bodyKey, $bodyParams] = $this->body($type, $message->payloadRefs, $locale, $tz);
-        $body = $this->translator->trans($bodyKey, $bodyParams + ['title' => $title], 'messages', $locale);
+        $body = $this->translator->trans($bodyKey, $bodyParams + $params, 'messages', $locale);
 
         return (new TemplatedEmail())
             ->from(new Address($this->fromAddress, 'CoParentPlanner'))
@@ -134,6 +136,34 @@ final class SendNotificationHandler
                 'actionUrl' => $this->link($type, $message->payloadRefs),
                 'actionLabel' => $this->translator->trans('email.notif.cta', [], 'messages', $locale),
             ]);
+    }
+
+    /**
+     * Paramètres communs au sujet et au corps : titre (non chiffré) d'un sujet, nom de l'auteur et
+     * prénom de l'enfant. Les deux derniers sont des champs 🔒 : seuls leurs identifiants voyagent
+     * dans la file (refonte messagerie §7), le nom est lu ici, au rendu. Un auteur retiré depuis
+     * retombe sur « Un parent » plutôt que sur une phrase à trou.
+     *
+     * @param array<string, string> $refs
+     *
+     * @return array{title: string, author: string, child: string}
+     */
+    private function names(array $refs, string $locale): array
+    {
+        $author = '';
+        if (isset($refs['authorId']) && Uuid::isValid($refs['authorId'])) {
+            $author = $this->household->displayName($this->memberships->find(Uuid::fromString($refs['authorId'])));
+        }
+        $child = '';
+        if (isset($refs['childId']) && Uuid::isValid($refs['childId'])) {
+            $child = (string) $this->children->find(Uuid::fromString($refs['childId']))?->getFirstName();
+        }
+
+        return [
+            'title' => $refs['title'] ?? '',
+            'author' => '' !== $author ? $author : $this->translator->trans('email.notif.someone', [], 'messages', $locale),
+            'child' => $child,
+        ];
     }
 
     /**
@@ -155,6 +185,10 @@ final class SendNotificationHandler
     private function body(NotificationType $type, array $refs, string $locale, \DateTimeZone $tz): array
     {
         $key = 'email.notif.'.$type->value.'.body';
+        // Un mot rattaché à un enfant le dit (« concernant Jules ») ; jamais son texte (M-4).
+        if (\in_array($type, [NotificationType::MemoPosted, NotificationType::MemoReplied], true) && isset($refs['childId'])) {
+            return [$key.'_child', []];
+        }
         if (NotificationType::CustodyChanged !== $type
             || !isset($refs['date'], $refs['membershipId'])
             || !Uuid::isValid($refs['membershipId'])) {
@@ -198,7 +232,7 @@ final class SendNotificationHandler
         $base = rtrim($this->webBaseUrl, '/');
 
         return $base.match ($type->category()) {
-            NotificationCategory::Exchanges => '/echanges'.(isset($refs['exchangeId']) ? '?exchange='.rawurlencode($refs['exchangeId']) : ''),
+            NotificationCategory::Exchanges => '/messages'.(isset($refs['exchangeId']) ? '/sujets/'.rawurlencode($refs['exchangeId']) : ''),
             NotificationCategory::Agenda => '/agenda',
             NotificationCategory::Custody => '/garde',
             NotificationCategory::Expenses => '/depenses',

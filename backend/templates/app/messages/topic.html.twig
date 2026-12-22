@@ -1,0 +1,137 @@
+{% extends 'app/shell.html.twig' %}
+{% block title %}{{ topic.title }} · {{ 'messages.title'|trans }} · CoParentPlanner{% endblock %}
+{% set nav_active = 'messages' %}
+
+{% block main %}
+{% set open = topic.status == 'open' %}
+{% set dated = topic.type in ['todo', 'appointment'] %}
+<div class="topic-page" data-controller="messages"
+     data-messages-family-id-value="{{ family.id }}"
+     data-messages-unread-ids-value="{{ (topic.hasUnread ? [topic.id] : [])|json_encode }}"
+     data-messages-replied-label-value="{{ 'messages.memo.replied'|trans }}"
+     data-messages-done-label-value="{{ 'messages.topic.marked_done'|trans }}"
+     data-messages-reopened-label-value="{{ 'messages.topic.reopened'|trans }}"
+     data-messages-dates-label-value="{{ 'messages.topic.dates_saved'|trans }}"
+     data-messages-network-error-label-value="{{ 'messages.js.network_error'|trans }}"
+     data-messages-generic-error-label-value="{{ 'messages.js.generic_error'|trans }}">
+    <a class="topic-page__back" href="{{ path('app_messages') }}#a-suivre">{{ 'messages.topic.back'|trans }}</a>
+    <p class="form-error" data-messages-target="error" role="alert" hidden></p>
+    <p class="form-success" data-messages-target="notice" role="status" aria-live="polite" hidden></p>
+
+    <turbo-mercure-stream-source private data-controller="realtime" src="{{ mercureHub }}?{% for t in topics %}{{ loop.first ? '' : '&' }}match={{ t|url_encode }}{% endfor %}"></turbo-mercure-stream-source>
+
+    <div class="topic-page__layout">
+        <div class="topic-page__main">
+            <section class="card topic-page__card">
+                <div class="topic-page__chips">
+                    <span class="chip chip--type-{{ topic.type }}">{{ ('messages.topic.type.' ~ topic.type)|trans }}</span>
+                    <span class="chip">{{ topic.childName ?: 'messages.composer.whole_family'|trans }}</span>
+                    {% if topic.overdue %}<span class="chip chip--overdue">{{ 'horizon.overdue'|trans }}</span>{% endif %}
+                    {% if not open %}<span class="chip chip--settled">{{ ('messages.topic.status.' ~ topic.status)|trans }}</span>{% endif %}
+                </div>
+                <h1 class="topic-page__title">{{ topic.title }}</h1>
+                {% if topic.body %}<p class="topic-page__body">{{ topic.body }}</p>{% endif %}
+                <p class="topic-page__meta">{{ 'messages.topic.opened_by'|trans({ name: topic.authorName ?: 'messages.memo.deleted_member'|trans, date: messages_short_date(topic.createdAt, timezone) }) }}</p>
+                {# Une décision dit où en est le vote dans son propre bloc : pas deux phrases pour un même état. #}
+                {% if open and topic.stateKey and topic.type != 'decision' %}
+                    <p class="topic-page__state topic-card__state--{{ topic.stateKey == 'awaiting_me' ? 'urgent' : (topic.stateKey == 'assigned_to' ? 'positive' : 'muted') }}">{{ ('messages.topic.state.' ~ topic.stateKey)|trans(topic.stateParams) }}</p>
+                {% endif %}
+
+                {% if topic.type == 'decision' %}
+                    {% include 'app/messages/_decision.html.twig' %}
+                {% endif %}
+            </section>
+
+            {# ---- Fil du sujet ---- #}
+            <section class="card topic-thread" aria-labelledby="topic-thread-title">
+                <h2 id="topic-thread-title">{{ 'messages.topic.thread_title'|trans }}</h2>
+                {% if topic.messages is empty %}
+                    <p class="empty-state">{{ 'messages.topic.thread_empty'|trans }}</p>
+                {% else %}
+                    <ol class="topic-thread__list">
+                        {% for m in topic.messages %}
+                        {% set mine = m.authorMembershipId and m.authorMembershipId == activeMembership.id ~ '' %}
+                        <li class="topic-thread__item {{ mine ? 'topic-thread__item--mine' }}">
+                            <span class="avatar avatar--28" style="background: {{ m.authorColor ?: '#857E71' }}" aria-hidden="true">{{ m.authorName ? m.authorName|first|upper : '?' }}</span>
+                            <div>
+                                <div class="topic-thread__meta"><strong>{{ mine ? 'messages.memo.you'|trans : (m.authorName ?: 'messages.memo.deleted_member'|trans) }}</strong> · <time datetime="{{ m.sentAt }}">{{ messages_short_date(m.sentAt, timezone) }} {{ messages_time(m.sentAt, timezone) }}</time></div>
+                                <p class="topic-thread__text">{{ m.text }}</p>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
+                {% if canEdit %}
+                <form class="topic-thread__form" data-action="submit->messages#reply" data-exchange-id="{{ topic.id }}">
+                    <label class="sr-only" for="topic-reply">{{ 'messages.topic.thread_placeholder'|trans }}</label>
+                    <textarea id="topic-reply" name="text" rows="2" required maxlength="5000" placeholder="{{ 'messages.topic.thread_placeholder'|trans }}"></textarea>
+                    <button class="btn btn--primary" type="submit">{{ 'messages.topic.thread_send'|trans }}</button>
+                </form>
+                {% endif %}
+            </section>
+        </div>
+
+        {# ---- Repères : dates, responsable, actions ---- #}
+        <aside class="topic-page__aside">
+            <section class="topic-facts">
+                {% if referenceDate %}
+                    {% set d = messages_topic_date(referenceDate, timezone) %}
+                    <div class="topic-facts__when">
+                        <span class="topic-card__date topic-card__date--lg {{ horizonKey in ['overdue', 'this_week'] ? 'topic-card__date--soon' }}" aria-hidden="true">
+                            <span class="topic-card__month">{{ d.month }}</span>
+                            <span class="topic-card__day">{{ d.day }}</span>
+                        </span>
+                        <div>
+                            <div class="topic-facts__date">{{ d.long|capitalize }}</div>
+                            <div class="topic-facts__sub">{{ (topic.concernedStart ? 'messages.topic.concerned_date' : 'messages.topic.answer_before')|trans }}{% if d.relative %} · {{ d.relative }}{% endif %}</div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="topic-facts__sub">{{ 'horizon.undated'|trans }}</div>
+                {% endif %}
+                <dl class="topic-facts__list">
+                    {% if topic.concernedEnd %}<dt>{{ 'messages.topic.concerned_end'|trans }}</dt><dd>{{ messages_short_date(topic.concernedEnd, timezone) }}</dd>{% endif %}
+                    {% if topic.concernedStart and topic.deadline %}<dt>{{ 'messages.topic.answer_before'|trans }}</dt><dd>{{ messages_short_date(topic.deadline, timezone) }}</dd>{% endif %}
+                    {% if topic.remindOn %}<dt>{{ 'messages.topic.reminder'|trans }}</dt><dd>{{ messages_short_date(topic.remindOn, timezone) }}</dd>{% endif %}
+                    {% if dated %}<dt>{{ 'messages.topic.assignee'|trans }}</dt><dd>{{ topic.assigneeName ?: 'messages.topic.nobody'|trans }}</dd>{% endif %}
+                </dl>
+                {% if topic.concernedStart and family.hasCustody %}
+                    <a class="topic-facts__link" href="{{ path('app_garde', { month: topic.concernedStart|slice(0, 7) }) }}">{{ 'messages.topic.see_in_custody'|trans }}</a>
+                {% endif %}
+            </section>
+
+            {% if canEdit %}
+            <div class="topic-actions">
+                {% if open %}
+                <details class="topic-actions__dates">
+                    <summary class="btn btn--ghost">{{ 'messages.topic.edit_dates'|trans }}</summary>
+                    {# `''` efface une date côté serveur ; le formulaire renvoie toujours tous ses champs. #}
+                    <form data-action="submit->messages#updateDates" data-exchange-id="{{ topic.id }}" data-version="{{ topic.version }}">
+                        <div class="field"><label for="t-concerned">{{ 'messages.topic.concerned_date'|trans }}</label><input id="t-concerned" type="date" name="concernedStart" value="{{ topic.concernedStart }}"></div>
+                        <div class="field"><label for="t-concerned-end">{{ 'messages.topic.concerned_end'|trans }}</label><input id="t-concerned-end" type="date" name="concernedEnd" value="{{ topic.concernedEnd }}"></div>
+                        <div class="field"><label for="t-deadline">{{ 'messages.topic.answer_before'|trans }}</label><input id="t-deadline" type="date" name="deadline" value="{{ topic.deadline }}"></div>
+                        <div class="field"><label for="t-remind">{{ 'messages.topic.reminder'|trans }}</label><input id="t-remind" type="date" name="remindOn" value="{{ topic.remindOn }}"></div>
+                        {% if dated %}
+                        <div class="field">
+                            <label for="t-assignee">{{ 'messages.topic.assignee'|trans }}</label>
+                            <select id="t-assignee" name="assigneeMembershipId">
+                                <option value="">{{ 'messages.topic.nobody'|trans }}</option>
+                                {% for a in adults %}<option value="{{ a.id }}" {{ topic.assigneeMembershipId == a.id ? 'selected' }}>{{ a.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        <button class="btn btn--primary" type="submit">{{ 'messages.topic.save_dates'|trans }}</button>
+                    </form>
+                </details>
+                {% if topic.type != 'decision' %}
+                    <button class="btn btn--ghost" type="button" data-action="messages#markDone" data-exchange-id="{{ topic.id }}">{{ 'messages.topic.mark_done'|trans }}</button>
+                {% endif %}
+                {% elseif topic.status == 'done' %}
+                    <button class="btn btn--ghost" type="button" data-action="messages#reopen" data-exchange-id="{{ topic.id }}">{{ 'messages.topic.reopen'|trans }}</button>
+                {% endif %}
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

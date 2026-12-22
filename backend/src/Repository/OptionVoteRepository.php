@@ -62,4 +62,32 @@ class OptionVoteRepository extends ServiceEntityRepository
 
         return $tally;
     }
+
+    /**
+     * Identifiants des membres ayant voté, par échange — l'état « qui manque à l'appel » de chaque
+     * carte de la liste « À suivre » (§3.2) en **une** requête.
+     *
+     * @param list<Exchange> $exchanges
+     *
+     * @return array<string, list<string>> identifiant d'échange => identifiants de membership
+     */
+    public function voterIdsFor(array $exchanges): array
+    {
+        if ([] === $exchanges) {
+            return [];
+        }
+
+        /** @var list<array{eid: string, mid: string}> $rows */
+        $rows = $this->createQueryBuilder('v')
+            ->select('IDENTITY(v.exchange) AS eid', 'IDENTITY(v.membership) AS mid')
+            ->andWhere('v.exchange IN (:exchanges)')->setParameter('exchanges', $exchanges)
+            ->getQuery()->getResult();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row['eid']][] = $row['mid'];
+        }
+
+        return $map;
+    }
 }

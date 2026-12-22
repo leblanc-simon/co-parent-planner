@@ -27,23 +27,39 @@ email:
     notif:
         cta: "Ouvrir CoParentPlanner"
         footer: "Vous recevez cet e-mail selon vos préférences de notification. Gérez-les dans l'application."
+        # Messagerie (refonte 2026-12, M-4) : le sujet d'un e-mail reste générique — jamais le
+        # titre d'un sujet ni le texte d'un mot, qui s'afficheraient dans la liste de la boîte de
+        # réception. Le titre d'un sujet n'apparaît que dans le corps ; un mot, jamais.
+        # `{author}` et `{child}` sont résolus au rendu depuis leurs identifiants (champs 🔒).
+        someone: "Un parent"
+        memo_posted:
+            subject: "Nouveau mot de {author}"
+            body: "{author} vous a laissé un mot. Ouvrez l'application pour le lire."
+            body_child: "{author} vous a laissé un mot concernant {child}. Ouvrez l'application pour le lire."
+        memo_replied:
+            subject: "Nouvelle réponse de {author}"
+            body: "{author} a répondu à un mot. Ouvrez l'application pour lire sa réponse."
+            body_child: "{author} a répondu à un mot concernant {child}. Ouvrez l'application pour lire sa réponse."
+        topic_reminder:
+            subject: "Rappel : un sujet à suivre approche"
+            body: "Vous aviez demandé un rappel pour le sujet « {title} ». Ouvrez l'application pour le reprendre."
         exchange_message:
-            subject: "Nouveau message : {title}"
-            body: "Un nouveau message a été posté dans l'échange « {title} ». Ouvrez l'application pour le lire."
+            subject: "Nouvelle réponse de {author}"
+            body: "{author} a répondu dans le sujet « {title} ». Ouvrez l'application pour lire sa réponse."
         exchange_opened:
-            subject: "Nouvel échange : {title}"
-            body: "Un nouvel échange « {title} » a été ouvert dans votre famille."
+            subject: "Nouveau sujet à suivre"
+            body: "{author} a ouvert le sujet « {title} »."
         exchange_decided:
-            subject: "Décision prise : {title}"
+            subject: "Une décision a été prise"
             body: "La décision « {title} » a été tranchée. Ouvrez l'application pour voir l'option retenue."
         exchange_closed:
-            subject: "Échange clos : {title}"
-            body: "L'échange « {title} » a été clôturé."
+            subject: "Un sujet à suivre est réglé"
+            body: "Le sujet « {title} » est réglé."
         decision_reminder:
-            subject: "Échéance demain : {title}"
+            subject: "Une décision arrive à échéance demain"
             body: "La décision « {title} » arrive à échéance demain et n'est pas encore tranchée."
         decision_overdue:
-            subject: "En retard : {title}"
+            subject: "Une décision est en retard"
             body: "La décision « {title} » a dépassé son échéance sans être tranchée."
         agenda_event_created:
             subject: "Nouvel événement : {title}"
@@ -82,24 +98,34 @@ email:
 # Google et Apple ; `{title}` est le titre non chiffré de la ressource, celui qu'affiche l'e-mail.
 push:
     notif:
+        # Messagerie (M-4) : l'écran verrouillé ne montre ni titre de sujet, ni texte, ni nom.
+        memo_posted:
+            title: "Nouveau mot"
+            body: "Ouvrez l'application pour le lire"
+        memo_replied:
+            title: "Nouvelle réponse à un mot"
+            body: "Ouvrez l'application pour la lire"
+        topic_reminder:
+            title: "Rappel"
+            body: "Un sujet à suivre approche"
         exchange_message:
-            title: "Nouveau message"
-            body: "Dans l'échange « {title} »"
+            title: "Nouvelle réponse"
+            body: "Dans un sujet à suivre"
         exchange_opened:
-            title: "Nouvel échange"
-            body: "« {title} » vient d'être ouvert"
+            title: "Nouveau sujet à suivre"
+            body: "Ouvrez l'application pour le voir"
         exchange_decided:
             title: "Décision prise"
-            body: "« {title} » a été tranchée"
+            body: "Ouvrez l'application pour voir l'option retenue"
         exchange_closed:
-            title: "Échange clos"
-            body: "« {title} » a été clôturé"
+            title: "Sujet réglé"
+            body: "Un sujet à suivre est réglé"
         decision_reminder:
             title: "Échéance demain"
-            body: "« {title} » n'est pas encore tranchée"
+            body: "Une décision n'est pas encore tranchée"
         decision_overdue:
             title: "Décision en retard"
-            body: "« {title} » a dépassé son échéance"
+            body: "Une décision a dépassé son échéance"
         agenda_event_created:
             title: "Nouvel événement"
             body: "« {title} » ajouté à l'agenda"
@@ -304,8 +330,23 @@ exchange:
         title_required: 'Le titre est obligatoire.'
         title_too_long: 'Le titre est trop long (200 caractères maximum).'
         body_too_long: 'Le message est trop long (5000 caractères maximum).'
-        type_invalid: "Type d'échange invalide (attendu : discussion ou decision)."
-        status_invalid: 'Statut invalide (attendu : open ou decided).'
+        type_invalid: "Type de sujet invalide (attendu : discussion, decision, todo ou appointment)."
+        status_invalid: 'Statut invalide (attendu : open, decided ou done).'
+        nature_invalid: 'Nature invalide (attendu : memo ou topic).'
+        cursor_invalid: 'Curseur de pagination invalide.'
+        memo_text_required: 'Le mot ne peut pas être vide.'
+        memo_text_too_long: 'Le mot est trop long (2000 caractères maximum).'
+        memo_fields_forbidden: "Un mot n'a ni titre, ni type, ni date, ni option : passez-le à suivre pour les renseigner."
+        not_a_memo: "Cet échange n'est pas un mot."
+        not_a_topic: "Cet échange n'est pas un sujet à suivre."
+        acknowledge_own: 'On ne peut pas accuser réception de son propre mot.'
+        memo_edit_forbidden: "Ce mot ne peut plus être modifié (seul son auteur le peut, dans les 15 minutes, avant toute réponse ou accusé de réception)."
+        done_decision: 'Une décision se tranche (option retenue) : elle ne se marque pas comme réglée.'
+        concerned_invalid: 'La date concernée est invalide.'
+        concerned_end_before_start: 'La fin de la période concernée précède son début.'
+        remind_on_invalid: 'La date de rappel est invalide.'
+        assignee_invalid: 'Le responsable doit être un parent ou un beau-parent de la famille.'
+        assignee_type: 'Seul un sujet « à faire » ou un rendez-vous a un responsable.'
         options_min: 'Une décision requiert au moins deux options.'
         option_label_required: "Chaque option doit avoir un libellé."
         option_label_too_long: "Le libellé d'une option est trop long (200 caractères maximum)."
@@ -320,9 +361,12 @@ exchange:
     type:
         discussion: 'Discussion'
         decision: 'Décision'
+        todo: 'À faire'
+        appointment: 'Rendez-vous'
     status:
         open: 'Ouvert'
         decided: 'Décidé'
+        done: 'Réglé'
     overdue: 'En retard'
     whole_family: 'Toute la famille'
     empty: 'Aucun échange pour le moment.'
@@ -378,7 +422,7 @@ notification:
     category:
         custody: 'Garde'
         agenda: 'Agenda'
-        exchanges: 'Échanges'
+        exchanges: 'Messages'
         invitation: 'Invitations'
 
 # Appareils enregistrés pour le push (Lot 11)
@@ -404,3 +448,156 @@ admin:
 idempotency:
     error:
         conflict: "Cette clé d'idempotence est déjà utilisée pour une autre requête ou une opération en cours."
+
+# Refonte de la messagerie (specs/refonte-messagerie-2026-12.md §11) — écran web Messages
+nav:
+    messages: 'Messages'
+
+messages:
+    title: 'Messages'
+    eyebrow: 'Coordination'
+    no_access: "Vous n'avez pas accès aux messages de cette famille."
+    badge: '{count, plural, =0 {Rien ne vous attend} one {# chose vous attend} other {# choses vous attendent}}'
+    filter:
+        label: 'Filtrer par enfant'
+        all: 'Tous'
+    feed:
+        title: 'Au quotidien'
+        subtitle: "Les petits mots, archivés d'eux-mêmes après 30 jours"
+        archived_title: 'Mots archivés'
+        archived_subtitle: 'Les mots sans activité depuis plus de 30 jours'
+        archived_link: 'Voir les mots archivés'
+        back_link: 'Revenir aux mots récents'
+        older: 'Mots plus anciens'
+        empty: 'Aucun mot pour le moment.'
+        archived_empty: 'Aucun mot archivé.'
+    composer:
+        label: 'Écrire un mot'
+        placeholder: 'Un mot pour {name}… (devoirs, affaires oubliées, une info du jour)'
+        placeholder_family: 'Un mot pour la famille… (devoirs, affaires oubliées, une info du jour)'
+        topic_placeholder: 'Quelques mots de contexte (facultatif)'
+        concerns: 'Concerne'
+        whole_family: 'Toute la famille'
+        follow_until: "Suivre jusqu'à une date…"
+        topic_title: 'Titre du sujet'
+        topic_type: 'Type'
+        send: 'Envoyer'
+        send_topic: 'Ouvrir le sujet'
+        sent: 'Mot envoyé.'
+        topic_opened: 'Sujet ouvert.'
+    memo:
+        you: 'Vous'
+        deleted_member: 'Membre supprimé'
+        new: 'Nouveau'
+        replies_summary: '{count, plural, one {# réponse} other {# réponses}} · dernière de {name}'
+        reply: 'Répondre'
+        reply_placeholder: 'Répondre…'
+        reply_send: 'Envoyer'
+        replied: 'Réponse envoyée.'
+        acknowledge: 'Bien noté'
+        acknowledged: 'Accusé de réception envoyé.'
+        acknowledged_by: 'Bien noté par {name}'
+        acknowledged_by_me: 'Bien noté par vous'
+        promote: "Suivre jusqu'à une date"
+    promote:
+        title: 'Passer ce mot à suivre'
+        intro: 'Le mot devient un sujet : son texte en est la description, ses réponses restent dans le fil.'
+        submit: 'Passer à suivre'
+        cancel: 'Annuler'
+        done: 'Le mot est passé à suivre.'
+    topics:
+        title: 'À suivre'
+        subtitle: 'Ce qui engage les mois à venir, rangé par date — pas par dernier message.'
+        count: '{count, plural, =0 {Aucun sujet ouvert} one {# sujet ouvert} other {# sujets ouverts}}'
+        new: 'Sujet'
+        empty: 'Rien à suivre pour le moment.'
+        see_all: 'Tout voir'
+        settled_recently: 'Réglés récemment ({count})'
+        settled_title: 'Réglés récemment'
+        settled_empty: 'Aucun sujet réglé ces 30 derniers jours.'
+        back_to_open: 'Revenir aux sujets ouverts'
+        undated: 'Sans date'
+    topic:
+        back: '← Messages'
+        type:
+            discussion: 'À discuter'
+            decision: 'À décider'
+            todo: 'À faire'
+            appointment: 'Rendez-vous'
+        status:
+            done: 'Réglé'
+            decided: 'Décidé'
+        title_label: 'Titre'
+        body_label: 'Description'
+        concerned_date: 'Date concernée'
+        concerned_end: "Jusqu'au"
+        answer_before: 'Réponse avant'
+        reminder: 'Rappel'
+        assignee: 'Responsable'
+        nobody: 'Personne'
+        before_date: 'avant le {date}'
+        opened_by: 'Ouvert par {name} le {date}'
+        mark_done: 'Marquer comme réglé'
+        marked_done: 'Sujet réglé.'
+        reopen: 'Rouvrir'
+        reopened: 'Sujet rouvert.'
+        edit_dates: 'Modifier les dates'
+        save_dates: 'Enregistrer'
+        dates_saved: 'Dates enregistrées.'
+        see_in_custody: 'Voir ces dates dans la garde'
+        thread_title: 'Fil du sujet'
+        thread_empty: 'Aucun message pour le moment.'
+        thread_placeholder: 'Ajouter au fil…'
+        thread_send: 'Envoyer'
+        options_title: 'Options'
+        options_hint: 'Au moins deux options'
+        option_placeholder: "Libellé de l'option"
+        option_sub_placeholder: 'Précision (facultatif)'
+        add_option: '+ Option'
+        state:
+            awaiting_me: 'Votre réponse est attendue'
+            awaiting_other: 'En attente de {name}'
+            assigned_to: 'Pris en charge par {name}'
+            unassigned: "Personne n'est désigné"
+            options_no_choice: '{count, plural, one {# option} other {# options}} · aucun choix'
+            messages: '{count, plural, =0 {Aucun message} one {# message} other {# messages}}'
+        vote:
+            votes: '{count, plural, =0 {Aucune validation} one {# validation} other {# validations}}'
+            my_choice: 'votre choix'
+            decided: 'Décidé : {label}'
+            decided_banner: 'Décision tranchée'
+            may_settle_last: 'Tout le monde a répondu sauf vous — votre choix peut trancher la décision.'
+            may_settle: 'Votre choix peut trancher la décision.'
+            awaiting_me_and: 'Votre choix est attendu, comme celui de {names}.'
+            awaiting: 'En attente de {names}.'
+            awaiting_changeable: 'En attente de {names} — votre choix reste modifiable.'
+            submit: 'Valider mon choix'
+            change: 'Changer mon choix'
+            settle: 'Retenir cette option et clore'
+            confirm_settle_vote: 'Tous les autres membres ont voté : votre choix peut trancher définitivement cette décision. Continuer ?'
+            confirm_settle: 'Retenir cette option et clore la décision ? Cette action est irréversible.'
+            choose_first: "Choisissez d'abord l'option à retenir."
+            saved: 'Votre choix est enregistré.'
+            settled: 'Décision tranchée.'
+    js:
+        network_error: 'Connexion impossible. Réessayez.'
+        generic_error: 'Une erreur est survenue.'
+
+# Accueil (refonte messagerie §13.5). Les autres encarts de l'accueil restent à externaliser.
+home:
+    topics:
+        title: "À suivre"
+        all: "Tous les sujets →"
+        empty: "Rien à suivre pour le moment."
+
+horizon:
+    overdue: 'En retard'
+    this_week: 'Cette semaine'
+    next_3_months: "D'ici 3 mois"
+    later: 'Plus tard'
+    undated: 'Sans date'
+
+format:
+    today: "Aujourd'hui"
+    yesterday: 'Hier'
+    relative_future: '{months, plural, =0 {dans {days, plural, one {# jour} other {# jours}}} one {dans # mois} other {dans # mois}}'

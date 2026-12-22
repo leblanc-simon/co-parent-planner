@@ -24,7 +24,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * US-EX-6 — clôture / édite un échange (exchanges:edit) : clôture d'une discussion (`status=decided`),
- * forçage d'une décision (`decidedOptionId`), édition d'échéance ; réouverture interdite (§4.5).
+ * forçage d'une décision (`decidedOptionId`), dates, responsable, sujet réglé (`done`) et sa
+ * réouverture, texte d'un mot par son auteur (refonte messagerie §4) ; une décision tranchée ne se
+ * rouvre jamais (§4.5).
  * Verrou optimiste via `expectedVersion`. Fan-out détail (+ liste si passage à `decided`).
  *
  * @implements ProcessorInterface<UpdateExchangeRequest, ExchangeResource>
@@ -49,7 +51,7 @@ final class UpdateExchangeProcessor implements ProcessorInterface
 
         $ctx = $this->access->write();
         $tz = new \DateTimeZone($ctx->family->getTimezone());
-        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->family);
+        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->membership);
 
         if (null !== $data->expectedVersion) {
             try {
@@ -60,10 +62,16 @@ final class UpdateExchangeProcessor implements ProcessorInterface
         }
 
         try {
-            $becameDecided = $this->writer->applyPatch($exchange, $data);
-            if ($becameDecided) {
+            $transition = $this->writer->applyPatch($exchange, $data, $ctx->membership);
+            $action = match ($transition) {
+                'decided' => AuditAction::ExchangeClosed,
+                'done' => AuditAction::ExchangeDone,
+                'reopened' => AuditAction::ExchangeReopened,
+                default => null,
+            };
+            if (null !== $action) {
                 $this->audit->log(
-                    AuditAction::ExchangeClosed,
+                    $action,
                     $ctx->user(),
                     $ctx->family,
                     ip: $this->requestStack->getCurrentRequest()?->getClientIp(),
@@ -78,12 +86,14 @@ final class UpdateExchangeProcessor implements ProcessorInterface
         }
 
         $this->publisher->publishExchange($exchange);
-        if ($becameDecided) {
-            $this->publisher->publishList($ctx->family);
-            // Notification e-mail (Lot 7) : échange clôturé/tranché → membres habilités (hors auteur).
+        // Le statut, les dates et le responsable déplacent un sujet dans la liste « À suivre » (horizon,
+        // ligne d'état) : la liste se rafraîchit à chaque PATCH, plus seulement à la clôture.
+        $this->publisher->publishListOf($exchange);
+        if (\in_array($transition, ['decided', 'done'], true)) {
+            // Notification e-mail (Lot 7) : sujet clos, tranché ou réglé → membres habilités (hors auteur).
             $this->notifier->emit(NotificationType::ExchangeClosed, $ctx->family, $ctx->membership, (string) $exchange->getId(), [
                 'exchangeId' => (string) $exchange->getId(),
-                'title' => $exchange->getTitle(),
+                'title' => $exchange->requireTitle(),
             ]);
         }
 

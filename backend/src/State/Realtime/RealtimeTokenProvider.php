@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Enum\RightDomain;
 use App\Enum\RightLevel;
 use App\Repository\MembershipRepository;
+use App\Security\Exchanges\ExchangeAccess;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mercure\HubInterface;
@@ -109,6 +110,11 @@ final class RealtimeTokenProvider implements ProviderInterface
         if ($membership->can(RightDomain::Exchanges, RightLevel::View)) {
             $topics['exact'][] = \sprintf('/families/%s/exchanges', $familyId);
             $topics['urlpattern'][] = \sprintf('/families/%s/exchanges/:exchangeId', $familyId);
+            // Mots du quotidien (refonte messagerie, M-3) : jamais accordés au rôle enfant.
+            if (ExchangeAccess::canSeeMemos($membership)) {
+                $topics['exact'][] = \sprintf('/families/%s/memos', $familyId);
+                $topics['urlpattern'][] = \sprintf('/families/%s/memos/:exchangeId', $familyId);
+            }
         }
 
         return $topics;

@@ -6,7 +6,7 @@ import 'package:coparentplanner/features/auth/data/auth_repository.dart';
 import 'package:coparentplanner/features/children/data/children_repository.dart';
 import 'package:coparentplanner/features/custody/data/custody_repository.dart';
 import 'package:coparentplanner/features/depenses/data/expense_repository.dart';
-import 'package:coparentplanner/features/exchanges/data/exchanges_repository.dart';
+import 'package:coparentplanner/features/messages/data/exchanges_repository.dart';
 import 'package:coparentplanner/features/family/data/family_repository.dart';
 import 'package:coparentplanner/features/members/data/members_repository.dart';
 import 'package:coparentplanner/features/notifications/data/notification_prefs_repository.dart';
@@ -85,3 +85,9 @@ MockMembersRepository membersRepositoryWithRights(
 }
 
 class MockDeviceRegistration extends Mock implements DeviceRegistration {}
+
+/// Valeurs de repli des arguments nommés du dépôt des messages (`any(named: …)` de mocktail).
+void registerMessagesFallbacks() {
+  registerFallbackValue((membershipId: null, name: null, color: null));
+  registerFallbackValue(const TopicDraft(type: 'discussion', title: ''));
+}

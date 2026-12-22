@@ -17,10 +17,10 @@ use App\Enum\MembershipStatus;
 use App\Enum\UserStatus;
 use App\Message\SendDeadlineReminders;
 use App\Message\SendNotification;
+use App\Tests\Support\QueuedMessagesTrait;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -30,6 +30,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 final class DeadlineReminderLot7Test extends ApiAuthTestCase
 {
     use ClockSensitiveTrait;
+
+    use QueuedMessagesTrait;
 
     private function decision(Family $family, ExchangeStatus $status, ?string $deadline): Exchange
     {
@@ -79,18 +81,12 @@ final class DeadlineReminderLot7Test extends ApiAuthTestCase
         self::assertInstanceOf(MessageBusInterface::class, $bus);
         $bus->dispatch(new SendDeadlineReminders());
 
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
         $mine = (string) $this->parent->getId();
-        $out = [];
-        foreach ($transport->getSent() as $envelope) {
-            $message = $envelope->getMessage();
-            if ($message instanceof SendNotification && $message->recipientUserId === $mine) {
-                $out[] = $message;
-            }
-        }
 
-        return $out;
+        return array_values(array_filter(
+            self::queuedMessages(SendNotification::class),
+            static fn (SendNotification $message): bool => $message->recipientUserId === $mine,
+        ));
     }
 
     public function testOverdueAndUpcomingAndDecided(): void

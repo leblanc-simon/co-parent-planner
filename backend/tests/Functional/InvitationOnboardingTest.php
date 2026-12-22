@@ -18,7 +18,6 @@ use App\Message\SendAuthEmail;
 use App\Security\Auth\TokenHasher;
 use App\Security\Encryption\BlindIndexHasher;
 use Symfony\Component\Clock\Clock;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -85,11 +84,7 @@ final class InvitationOnboardingTest extends ApiAuthTestCase
 
     private function assertNoVerificationEmailSent(): void
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        foreach ($transport->getSent() as $envelope) {
-            self::assertNotInstanceOf(SendAuthEmail::class, $envelope->getMessage(), 'Aucun e-mail de vérification ne doit être émis sur le parcours d\'invitation.');
-        }
+        self::assertQueuedMessageCount(0, 'async', SendAuthEmail::class, 'Aucun e-mail de vérification ne doit être émis sur le parcours d\'invitation.');
     }
 
     /**

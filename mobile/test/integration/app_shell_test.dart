@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/members/data/members_repository.dart';
+import 'package:coparentplanner/features/messages/application/exchanges_realtime.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/fakes.dart';
@@ -138,6 +139,10 @@ void main() {
           ),
           currentUserIdProvider.overrideWithValue('u-test'),
           membersRepositoryProvider.overrideWithValue(membersRepo),
+          // Pas de hub Mercure en test : la connexion laisserait une minuterie.
+          memosSignalProvider.overrideWith(
+            (ref, watch) => const Stream.empty(),
+          ),
           familyContextProvider.overrideWith(
             () => _FamilyStub(
               FamilyContext(

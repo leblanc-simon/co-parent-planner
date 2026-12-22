@@ -537,6 +537,18 @@ abstract class AppL10n {
   /// **'Rien à suivre pour le moment.'**
   String get homeTopicsEmpty;
 
+  /// No description provided for @homeMemosTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mots à noter'**
+  String get homeMemosTitle;
+
+  /// No description provided for @homeMemosAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les mots'**
+  String get homeMemosAll;
+
   /// No description provided for @homeNotesTitle.
   ///
   /// In fr, this message translates to:

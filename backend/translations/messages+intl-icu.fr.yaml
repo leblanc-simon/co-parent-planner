@@ -592,6 +592,9 @@ home:
         title: "À suivre"
         all: "Tous les sujets →"
         empty: "Rien à suivre pour le moment."
+    memos:
+        title: "Mots à noter"
+        all: "Tous les mots →"
 
 horizon:
     overdue: 'En retard'

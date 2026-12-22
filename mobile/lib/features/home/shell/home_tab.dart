@@ -3,11 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../api/generated/exports.dart' as api;
+import '../../../core/error/api_exception.dart';
+import '../../../core/error/error_text.dart';
+import '../../../core/session/session_scope.dart';
+import '../../../core/sync/outbox_queued_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shapes.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/util/civil_date.dart';
 import '../../../core/util/date_labels.dart';
+import '../../../core/util/detached_providers.dart';
+import '../../../core/widgets/initial_avatar.dart';
 import '../../../core/widgets/large_title_header.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routing/routes.dart';
@@ -25,6 +31,7 @@ import '../../messages/presentation/messages_screen.dart';
 import '../../messages/presentation/topic_card.dart';
 import '../../family/application/family_context.dart';
 import '../../family/presentation/family_switcher.dart';
+import '../../members/data/members_repository.dart';
 import 'settings_tab.dart';
 
 /// US-HOME-1 : accueil = perspective de la famille active + encarts en etat vide
@@ -93,6 +100,7 @@ class HomeTab extends ConsumerWidget {
             const _ExchangesCard(),
             const SizedBox(height: 16),
             const _TopicsSection(),
+            const _PendingMemosSection(),
             _EmptyCard(title: l.homeNotesTitle, message: l.homeNotesEmpty),
           ],
         ),
@@ -536,6 +544,197 @@ class _TopicsSection extends ConsumerWidget {
                 ),
             ],
         ],
+      ),
+    );
+  }
+}
+
+/// Encart « Mots à noter » : les mots reçus sans « Bien noté », à noter d'ici. Masqué quand il n'y
+/// en a pas, sans accès aux échanges, et pour un enfant (le serveur ne lui sert aucun mot, M-3).
+class _PendingMemosSection extends ConsumerWidget {
+  const _PendingMemosSection();
+
+  static const _shown = 5;
+
+  Future<void> _acknowledge(
+    BuildContext context,
+    WidgetRef ref,
+    api.Exchange memo,
+  ) async {
+    final family = ref.read(familyContextProvider);
+    final userId = ref.read(currentUserIdProvider);
+    if (family == null || userId == null) return;
+    final l = AppL10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final providers = context.providers;
+    try {
+      await ref
+          .read(exchangesRepositoryProvider)
+          .acknowledge(userId, family.familyId, memo.id);
+      messenger.showSnackBar(SnackBar(content: Text(l.messagesAcknowledge)));
+    } on OutboxQueuedException {
+      messenger.showSnackBar(SnackBar(content: Text(l.offlineQueued)));
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(errorText(context, e))));
+      }
+    } finally {
+      providers
+        ..invalidate(pendingMemosProvider)
+        ..invalidate(familyMemosProvider)
+        ..invalidate(messagesAttentionProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppL10n.of(context);
+    final role = ref
+        .watch(familyMembersProvider)
+        .maybeWhen(
+          data: (m) => m.where((x) => x.self).firstOrNull?.role,
+          orElse: () => null,
+        );
+    ref.watch(memosSignalProvider(role != null && role != 'child'));
+    final memos =
+        ref.watch(pendingMemosProvider).asData?.value ?? const <api.Exchange>[];
+    if (memos.isEmpty) return const SizedBox.shrink();
+
+    void openAll() => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const MessagesScreen()));
+
+    return Padding(
+      key: const ValueKey('home-memos'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2, right: 2, bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.homeMemosTitle.toUpperCase(),
+                    style: AppTypography.eyebrow,
+                  ),
+                ),
+                InkWell(
+                  key: const ValueKey('home-memos-all'),
+                  onTap: openAll,
+                  child: Text(
+                    l.homeMemosAll,
+                    style: const TextStyle(
+                      fontFamily: AppFonts.body,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final memo in memos.take(_shown))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _PendingMemoTile(
+                memo: memo,
+                onTap: openAll,
+                onAcknowledge: () => _acknowledge(context, ref, memo),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Un mot à noter, en bref : auteur, date, texte sur trois lignes et « Bien noté ».
+class _PendingMemoTile extends StatelessWidget {
+  const _PendingMemoTile({
+    required this.memo,
+    required this.onTap,
+    required this.onAcknowledge,
+  });
+
+  final api.Exchange memo;
+  final VoidCallback onTap;
+  final VoidCallback onAcknowledge;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final at = localInstant(memo.createdAt);
+    final author = memo.authorName ?? l.exchangeAnonymous;
+
+    return InkWell(
+      key: ValueKey('home-memo-${memo.id}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                InitialAvatar.from(
+                  hexColor: memo.authorColor,
+                  label: author,
+                  size: 24,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    author,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                if (at != null) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    memoStamp(l, at, DateTime.now()),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+                if (memo.childName != null) ...[
+                  const SizedBox(width: 6),
+                  MessagesChip(label: memo.childName!),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              memo.body ?? '',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: AppColors.ink,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: ValueKey('home-memo-ack-${memo.id}'),
+                onPressed: onAcknowledge,
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                icon: const Icon(Icons.check, size: 18),
+                label: Text(l.messagesAcknowledge),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

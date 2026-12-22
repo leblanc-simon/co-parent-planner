@@ -137,6 +137,17 @@ test('Messages à deux : mot en direct, « Bien noté », réponse non lue dépl
   await expect(replies.locator('summary')).toContainText('1 réponse · dernière de Marc Messages');
   await expect(replies).toContainText('Il a fini ses fiches.');
 
+  // ---- Accueil : seul le mot encore à noter y figure, et « Bien noté » l'en retire ----
+  const second = `Le doudou est resté à la maison ${stamp}`;
+  await page.fill('#memo-composer textarea[name="body"]', second);
+  await page.locator('#memo-composer button[type="submit"]').click();
+  await waitForSaved(page);
+  await marc.goto('/');
+  await expect(marc.locator('.home-memos .memo-brief')).toHaveCount(1);
+  await expect(marc.locator('.home-memos')).toContainText(second);
+  await marc.locator('.home-memos .memo-brief__ack').click();
+  await expect(marc.locator('.home-memos')).toHaveCount(0);
+
   await contextB.close();
 });
 

@@ -106,8 +106,38 @@ final class MessagesWebTest extends WebTestCase
 
         $client->request('GET', '/messages/sujets/'.$memo->getId());
         self::assertResponseStatusCodeSame(404);
+        self::assertCount(0, $client->request('GET', '/')->filter('.home-memos'), 'Ni sur l\'accueil (M-3).');
         $client->request('GET', '/messages/sujets/'.$topic->getId());
         self::assertResponseIsSuccessful();
+    }
+
+    /** Accueil : les mots reçus sans « Bien noté », entre « À suivre » et les notes. */
+    public function testHomeListsMemosAwaitingAcknowledgement(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$alice, $marc] = $this->seedFamily();
+        $this->memo($marc, 'Mot à noter.');
+        $read = $this->memo($marc, 'Lu mais pas noté.');
+        $this->markRead($alice, $read);
+        $this->memo($alice, 'Mon propre mot.');
+        $acked = $this->memo($marc, 'Déjà noté.');
+        $this->em()->persist((new ExchangeRead($alice, $acked, Clock::get()->now()))->acknowledge(Clock::get()->now()));
+        $this->em()->flush();
+        $this->login($client, 'alice@example.com');
+
+        $crawler = $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        $block = $crawler->filter('.home-memos');
+        self::assertCount(2, $block->filter('.memo-brief'));
+        self::assertStringContainsString('Mot à noter.', $block->text());
+        self::assertStringContainsString('Lu mais pas noté.', $block->text(), 'Lire ne vaut pas « Bien noté » (M-2).');
+        self::assertCount(2, $block->filter('button[data-action="messages#acknowledge"]'));
+        self::assertCount(1, $crawler->filterXPath('//section[contains(@class,"home-topics")]/following-sibling::section[1][contains(@class,"home-memos")]'));
+
+        // Marc n'a que le mot d'Alice à noter.
+        $this->login($client, 'marc@example.com');
+        self::assertSame(['Mon propre mot.'], $client->request('GET', '/')->filter('.memo-brief__text')->each(static fn ($n): string => $n->text()));
     }
 
     /** Un mot n'a pas de page : son lien mène au flux, sur sa carte. */

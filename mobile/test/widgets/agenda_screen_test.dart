@@ -116,6 +116,7 @@ void main() {
     when(() => membersRepo.listMembers('fam-1')).thenAnswer(
       (_) async => const [
         api.Member(id: 'mA', role: 'parent', fullName: 'Alice'),
+        api.Member(id: 'mB', role: 'step_parent', fullName: 'Bob', self: true),
         api.Member(id: 'mC', role: 'child', fullName: 'Léa'),
       ],
     );
@@ -158,7 +159,7 @@ void main() {
         'fam-1',
         title: 'Rendez-vous',
         category: 'sport',
-        responsibleMembershipId: 'mA', // 1er membre non-enfant
+        responsibleMembershipId: 'mB', // la personne qui ajoute
         wholeFamily: true,
         childIds: const [],
         allDay: false,

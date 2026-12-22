@@ -47,6 +47,7 @@ final memosSignalProvider = StreamProvider.autoDispose.family<void, bool>((
   return _watch(ref, ['/families/${family.familyId}/memos'], () {
     ref
       ..invalidate(familyMemosProvider)
+      ..invalidate(pendingMemosProvider)
       ..invalidate(messagesAttentionProvider);
   });
 });

@@ -244,6 +244,12 @@ class AppL10nFr extends AppL10n {
   String get homeTopicsEmpty => 'Rien à suivre pour le moment.';
 
   @override
+  String get homeMemosTitle => 'Mots à noter';
+
+  @override
+  String get homeMemosAll => 'Tous les mots';
+
+  @override
   String get homeNotesTitle => 'Dernières notes';
 
   @override

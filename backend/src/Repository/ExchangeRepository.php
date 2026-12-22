@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Exchange;
+use App\Entity\ExchangeRead;
 use App\Entity\Family;
 use App\Entity\Membership;
 use App\Entity\User;
@@ -121,6 +122,31 @@ class ExchangeRepository extends ServiceEntityRepository
 
         /** @var list<Exchange> $result */
         $result = $qb->getQuery()->getResult();
+
+        return $result;
+    }
+
+    /**
+     * Mots **reçus** par [$viewer] sans « Bien noté » de sa part (accueil), du plus récent au plus
+     * ancien. Hors archives, comme le flux (M-5) ; ses propres mots n'ont pas à être notés.
+     *
+     * @return list<Exchange>
+     */
+    public function listUnacknowledgedMemos(Membership $viewer, \DateTimeImmutable $now, int $limit): array
+    {
+        /** @var list<Exchange> $result */
+        $result = $this->createQueryBuilder('e')
+            ->leftJoin(ExchangeRead::class, 'r', 'WITH', 'r.exchange = e AND r.membership = :viewer')
+            ->andWhere('e.family = :family')->setParameter('family', $viewer->getFamily())
+            ->andWhere('e.nature = :memo')->setParameter('memo', ExchangeNature::Memo)
+            ->andWhere('e.lastActivityAt >= :cutoff')->setParameter('cutoff', $now->modify(self::MEMO_ARCHIVE_AFTER))
+            ->andWhere('e.authorMembership IS NULL OR e.authorMembership <> :viewer')
+            ->andWhere('r.acknowledgedAt IS NULL')
+            ->setParameter('viewer', $viewer)
+            ->orderBy('e.lastActivityAt', 'DESC')
+            ->addOrderBy('e.id', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()->getResult();
 
         return $result;
     }

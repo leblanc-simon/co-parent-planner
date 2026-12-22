@@ -77,6 +77,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
   void _refreshFeed() {
     ref
       ..invalidate(familyMemosProvider)
+      ..invalidate(pendingMemosProvider)
       ..invalidate(messagesAttentionProvider);
   }
 

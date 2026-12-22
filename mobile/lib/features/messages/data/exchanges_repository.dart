@@ -396,11 +396,25 @@ final exchangeDetailProvider = FutureProvider.family<api.Exchange, String>((
 final memosArchivedProvider = StateProvider<bool>((ref) => false);
 
 /// Flux des mots de la famille active (refonte §9), réponses comprises.
-final familyMemosProvider = FutureProvider<List<api.Exchange>>((ref) async {
+final familyMemosProvider = FutureProvider<List<api.Exchange>>(
+  (ref) => _loadMemos(ref, archived: ref.watch(memosArchivedProvider)),
+);
+
+/// Mots reçus que le membre courant n'a pas marqués « Bien noté » (accueil). Indépendant du filtre
+/// « archivés » de l'écran Messages ; `canAcknowledge` vient du serveur (ni l'auteur, ni déjà fait).
+final pendingMemosProvider = FutureProvider<List<api.Exchange>>((ref) async {
+  final memos = await _loadMemos(ref, archived: false);
+
+  return [
+    for (final m in memos)
+      if (m.canAcknowledge) m,
+  ];
+});
+
+Future<List<api.Exchange>> _loadMemos(Ref ref, {required bool archived}) async {
   final family = ref.watch(familyContextProvider);
   final userId = ref.watch(currentUserIdProvider);
   if (family == null || userId == null) return const [];
-  final archived = ref.watch(memosArchivedProvider);
   final members = ref
       .watch(familyMembersProvider)
       .maybeWhen(data: (m) => m, orElse: () => const <api.Member>[]);
@@ -418,7 +432,7 @@ final familyMemosProvider = FutureProvider<List<api.Exchange>>((ref) async {
           color: self?.displayColor,
         ),
       );
-});
+}
 
 /// Badge « ce qui m'attend » de la famille active (§3.3). `0` hors ligne : un badge périmé
 /// mentirait, un badge absent se contente de se taire.

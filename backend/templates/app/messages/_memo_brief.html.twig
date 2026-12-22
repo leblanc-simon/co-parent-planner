@@ -1,0 +1,17 @@
+{# Un mot en attente de « Bien noté », version courte pour l'accueil : ni fil, ni réponse. Le lien
+   mène à sa carte complète dans Messages. #}
+<li class="memo-brief">
+    <span class="avatar avatar--24" style="background: {{ memo.authorColor ?: '#857E71' }}" aria-hidden="true">{{ memo.authorName ? memo.authorName|first|upper : '?' }}</span>
+    <div class="memo-brief__body">
+        <div class="memo-brief__head">
+            <strong>{{ memo.authorName ?: 'messages.memo.deleted_member'|trans }}</strong>
+            <time datetime="{{ memo.createdAt }}">{{ messages_stamp(memo.createdAt, 'now'|date('c', timezone), timezone) }}</time>
+            <span class="chip">{{ memo.childName ?: 'messages.composer.whole_family'|trans }}</span>
+        </div>
+        <a class="memo-brief__text" href="{{ path('app_messages') }}#memo-{{ memo.id }}">{{ memo.body }}</a>
+        <button class="memo-brief__ack" type="button" data-action="messages#acknowledge" data-exchange-id="{{ memo.id }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            {{ 'messages.memo.acknowledge'|trans }}
+        </button>
+    </div>
+</li>

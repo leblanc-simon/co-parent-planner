@@ -154,6 +154,24 @@
                 <p class="empty-state">{{ 'home.topics.empty'|trans }}</p>
             {% endif %}
         </section>
+        {# Mots reçus sans « Bien noté » : encart absent quand tout est noté (ou pour un enfant, M-3). #}
+        {% if pendingMemos|length %}
+        <section class="card home-memos" data-controller="messages"
+                 data-messages-family-id-value="{{ activeMembership.family.id }}"
+                 data-messages-network-error-label-value="{{ 'messages.js.network_error'|trans }}"
+                 data-messages-generic-error-label-value="{{ 'messages.js.generic_error'|trans }}">
+            <div class="section-head">
+                <div class="eyebrow">{{ 'home.memos.title'|trans }}</div>
+                <a class="section-head__link" href="{{ path('app_messages') }}">{{ 'home.memos.all'|trans }}</a>
+            </div>
+            <p class="form-error" data-messages-target="error" role="alert" hidden></p>
+            <ul class="home-memos__list">
+                {% for memo in pendingMemos %}
+                    {% include 'app/messages/_memo_brief.html.twig' %}
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
         <section class="card">
             <div class="section-head">
                 <div class="eyebrow">Dernières notes</div>

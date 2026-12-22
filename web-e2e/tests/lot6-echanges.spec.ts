@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 
 import { waitForVerificationToken } from '../helpers/mailpit';
-import { waitForReload, waitForSaved } from '../helpers/page';
+import { waitForReload, waitForSaved, waitForTurboVisit } from '../helpers/page';
 
 const PASSWORD = 'MotDePasseTresLong123';
 
@@ -98,6 +98,7 @@ test('Échanges : discussion + message, décision + bascule, marqueur « en reta
   await waitForSaved(page);
 
   await page.locator('.exchange-card').filter({ hasText: 'Choix du centre aéré' }).first().click();
+  await waitForTurboVisit(page);
   await expect(page.locator('.exchange-detail__head')).toContainText('Choix du centre aéré');
 
   // Le vote se fait en DEUX gestes depuis X1 : choisir l'option (local, réversible), puis engager.

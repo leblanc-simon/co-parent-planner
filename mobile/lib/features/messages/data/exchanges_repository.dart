@@ -156,14 +156,10 @@ class ExchangesRepository {
               ? null
               : [
                   for (var i = 0; i < draft.options!.length; i++)
-                    {
-                      'label':
-                          api.ExchangePromoteRequestOptionsItemValue.fromJson(
-                            draft.options![i],
-                          ),
-                      'position': api
-                          .ExchangePromoteRequestOptionsItemValue.fromJson(i),
-                    },
+                    api.ExchangePromoteRequestOptionsItem(
+                      label: draft.options![i],
+                      position: i,
+                    ),
                 ],
         ),
       );
@@ -234,12 +230,13 @@ class ExchangesRepository {
               ? null
               : [
                   for (var i = 0; i < options.length; i++)
-                    {
-                      'label': _optionValue(options[i].label),
-                      if (options[i].sub != null && options[i].sub!.isNotEmpty)
-                        'sub': _optionValue(options[i].sub),
-                      'position': _optionValue(i),
-                    },
+                    api.ExchangeCreateExchangeRequestOptionsItem(
+                      label: options[i].label,
+                      sub: options[i].sub?.isEmpty ?? true
+                          ? null
+                          : options[i].sub,
+                      position: i,
+                    ),
                 ],
         ),
       );
@@ -394,11 +391,6 @@ final exchangeDetailProvider = FutureProvider.family<api.Exchange, String>((
   ref.watch(currentUserIdProvider); // recalcul à la bascule de compte (C22)
   return ref.watch(exchangesRepositoryProvider).detail(exchangeId);
 });
-
-/// Valeur d'une option envoyée à la création : le contrat la type en union
-/// `integer | string | null`, que le client généré représente par une enveloppe.
-api.ExchangeCreateExchangeRequestOptionsItemValue _optionValue(Object? value) =>
-    api.ExchangeCreateExchangeRequestOptionsItemValue.fromJson(value);
 
 /// Le flux des mots affiche-t-il les mots archivés (sans activité depuis 30 jours) ?
 final memosArchivedProvider = StateProvider<bool>((ref) => false);

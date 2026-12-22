@@ -54,8 +54,18 @@ const _days = [
     parentMembershipId: 'mA',
     source: 'base',
     segments: [
-      {'from': '00:00', 'to': '19:00', 'parent': 'mA', 'source': 'base'},
-      {'from': '19:00', 'to': '24:00', 'parent': 'mB', 'source': 'base'},
+      api.CustodyDaySegmentsItem(
+        from: '00:00',
+        to: '19:00',
+        parent: 'mA',
+        source: 'base',
+      ),
+      api.CustodyDaySegmentsItem(
+        from: '19:00',
+        to: '24:00',
+        parent: 'mB',
+        source: 'base',
+      ),
     ],
   ),
   api.CustodyDay(date: '2026-07-02', parentMembershipId: 'mB', source: 'base'),
@@ -66,8 +76,18 @@ const _days = [
     parentMembershipId: 'mB',
     source: 'exception',
     segments: [
-      {'from': '00:00', 'to': '19:00', 'parent': 'mB', 'source': 'exception'},
-      {'from': '19:00', 'to': '24:00', 'parent': 'mA', 'source': 'base'},
+      api.CustodyDaySegmentsItem(
+        from: '00:00',
+        to: '19:00',
+        parent: 'mB',
+        source: 'exception',
+      ),
+      api.CustodyDaySegmentsItem(
+        from: '19:00',
+        to: '24:00',
+        parent: 'mA',
+        source: 'base',
+      ),
     ],
   ),
   api.CustodyDay(date: '2026-07-04', parentMembershipId: 'mA', source: 'base'),

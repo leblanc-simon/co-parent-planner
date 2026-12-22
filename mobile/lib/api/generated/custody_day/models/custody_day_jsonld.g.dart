@@ -30,7 +30,10 @@ CustodyDayJsonld _$CustodyDayJsonldFromJson(Map<String, dynamic> json) {
             CustodyDayJsonld._presentValue(json, 'source') as Object,
           ),
     segments: (json['segments'] as List<dynamic>?)
-        ?.map((e) => Map<String, String?>.from(e as Map))
+        ?.map(
+          (e) =>
+              CustodyDayJsonldSegmentsItem.fromJson(e as Map<String, dynamic>),
+        )
         .toList(),
     additionalProperties:
         CustodyDayJsonld._extras(json, 'additionalProperties') == null
@@ -50,5 +53,5 @@ Map<String, dynamic> _$CustodyDayJsonldToJson(CustodyDayJsonld instance) =>
       'date': ?CustodyDayJsonld._write_date(instance.date),
       'parentMembershipId': ?instance.parentMembershipId,
       'source': ?CustodyDayJsonld._write_source(instance.source),
-      'segments': ?instance.segments,
+      'segments': ?instance.segments?.map((e) => e.toJson()).toList(),
     };

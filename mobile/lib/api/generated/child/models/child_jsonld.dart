@@ -3,6 +3,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../accept_invitation_request/models/accept_invitation_request_family_resource_jsonld_context.dart';
+import 'child_jsonld_info_item.dart';
 
 part 'child_jsonld.g.dart';
 
@@ -95,7 +96,7 @@ class ChildJsonld {
   final String? schoolLabel;
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final List<Map<String, String>>? info;
+  final List<ChildJsonldInfoItem>? info;
 
   /// Version (verrou optimiste) : à renvoyer en `expectedVersion` pour une édition concurrente sûre.
   @JsonKey(
@@ -176,10 +177,10 @@ class ChildJsonld {
 
   static Object? _write_version(int value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

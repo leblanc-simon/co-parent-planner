@@ -7390,9 +7390,19 @@
                         "type": "array",
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "properties": {
+                                "label": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "label",
+                                "value"
+                            ],
+                            "additionalProperties": false
                         }
                     },
                     "version": {
@@ -7545,9 +7555,19 @@
                                 "type": "array",
                                 "items": {
                                     "type": "object",
-                                    "additionalProperties": {
-                                        "type": "string"
-                                    }
+                                    "properties": {
+                                        "label": {
+                                            "type": "string"
+                                        },
+                                        "value": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "label",
+                                        "value"
+                                    ],
+                                    "additionalProperties": false
                                 }
                             },
                             "version": {
@@ -7894,12 +7914,30 @@
                         "type": "array",
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
+                            "properties": {
+                                "from": {
+                                    "type": "string"
+                                },
+                                "parent": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "source": {
+                                    "type": "string"
+                                },
+                                "to": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "from",
+                                "parent",
+                                "source",
+                                "to"
+                            ],
+                            "additionalProperties": false
                         }
                     }
                 }
@@ -7932,12 +7970,30 @@
                                 "type": "array",
                                 "items": {
                                     "type": "object",
-                                    "additionalProperties": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    }
+                                    "properties": {
+                                        "from": {
+                                            "type": "string"
+                                        },
+                                        "parent": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "source": {
+                                            "type": "string"
+                                        },
+                                        "to": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "from",
+                                        "parent",
+                                        "source",
+                                        "to"
+                                    ],
+                                    "additionalProperties": false
                                 }
                             }
                         }
@@ -8766,22 +8822,30 @@
                             "object",
                             "null"
                         ],
-                        "additionalProperties": {
-                            "anyOf": [
-                                {
-                                    "type": "boolean"
-                                },
-                                {
-                                    "type": "integer"
-                                },
-                                {
-                                    "type": "string"
-                                },
-                                {
-                                    "type": "null"
-                                }
-                            ]
-                        }
+                        "properties": {
+                            "count": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "excludeHolidays": {
+                                "type": "boolean"
+                            },
+                            "freq": {
+                                "type": "string"
+                            },
+                            "until": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "freq"
+                        ],
+                        "additionalProperties": false
                     },
                     "source": {
                         "description": "Origine de l'\u00e9l\u00e9ment : `own` (famille active) ou `linked` (famille li\u00e9e, lecture seule).",
@@ -9073,22 +9137,30 @@
                                     "object",
                                     "null"
                                 ],
-                                "additionalProperties": {
-                                    "anyOf": [
-                                        {
-                                            "type": "boolean"
-                                        },
-                                        {
-                                            "type": "integer"
-                                        },
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "type": "null"
-                                        }
-                                    ]
-                                }
+                                "properties": {
+                                    "count": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "excludeHolidays": {
+                                        "type": "boolean"
+                                    },
+                                    "freq": {
+                                        "type": "string"
+                                    },
+                                    "until": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "freq"
+                                ],
+                                "additionalProperties": false
                             },
                             "source": {
                                 "description": "Origine de l'\u00e9l\u00e9ment : `own` (famille active) ou `linked` (famille li\u00e9e, lecture seule).",
@@ -9417,19 +9489,27 @@
                         ],
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "anyOf": [
-                                    {
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "type": "string"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            }
+                            "properties": {
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "position": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "sub": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false
                         }
                     }
                 }
@@ -9499,19 +9579,27 @@
                         ],
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "anyOf": [
-                                    {
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "type": "string"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            }
+                            "properties": {
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "position": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "sub": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false
                         }
                     }
                 }

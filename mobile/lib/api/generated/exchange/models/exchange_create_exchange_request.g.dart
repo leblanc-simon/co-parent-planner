@@ -19,7 +19,13 @@ ExchangeCreateExchangeRequest _$ExchangeCreateExchangeRequestFromJson(
   concernedEnd: json['concernedEnd'] as String?,
   assigneeMembershipId: json['assigneeMembershipId'] as String?,
   remindOn: json['remindOn'] as String?,
-  options: ExchangeCreateExchangeRequest._read_options(json['options']),
+  options: (json['options'] as List<dynamic>?)
+      ?.map(
+        (e) => ExchangeCreateExchangeRequestOptionsItem.fromJson(
+          e as Map<String, dynamic>,
+        ),
+      )
+      .toList(),
   additionalProperties:
       ExchangeCreateExchangeRequest._extras(json, 'additionalProperties') ==
           null
@@ -42,5 +48,5 @@ Map<String, dynamic> _$ExchangeCreateExchangeRequestToJson(
   'concernedEnd': ?instance.concernedEnd,
   'assigneeMembershipId': ?instance.assigneeMembershipId,
   'remindOn': ?instance.remindOn,
-  'options': ?ExchangeCreateExchangeRequest._write_options(instance.options),
+  'options': ?instance.options?.map((e) => e.toJson()).toList(),
 };

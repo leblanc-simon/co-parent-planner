@@ -3,7 +3,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../accept_invitation_request/models/accept_invitation_request_family_resource_jsonld_context.dart';
-import 'event_jsonld_recurrence_value.dart';
+import 'event_jsonld_recurrence.dart';
 
 part 'event_jsonld.g.dart';
 
@@ -168,12 +168,8 @@ class EventJsonld {
   )
   final int version;
 
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: EventJsonld._read_recurrence,
-    toJson: EventJsonld._write_recurrence,
-  )
-  final Map<String, EventJsonldRecurrenceValue>? recurrence;
+  @JsonKey(includeIfNull: false)
+  final EventJsonldRecurrence? recurrence;
 
   /// Origine de l'élément : `own` (famille active) ou `linked` (famille liée, lecture seule).
   @JsonKey(
@@ -306,19 +302,6 @@ class EventJsonld {
 
   static Object? _write_version(int value) => value;
 
-  static Map<String, EventJsonldRecurrenceValue>? _read_recurrence(
-    Object? value,
-  ) => value == null
-      ? null
-      : (value as Map<String, Object?>).map(
-          (key, item) =>
-              MapEntry(key, EventJsonldRecurrenceValue.fromJson(item)),
-        );
-
-  static Object? _write_recurrence(
-    Map<String, EventJsonldRecurrenceValue>? value,
-  ) => value?.map((key, item) => MapEntry(key, item.toJson()));
-
   static String _read_source(Object value) {
     final data = (value as ({Object? value})).value;
     return data as String;
@@ -333,10 +316,10 @@ class EventJsonld {
 
   static Object? _write_editable(bool value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

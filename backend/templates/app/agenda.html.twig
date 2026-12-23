@@ -1,20 +1,20 @@
 {% extends 'app/shell.html.twig' %}
-{% block title %}Agenda · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.agenda.page_title'|trans }}{% endblock %}
 {% set nav_active = 'agenda' %}
 
 {% set catClass = {'sport':'sport','musique':'music','ecole':'school','sante':'health','autre':'other'} %}
-{% set catLabel = {'sport':'Sport','musique':'Musique','ecole':'École','sante':'Santé','autre':'Autre'} %}
+{% set catLabel = {'sport':'web.common.event_category.sport'|trans,'musique':'web.common.event_category.musique'|trans,'ecole':'web.common.event_category.ecole'|trans,'sante':'web.common.event_category.sante'|trans,'autre':'web.common.event_category.autre'|trans} %}
 
 {% block main %}
 <header class="main__header">
     <div>
-        <div class="eyebrow">Planning</div>
-        <h1>Agenda</h1>
+        <div class="eyebrow">{{ 'web.agenda.header.eyebrow'|trans }}</div>
+        <h1>{{ 'web.agenda.header.title'|trans }}</h1>
     </div>
 </header>
 
 {% if not canView %}
-    <section class="card"><p class="empty-state">Vous n'avez pas accès à l'agenda de cette famille.</p></section>
+    <section class="card"><p class="empty-state">{{ 'web.agenda.no_access'|trans }}</p></section>
 {% else %}
 <div data-controller="agenda"
      data-agenda-family-id-value="{{ family.id }}"
@@ -32,10 +32,10 @@
         <div class="garde-cal__nav">
             <strong class="garde-cal__title">{{ monthLabel }}</strong>
             <div class="garde-cal__nav-actions">
-                <a class="garde-cal__nav-btn" href="{{ path('app_agenda', { month: prevMonth }) }}" aria-label="Mois précédent">
+                <a class="garde-cal__nav-btn" href="{{ path('app_agenda', { month: prevMonth }) }}" aria-label="{{ 'web.agenda.nav.prev_month'|trans }}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                 </a>
-                <a class="garde-cal__nav-btn" href="{{ path('app_agenda', { month: nextMonth }) }}" aria-label="Mois suivant">
+                <a class="garde-cal__nav-btn" href="{{ path('app_agenda', { month: nextMonth }) }}" aria-label="{{ 'web.agenda.nav.next_month'|trans }}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                 </a>
             </div>
@@ -43,7 +43,7 @@
         <div class="agenda-filters">
             <a class="agenda-chip {{ activeCategories is empty ? 'is-active' }}"
                {% if activeCategories is empty %}aria-current="page"{% endif %}
-               href="{{ path('app_agenda', { month: monthValue }) }}">Toutes</a>
+               href="{{ path('app_agenda', { month: monthValue }) }}">{{ 'web.agenda.filter.all'|trans }}</a>
             {% for c in categories %}
                 <a class="agenda-chip pill--{{ catClass[c.value] }} {{ c.value in activeCategories ? 'is-active' }}"
                    {% if c.value in activeCategories %}aria-current="page"{% endif %}
@@ -57,7 +57,7 @@
             <label class="overlay-card">
                 <span class="overlay-card__body">
                     <span class="overlay-card__title"><i class="agenda-linked-square"></i> {{ link.name }}</span>
-                    <span class="overlay-card__sub">Événements de la famille liée</span>
+                    <span class="overlay-card__sub">{{ 'web.agenda.overlay.toggle_hint'|trans }}</span>
                 </span>
                 <span class="switch">
                     <input type="checkbox" {{ link.enabled ? 'checked' }}
@@ -75,22 +75,22 @@
     <details class="create-panel card">
         <summary class="create-panel__cta">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            Ajouter
+            {{ 'web.agenda.create.cta'|trans }}
         </summary>
         <form data-action="submit->agenda#createEvent" class="agenda-form">
             <div class="grid-2">
-                <div class="field"><label for="a-title">Titre</label><input id="a-title" name="title" required maxlength="200"></div>
-                <div class="field"><label for="a-cat">Catégorie</label>
+                <div class="field"><label for="a-title">{{ 'web.common.field.title'|trans }}</label><input id="a-title" name="title" required maxlength="200"></div>
+                <div class="field"><label for="a-cat">{{ 'web.common.field.category'|trans }}</label>
                     <select id="a-cat" name="category">{% for c in categories %}<option value="{{ c.value }}">{{ catLabel[c.value] }}</option>{% endfor %}</select>
                 </div>
-                <div class="field"><label for="a-resp">Responsable</label>
+                <div class="field"><label for="a-resp">{{ 'web.agenda.form.responsible'|trans }}</label>
                     {# Foyer (E2) : un beau-parent est présenté avec le parent qu'il accompagne. Sans
                        cette mention, une liste de quatre adultes ne dit pas de quel côté chacun se
                        range, et le responsable d'une activité se choisit au jugé. La relation est
                        portée par le beau-parent, d'où la lecture directe (sans requête inverse). #}
-                    <select id="a-resp" name="responsibleMembershipId">{% for m in parents %}<option value="{{ m.id }}">{{ m.user.fullName ?: m.user.email }}{% if m.partnerMembership %} · conjoint·e de {{ m.partnerMembership.user.fullName ?: m.partnerMembership.user.email }}{% endif %}</option>{% endfor %}</select>
+                    <select id="a-resp" name="responsibleMembershipId">{% for m in parents %}<option value="{{ m.id }}">{{ m.user.fullName ?: m.user.email }}{% if m.partnerMembership %} · {{ 'web.agenda.form.partner_of'|trans({name: m.partnerMembership.user.fullName ?: m.partnerMembership.user.email}) }}{% endif %}</option>{% endfor %}</select>
                 </div>
-                <div class="field"><label for="a-loc">Lieu</label><input id="a-loc" name="location" maxlength="255"></div>
+                <div class="field"><label for="a-loc">{{ 'web.agenda.form.location'|trans }}</label><input id="a-loc" name="location" maxlength="255"></div>
             </div>
             {# Commentaire (revue 6.2) : le gabarit savait l'AFFICHER (`.agenda-event__desc`) et
                l'API l'accepte de bout en bout (`CreateEventRequest::$description`, max 2000), mais
@@ -98,39 +98,39 @@
                d'entrer dans le système. `maxlength` aligné sur la contrainte serveur pour que la
                limite se voie avant l'envoi plutôt que sous forme de 422. #}
             <div class="field">
-                <label for="a-desc">Commentaire</label>
-                <textarea id="a-desc" name="description" rows="2" maxlength="2000" placeholder="Précisions utiles à l'autre parent (facultatif)"></textarea>
+                <label for="a-desc">{{ 'web.agenda.form.comment'|trans }}</label>
+                <textarea id="a-desc" name="description" rows="2" maxlength="2000" placeholder="{{ 'web.agenda.form.comment_placeholder'|trans }}"></textarea>
             </div>
             <fieldset class="agenda-target">
-                <legend>Concerne</legend>
-                <label><input type="checkbox" name="wholeFamily" data-action="change->agenda#toggleWholeFamily" data-agenda-target="wholeFamily"> Toute la famille</label>
+                <legend>{{ 'web.agenda.form.concerns'|trans }}</legend>
+                <label><input type="checkbox" name="wholeFamily" data-action="change->agenda#toggleWholeFamily" data-agenda-target="wholeFamily"> {{ 'web.agenda.whole_family'|trans }}</label>
                 <span class="agenda-target__children" data-agenda-target="children">
                     {% for c in children %}<label><input type="checkbox" name="childIds[]" value="{{ c.id }}"> {{ c.firstName }}</label>{% endfor %}
                 </span>
             </fieldset>
             <div class="grid-2">
-                <div class="field agenda-allday"><label><input type="checkbox" name="allDay" data-action="change->agenda#toggleAllDay" data-agenda-target="allDay"> Journée entière</label></div>
+                <div class="field agenda-allday"><label><input type="checkbox" name="allDay" data-action="change->agenda#toggleAllDay" data-agenda-target="allDay"> {{ 'web.agenda.form.all_day'|trans }}</label></div>
                 <div></div>
-                <div class="field" data-agenda-target="startTimed"><label for="a-start">Début</label><input id="a-start" name="startsAt" type="datetime-local"></div>
-                <div class="field" data-agenda-target="endTimed"><label for="a-end">Fin</label><input id="a-end" name="endsAt" type="datetime-local"></div>
-                <div class="field" data-agenda-target="startAllDay" hidden><label for="a-start-day">Date</label><input id="a-start-day" name="startsAtDay" type="date"></div>
+                <div class="field" data-agenda-target="startTimed"><label for="a-start">{{ 'web.agenda.form.start'|trans }}</label><input id="a-start" name="startsAt" type="datetime-local"></div>
+                <div class="field" data-agenda-target="endTimed"><label for="a-end">{{ 'web.agenda.form.end'|trans }}</label><input id="a-end" name="endsAt" type="datetime-local"></div>
+                <div class="field" data-agenda-target="startAllDay" hidden><label for="a-start-day">{{ 'web.agenda.form.date'|trans }}</label><input id="a-start-day" name="startsAtDay" type="date"></div>
             </div>
             <div class="grid-2">
-                <div class="field"><label for="a-freq">Récurrence</label>
+                <div class="field"><label for="a-freq">{{ 'web.agenda.form.recurrence'|trans }}</label>
                     <select id="a-freq" name="freq" data-action="change->agenda#toggleRecurrence" data-agenda-target="freq">
-                        <option value="none">Aucune (ponctuel)</option>
-                        <option value="weekly">Chaque semaine</option>
-                        <option value="biweekly">Une semaine sur deux</option>
-                        <option value="monthly">Chaque mois</option>
+                        <option value="none">{{ 'web.agenda.form.freq.none'|trans }}</option>
+                        <option value="weekly">{{ 'web.agenda.form.freq.weekly'|trans }}</option>
+                        <option value="biweekly">{{ 'web.agenda.form.freq.biweekly'|trans }}</option>
+                        <option value="monthly">{{ 'web.agenda.form.freq.monthly'|trans }}</option>
                     </select>
                 </div>
                 <div class="agenda-recurrence" data-agenda-target="recurrence" hidden>
-                    <div class="field"><label for="a-until">Jusqu'au</label><input id="a-until" name="until" type="date"></div>
-                    <div class="field"><label for="a-count">ou nombre d'occurrences</label><input id="a-count" name="count" type="number" min="1"></div>
-                    <label class="agenda-check"><input type="checkbox" name="excludeHolidays"> Exclure les vacances scolaires</label>
+                    <div class="field"><label for="a-until">{{ 'web.agenda.form.until'|trans }}</label><input id="a-until" name="until" type="date"></div>
+                    <div class="field"><label for="a-count">{{ 'web.agenda.form.count'|trans }}</label><input id="a-count" name="count" type="number" min="1"></div>
+                    <label class="agenda-check"><input type="checkbox" name="excludeHolidays"> {{ 'web.agenda.form.exclude_holidays'|trans }}</label>
                 </div>
             </div>
-            <button class="btn btn--primary" type="submit">Créer</button>
+            <button class="btn btn--primary" type="submit">{{ 'web.agenda.create.submit'|trans }}</button>
         </form>
     </details>
     {% endif %}
@@ -140,7 +140,7 @@
         {# Le mois était écrit deux fois sur le même écran — ici et dans la barre de navigation
            juste au-dessus, qui est celle qui le pilote. #}
         {% if days is empty %}
-            <p class="empty-state">Aucun événement ce mois-ci.</p>
+            <p class="empty-state">{{ 'web.agenda.list.empty'|trans }}</p>
         {% else %}
             {% for day in days %}
             <div class="agenda-day">
@@ -150,18 +150,18 @@
                     <li class="agenda-event agenda-event--{{ catClass[occ.category.value] }}">
                         <details>
                             <summary>
-                                <span class="agenda-event__time">{% if occ.allDay %}Journée{% else %}{{ occ.startsAt|date('H:i', timezone) }}{% endif %}</span>
+                                <span class="agenda-event__time">{% if occ.allDay %}{{ 'web.agenda.list.all_day'|trans }}{% else %}{{ occ.startsAt|date('H:i', timezone) }}{% endif %}</span>
                                 <span class="agenda-event__sep"></span>
                                 <span class="agenda-event__body">
                                     <strong class="agenda-event__title">{{ occ.title }}</strong>
                                     <span class="agenda-event__who">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B7AF9F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                        {% if occ.wholeFamily %}Toute la famille{% else %}{% for c in occ.children %}{{ c.firstName }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+                                        {% if occ.wholeFamily %}{{ 'web.agenda.whole_family'|trans }}{% else %}{% for c in occ.children %}{{ c.firstName }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
                                         {% if occ.responsibleMembership %} · {{ occ.responsibleMembership.user.fullName ?: occ.responsibleMembership.user.email }}{% endif %}
                                     </span>
                                 </span>
                                 <span class="pill pill--{{ catClass[occ.category.value] }} agenda-event__pill">{{ catLabel[occ.category.value] }}</span>
-                                {% if occ.isOverride %}<span class="agenda-event__badge">modifié</span>{% endif %}
+                                {% if occ.isOverride %}<span class="agenda-event__badge">{{ 'web.agenda.list.modified'|trans }}</span>{% endif %}
                             </summary>
                             {% if occ.location %}<p class="agenda-event__loc">📍 {{ occ.location }}</p>{% endif %}
                             {% if occ.description %}<p class="agenda-event__desc">{{ occ.description }}</p>{% endif %}
@@ -176,29 +176,29 @@
                                   data-event-id="{{ occ.eventId }}" data-recurring="{{ occ.isRecurring ? '1' : '0' }}"
                                   data-recurrence-date="{{ occ.recurrenceDate|date('Y-m-d') }}">
                                 <div class="grid-2">
-                                    <div class="field"><label for="e-title-{{ oid }}">Titre</label><input id="e-title-{{ oid }}" name="title" value="{{ occ.title }}" maxlength="200"></div>
-                                    <div class="field"><label for="e-cat-{{ oid }}">Catégorie</label><select id="e-cat-{{ oid }}" name="category">{% for c in categories %}<option value="{{ c.value }}" {{ c.value == occ.category.value ? 'selected' }}>{{ catLabel[c.value] }}</option>{% endfor %}</select></div>
+                                    <div class="field"><label for="e-title-{{ oid }}">{{ 'web.common.field.title'|trans }}</label><input id="e-title-{{ oid }}" name="title" value="{{ occ.title }}" maxlength="200"></div>
+                                    <div class="field"><label for="e-cat-{{ oid }}">{{ 'web.common.field.category'|trans }}</label><select id="e-cat-{{ oid }}" name="category">{% for c in categories %}<option value="{{ c.value }}" {{ c.value == occ.category.value ? 'selected' }}>{{ catLabel[c.value] }}</option>{% endfor %}</select></div>
                                     {% if not occ.allDay %}
-                                    <div class="field"><label for="e-start-{{ oid }}">Début</label><input id="e-start-{{ oid }}" name="startsAt" type="datetime-local" value="{{ occ.startsAt|date('Y-m-d\\TH:i', timezone) }}"></div>
-                                    <div class="field"><label for="e-end-{{ oid }}">Fin</label><input id="e-end-{{ oid }}" name="endsAt" type="datetime-local" value="{{ occ.endsAt ? occ.endsAt|date('Y-m-d\\TH:i', timezone) }}"></div>
+                                    <div class="field"><label for="e-start-{{ oid }}">{{ 'web.agenda.form.start'|trans }}</label><input id="e-start-{{ oid }}" name="startsAt" type="datetime-local" value="{{ occ.startsAt|date('Y-m-d\\TH:i', timezone) }}"></div>
+                                    <div class="field"><label for="e-end-{{ oid }}">{{ 'web.agenda.form.end'|trans }}</label><input id="e-end-{{ oid }}" name="endsAt" type="datetime-local" value="{{ occ.endsAt ? occ.endsAt|date('Y-m-d\\TH:i', timezone) }}"></div>
                                     {% endif %}
-                                    <div class="field"><label for="e-loc-{{ oid }}">Lieu</label><input id="e-loc-{{ oid }}" name="location" value="{{ occ.location }}" maxlength="255"></div>
+                                    <div class="field"><label for="e-loc-{{ oid }}">{{ 'web.agenda.form.location'|trans }}</label><input id="e-loc-{{ oid }}" name="location" value="{{ occ.location }}" maxlength="255"></div>
                                 </div>
                                 {# Commentaire éditable (revue 6.2). Le contrôleur Stimulus n'ajoute
                                    `description` au PATCH que si le champ est présent, précisément
                                    pour ne pas effacer la valeur depuis un formulaire qui l'ignore. #}
                                 <div class="field">
-                                    <label for="e-desc-{{ oid }}">Commentaire</label>
+                                    <label for="e-desc-{{ oid }}">{{ 'web.agenda.form.comment'|trans }}</label>
                                     <textarea id="e-desc-{{ oid }}" name="description" rows="2" maxlength="2000">{{ occ.description }}</textarea>
                                 </div>
                                 {% if occ.isRecurring %}
-                                <div class="field"><label for="e-scope-{{ oid }}">Portée</label>
-                                    <select id="e-scope-{{ oid }}" name="scope"><option value="occurrence">Cette occurrence</option><option value="series">Toute la série (à partir d'ici)</option></select>
+                                <div class="field"><label for="e-scope-{{ oid }}">{{ 'web.agenda.edit.scope'|trans }}</label>
+                                    <select id="e-scope-{{ oid }}" name="scope"><option value="occurrence">{{ 'web.agenda.edit.scope_occurrence'|trans }}</option><option value="series">{{ 'web.agenda.edit.scope_series'|trans }}</option></select>
                                 </div>
                                 {% endif %}
                                 <div class="agenda-edit__actions">
-                                    <button class="btn btn--ghost" type="submit">Enregistrer</button>
-                                    <button class="btn btn--ghost btn--danger" type="button" data-action="agenda#deleteEvent">Supprimer</button>
+                                    <button class="btn btn--ghost" type="submit">{{ 'web.common.action.save'|trans }}</button>
+                                    <button class="btn btn--ghost btn--danger" type="button" data-action="agenda#deleteEvent">{{ 'web.common.action.delete'|trans }}</button>
                                 </div>
                             </form>
                             {% endif %}
@@ -208,8 +208,8 @@
                     {# ── Événements de la famille liée (overlay, lecture seule §3.3) ── #}
                     {% for ov in day.overlay %}
                     <li class="agenda-event agenda-event--linked">
-                        <span class="agenda-linked-badge">Famille liée</span>
-                        <span class="agenda-event__time">{% if ov.allDay %}Journée{% else %}{{ ov.startsAt|date('H:i', timezone) }}{% endif %}</span>
+                        <span class="agenda-linked-badge">{{ 'web.agenda.overlay.badge'|trans }}</span>
+                        <span class="agenda-event__time">{% if ov.allDay %}{{ 'web.agenda.list.all_day'|trans }}{% else %}{{ ov.startsAt|date('H:i', timezone) }}{% endif %}</span>
                         <strong class="agenda-event__title">{{ ov.title }}</strong>
                         <span class="pill" style="color: var(--linked); background: #EFE6F4">{{ catLabel[ov.category]|default(catLabel['autre']) }}</span>
                     </li>
@@ -219,7 +219,7 @@
             {% endfor %}
         {% endif %}
         {% if overlayActive and overlayCount == 0 %}
-            <p class="empty-state">Aucune activité de la famille liée sur cette période.</p>
+            <p class="empty-state">{{ 'web.agenda.overlay.empty'|trans }}</p>
         {% endif %}
     </section>
 </div>

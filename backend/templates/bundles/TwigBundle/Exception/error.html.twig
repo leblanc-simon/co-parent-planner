@@ -9,17 +9,16 @@
    qu'en environnement **non debug** (en dev, la page d'exception détaillée reste
    affichée). `error404.html.twig` le spécialise. #}
 {% extends 'base.html.twig' %}
-{% block title %}{{ status_code }} · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.error.page_title'|trans({status: status_code ~ ''}) }}{% endblock %}
 {% block body %}
 <div class="auth">
     <div class="auth__card">
-        <div class="auth__brand"><img class="auth__logo" src="{{ asset('icons/logo.png') }}" width="28" height="28" alt=""> CoParentPlanner</div>
-        <h1 class="auth__title">{% block error_title %}Une erreur est survenue{% endblock %}</h1>
+        <div class="auth__brand"><img class="auth__logo" src="{{ asset('icons/logo.png') }}" width="28" height="28" alt=""> {{ 'web.common.brand'|trans }}</div>
+        <h1 class="auth__title">{% block error_title %}{{ 'web.error.title'|trans }}{% endblock %}</h1>
         <p class="auth__sub">{% block error_body %}
-            Le serveur n'a pas pu traiter cette demande (erreur {{ status_code }}). Réessayez dans un
-            instant ; si le problème persiste, revenez à l'accueil.
+            {{ 'web.error.body'|trans({status: status_code ~ ''}) }}
         {% endblock %}</p>
-        <a class="btn btn--primary btn--block" href="{{ path('app_home') }}">Retour à l'accueil</a>
+        <a class="btn btn--primary btn--block" href="{{ path('app_home') }}">{{ 'web.onboarding.back_home'|trans }}</a>
     </div>
 </div>
 {% endblock %}

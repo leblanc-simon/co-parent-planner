@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { t } from '../i18n.js';
 import { setActiveFamily } from '../family_scope.js';
 
 /*
@@ -51,7 +52,7 @@ export default class extends Controller {
                     return;
                 }
                 if (this.hasNoticeTarget) {
-                    this.noticeTarget.textContent = body.message || 'Opération réussie.';
+                    this.noticeTarget.textContent = body.message || t('auth.success');
                     this.noticeTarget.hidden = false;
                 }
                 form.hidden = true;
@@ -61,7 +62,7 @@ export default class extends Controller {
             const body = await response.json().catch(() => ({}));
             this._showError(this._errorMessage(body));
         } catch (e) {
-            this._showError('Connexion impossible. Réessayez.');
+            this._showError(t('common.network_error'));
         } finally {
             if (this.hasSubmitTarget) this.submitTarget.disabled = false;
         }
@@ -75,7 +76,7 @@ export default class extends Controller {
             if (messages.length > 0) return messages.join(' ');
         }
 
-        return data.detail || data['hydra:description'] || 'Une erreur est survenue.';
+        return data.detail || data['hydra:description'] || t('common.generic_error');
     }
 
     /**

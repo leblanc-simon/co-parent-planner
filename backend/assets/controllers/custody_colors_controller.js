@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Choix des couleurs du planning de garde (cdc §8.2, évolution E5), dans Paramètres › Planning de
@@ -29,7 +30,7 @@ export default class extends ApiController {
         this._send('PUT', `/api/families/${this.familyIdValue}/custody-colors`, {
             targetMembershipId: input.dataset.targetId,
             palette: input.value,
-        }, { event, notice: 'Couleurs du planning enregistrées.' });
+        }, { event, notice: t('colors.saved') });
     }
 
     /**

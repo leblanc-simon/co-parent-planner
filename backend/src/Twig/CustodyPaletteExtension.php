@@ -10,6 +10,7 @@ use App\Enum\RightLevel;
 use App\Repository\CustodyColorPreferenceRepository;
 use App\Repository\CustodyPatternRepository;
 use App\Web\ActiveFamilyResolver;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -41,6 +42,7 @@ final class CustodyPaletteExtension extends AbstractExtension
         private readonly ActiveFamilyResolver $activeFamily,
         private readonly CustodyPatternRepository $patterns,
         private readonly CustodyColorPreferenceRepository $preferences,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -94,7 +96,7 @@ final class CustodyPaletteExtension extends AbstractExtension
 
         return [
             'palette' => array_map(
-                static fn (CustodyPalette $c): array => ['value' => $c->value, 'label' => $c->label()] + $c->colors(),
+                fn (CustodyPalette $c): array => ['value' => $c->value, 'label' => $this->translator->trans('web.garde.palette.'.$c->value)] + $c->colors(),
                 CustodyPalette::cases(),
             ),
             'current' => ['A' => $current['A']->value, 'B' => $current['B']->value],

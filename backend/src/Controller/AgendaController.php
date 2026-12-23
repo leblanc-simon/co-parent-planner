@@ -20,7 +20,7 @@ use App\Service\Agenda\AgendaReader;
 use App\Service\Agenda\Occurrence;
 use App\Service\Agenda\OverlayReader;
 use App\Web\ActiveFamilyResolver;
-use App\Web\FrenchDate;
+use App\Web\DateLabels;
 use App\Web\MercureSubscription;
 use App\Web\NextTarget;
 use Psr\Clock\ClockInterface;
@@ -50,6 +50,7 @@ final class AgendaController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly HubInterface $hub,
         private readonly MercureSubscription $mercure,
+        private readonly DateLabels $dates,
     ) {
     }
 
@@ -111,7 +112,7 @@ final class AgendaController extends AbstractController
             'canEdit' => $active->can(RightDomain::Agenda, RightLevel::Edit),
             'timezone' => $family->getTimezone(),
             'days' => $this->groupByDay($occurrences, $overlayEvents, $tz),
-            'monthLabel' => FrenchDate::month($monthStart),
+            'monthLabel' => $this->dates->month($monthStart),
             'monthValue' => $monthStart->format('Y-m'),
             'prevMonth' => $monthStart->modify('-1 month')->format('Y-m'),
             'nextMonth' => $monthStart->modify('+1 month')->format('Y-m'),
@@ -187,7 +188,7 @@ final class AgendaController extends AbstractController
         $days = [];
         foreach ($keys as $key) {
             $days[] = [
-                'label' => $this->frenchDay($key, $tz),
+                'label' => $this->dayLabel($key, $tz),
                 'items' => $own[$key] ?? [],
                 'overlay' => $overlay[$key] ?? [],
             ];
@@ -230,11 +231,11 @@ final class AgendaController extends AbstractController
         return [$links, $enabledFamilyIds];
     }
 
-    private function frenchDay(string $ymd, \DateTimeZone $tz): string
+    private function dayLabel(string $ymd, \DateTimeZone $tz): string
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $ymd, $tz);
         \assert(false !== $date);
 
-        return FrenchDate::dayMonth($date);
+        return $this->dates->dayMonth($date);
     }
 }

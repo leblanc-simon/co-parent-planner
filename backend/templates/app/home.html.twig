@@ -1,15 +1,13 @@
 {% extends 'app/shell.html.twig' %}
-{% block title %}Accueil · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.home.page_title'|trans }}{% endblock %}
 
 {% set catClass = {'sport':'sport','musique':'music','ecole':'school','sante':'health','autre':'other'} %}
-{% set catLabel = {'sport':'Sport','musique':'Musique','ecole':'École','sante':'Santé','autre':'Autre'} %}
-{% set dowFr = {'0':'DIM','1':'LUN','2':'MAR','3':'MER','4':'JEU','5':'VEN','6':'SAM'} %}
 
 {% block main %}
 <header class="main__header">
     <div>
         <div class="eyebrow">{{ "now"|date("d/m/Y", timezone) }}</div>
-        <h1>Bonjour {{ user.fullName ?: user.email }}</h1>
+        <h1>{{ 'web.home.greeting'|trans({name: user.fullName ?: user.email}) }}</h1>
     </div>
     {# Proposé au seul membre qui peut effectivement créer : avec `agenda: view`, le formulaire de
        l'écran Agenda n'est pas rendu, et l'invitation ne menait donc nulle part (revue 6.12). #}
@@ -17,7 +15,7 @@
     <div class="main__header-actions">
         <a class="btn btn--primary" href="{{ path('app_agenda') }}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            Nouvel événement
+            {{ 'web.home.new_event'|trans }}
         </a>
     </div>
     {% endif %}
@@ -34,7 +32,7 @@
            désignait le parent A une semaine sur deux à celui qui avait pourtant les enfants. #}
         <section class="card card--accent home-hero home-hero--{{ custody.todaySlot|default('none')|lower }}">
             <div class="home-hero__head">
-                <div class="eyebrow">{{ activeMembership.family.hasCustody ? 'Garde · cette semaine' : 'Cette semaine' }}</div>
+                <div class="eyebrow">{{ activeMembership.family.hasCustody ? 'web.home.custody.eyebrow'|trans : 'web.home.custody.eyebrow_intact'|trans }}</div>
                 {% if heroChildren|length %}
                 <div class="home-hero__kids" aria-hidden="true">
                     {% for child in heroChildren %}
@@ -44,22 +42,21 @@
                 {% endif %}
             </div>
             {% if not activeMembership.family.hasCustody %}
-                <p class="home-hero__text">Toute la famille est réunie.</p>
+                <p class="home-hero__text">{{ 'web.home.custody.intact'|trans }}</p>
             {% elseif custody and custody.cells|filter(c => c.slot)|length %}
                 {# La phrase que l'accueil n'énonçait pas : chez qui sont les enfants, et quand ils
                    changent de foyer (constat 6.5, maquette :123-127). #}
                 {% if custody.todaySlot %}
                 <p class="home-hero__text">
                     {{ custody.isViewerDay
-                        ? 'Les enfants sont avec vous cette semaine.'
-                        : 'Les enfants sont chez ' ~ custody.names[custody.todaySlot] ~ ' cette semaine.' }}
+                        ? 'web.home.custody.with_you'|trans
+                        : 'web.home.custody.with_parent'|trans({name: custody.names[custody.todaySlot]}) }}
                 </p>
                 {% endif %}
                 {% if custody.handover %}
                 <p class="home-hero__sub">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
-                    {{ custody.handover.isViewer ? 'De retour chez vous' : 'Retour chez ' ~ custody.handover.name }}
-                    {{ custody.handover.dateLabel }}{% if custody.handover.time %}, {{ custody.handover.time }}{% endif %}
+                    {{ 'web.home.custody.handover'|trans({viewer: custody.handover.isViewer ? 'yes' : 'no', name: custody.handover.name, date: custody.handover.dateLabel, has_time: custody.handover.time ? 'yes' : 'no', time: custody.handover.time ~ ''}) }}
                 </p>
                 {% endif %}
                 <div class="garde-legend home-custody__legend">
@@ -74,27 +71,27 @@
                     {% set paint = cell.paint %}
                     <div class="home-custody__day home-custody__day--{{ cell.slot == 'A' ? 'a' : (cell.slot == 'B' ? 'b' : 'none') }}{{ cell.isToday ? ' is-today' }}{{ paint ? ' home-custody__day--split' }}{{ paint and paint.boundaries|length > 1 ? ' home-custody__day--split-3' }}"
                          {% if paint %}style="--split-stops: {{ paint.stops }}; --split-share: {{ paint.boundaries|first }}{% if paint.boundaries|length > 1 %}; --split-share-2: {{ paint.boundaries[1] }}{% endif %}"{% endif %}>
-                        <span class="home-custody__dow">{{ dowFr[cell.dow] }}</span>
+                        <span class="home-custody__dow">{{ ('web.home.dow.' ~ cell.dow)|trans }}</span>
                         <span class="home-custody__num">{{ cell.day }}</span>
                         {# Même marqueur non chromatique que /garde (cdc §8) : les deux fonds de cette
                            mini-semaine ne se distinguaient que par la teinte, à 1,09:1. #}
                         {% if cell.slot %}
                             <span class="home-custody__parent" aria-hidden="true">{{ cell.slot == 'A' ? custody.initials.A : custody.initials.B }}</span>
                             {% if paint %}
-                                <span class="sr-only">{{ cell.segments|map(seg => 'chez ' ~ (seg.slot == 'A' ? custody.names.A : (seg.slot == 'B' ? custody.names.B : 'personne')) ~ ' de ' ~ seg.from ~ ' à ' ~ seg.to)|join(', ') }}</span>
+                                <span class="sr-only">{{ cell.segments|map(seg => 'web.garde.segment.span'|trans({name: seg.slot == 'A' ? custody.names.A : (seg.slot == 'B' ? custody.names.B : 'web.garde.segment.nobody'|trans), from: seg.from, to: seg.to}))|join('web.garde.list_separator'|trans) }}</span>
                             {% else %}
-                                <span class="sr-only">chez {{ cell.slot == 'A' ? custody.names.A : custody.names.B }}</span>
+                                <span class="sr-only">{{ 'web.garde.at_parent'|trans({name: cell.slot == 'A' ? custody.names.A : custody.names.B}) }}</span>
                             {% endif %}
                         {% endif %}
                     </div>
                     {% endfor %}
                 </div>
-                <a class="section-head__link" href="{{ path('app_garde') }}">Planning complet →</a>
+                <a class="section-head__link" href="{{ path('app_garde') }}">{{ 'web.home.custody.full_planning'|trans }}</a>
             {% else %}
                 {# Ici le droit est acquis : la promesse est tenable, on donne l'action qui la tient. #}
-                <p class="empty-state">Le planning de garde s'affichera ici.</p>
+                <p class="empty-state">{{ 'web.home.custody.empty'|trans }}</p>
                 {% if can('custody', 'edit') %}
-                    <a class="section-head__link" href="{{ path('app_settings', {tab: 'garde'}) }}#sec-custody">Configurer le rythme de garde →</a>
+                    <a class="section-head__link" href="{{ path('app_settings', {tab: 'garde'}) }}#sec-custody">{{ 'web.home.custody.configure'|trans }}</a>
                 {% endif %}
             {% endif %}
         </section>
@@ -102,28 +99,28 @@
 
         <section>
             <div class="section-head">
-                <div class="eyebrow">À venir</div>
-                <a class="section-head__link" href="{{ path('app_agenda') }}">Tout l'agenda →</a>
+                <div class="eyebrow">{{ 'web.home.upcoming.eyebrow'|trans }}</div>
+                <a class="section-head__link" href="{{ path('app_agenda') }}">{{ 'web.home.upcoming.all'|trans }}</a>
             </div>
             {% if upcoming|length %}
                 <ul class="agenda-upcoming">
                     {% for occ in upcoming %}
                     <li>
                         <span class="up-date">
-                            <span class="up-date__dow">{{ dowFr[occ.startsAt|date('w', timezone)] }}</span>
+                            <span class="up-date__dow">{{ ('web.home.dow.' ~ occ.startsAt|date('w', timezone))|trans }}</span>
                             <span class="up-date__num">{{ occ.startsAt|date('j', timezone) }}</span>
                         </span>
                         <span class="up-sep"></span>
                         <span class="up-body">
                             <strong class="up-title">{{ occ.title }}</strong>
-                            <span class="up-meta">{% if occ.allDay %}Journée{% else %}{{ occ.startsAt|date('H:i', timezone) }}{% endif %}</span>
+                            <span class="up-meta">{% if occ.allDay %}{{ 'web.home.upcoming.all_day'|trans }}{% else %}{{ occ.startsAt|date('H:i', timezone) }}{% endif %}</span>
                         </span>
-                        <span class="pill pill--{{ catClass[occ.category.value] }} up-pill">{{ catLabel[occ.category.value] }}</span>
+                        <span class="pill pill--{{ catClass[occ.category.value] }} up-pill">{{ ('web.common.event_category.' ~ occ.category.value)|trans }}</span>
                     </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="empty-state">Aucun événement à venir.</p>
+                <p class="empty-state">{{ 'web.home.upcoming.empty'|trans }}</p>
             {% endif %}
         </section>
     </div>
@@ -156,8 +153,8 @@
         </section>
         <section class="card">
             <div class="section-head">
-                <div class="eyebrow">Dernières notes</div>
-                {% if recentNotes|length %}<a class="section-head__link" href="{{ path('app_children') }}">Toutes les notes →</a>{% endif %}
+                <div class="eyebrow">{{ 'web.home.notes.eyebrow'|trans }}</div>
+                {% if recentNotes|length %}<a class="section-head__link" href="{{ path('app_children') }}">{{ 'web.home.notes.all'|trans }}</a>{% endif %}
             </div>
             {% if recentNotes|length %}
                 <ul class="notes">
@@ -167,7 +164,7 @@
                         <div class="note-item__body">
                             <div class="note-item__meta">
                                 <strong>{{ note.authorName }}</strong>
-                                <span class="note-item__child">sur {{ note.childName }}</span>
+                                <span class="note-item__child">{{ 'web.home.notes.about_child'|trans({child: note.childName}) }}</span>
                                 <time datetime="{{ note.date|date('Y-m-d') }}">{{ note.date|date('d/m') }}</time>
                             </div>
                             <p class="note-item__text">{{ note.text }}</p>
@@ -176,7 +173,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="empty-state">Aucune note pour le moment.</p>
+                <p class="empty-state">{{ 'web.home.notes.empty'|trans }}</p>
             {% endif %}
         </section>
     </div>

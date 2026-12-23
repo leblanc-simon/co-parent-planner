@@ -152,7 +152,7 @@ final class WebReviewFixesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
 
-        self::assertStringContainsString("Vous n'avez pas accès au planning de garde", $html);
+        self::assertStringContainsString('Vous n&#039;avez pas accès au planning de garde', $html);
         self::assertStringNotContainsString('Une semaine sur deux', $html);
         self::assertStringNotContainsString('19:00', $html);
         self::assertNull(

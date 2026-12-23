@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Mutations de l'écran Enfants (Lot 2) via l'API REST, scopées X-Family-Id. Le serveur reste
@@ -17,7 +18,7 @@ export default class extends ApiController {
         if (birth) body.birthDate = birth;
         this._send('POST', `/api/families/${this.familyIdValue}/children`, body, {
             event,
-            notice: 'Profil enfant créé.',
+            notice: t('children.created'),
             idempotent: true,
         });
     }
@@ -36,24 +37,29 @@ export default class extends ApiController {
             schoolLabel: form.querySelector('[name="schoolLabel"]').value,
             info,
         };
-        this._send('PATCH', `/api/children/${id}`, body, { event, notice: 'Fiche enregistrée.' });
+        this._send('PATCH', `/api/children/${id}`, body, { event, notice: t('children.saved') });
     }
 
     addInfoRow(event) {
         event.preventDefault();
         const row = document.createElement('div');
         row.className = 'info-row';
-        row.innerHTML =
-            '<input name="info_label[]" placeholder="Libellé" aria-label="Libellé de l\'information">' +
-            '<input name="info_value[]" placeholder="Valeur" aria-label="Valeur de l\'information">';
+        // Construit par le DOM, pas par `innerHTML` : un libellé traduit ne peut pas casser l'attribut.
+        [['info_label[]', 'info_label_placeholder', 'info_label_aria'], ['info_value[]', 'info_value_placeholder', 'info_value_aria']].forEach(([name, placeholder, label]) => {
+            const input = document.createElement('input');
+            input.name = name;
+            input.placeholder = t(`children.${placeholder}`);
+            input.setAttribute('aria-label', t(`children.${label}`));
+            row.appendChild(input);
+        });
         this.infoRowsTarget.appendChild(row);
     }
 
     deleteChild(event) {
-        if (!window.confirm('Supprimer ce profil enfant et ses notes ? Cette action est définitive.')) return;
+        if (!window.confirm(t('children.confirm_delete'))) return;
         this._send('DELETE', `/api/children/${event.currentTarget.dataset.childId}`, null, {
             event,
-            notice: 'Profil enfant supprimé.',
+            notice: t('children.deleted'),
         });
     }
 
@@ -63,7 +69,7 @@ export default class extends ApiController {
         const text = form.querySelector('[name="text"]').value;
         this._send('POST', `/api/children/${form.dataset.childId}/notes`, { text }, {
             event,
-            notice: 'Note publiée.',
+            notice: t('children.note_posted'),
             idempotent: true,
         });
     }

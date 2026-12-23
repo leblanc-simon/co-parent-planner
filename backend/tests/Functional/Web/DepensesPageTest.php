@@ -155,7 +155,7 @@ final class DepensesPageTest extends WebTestCase
 
         $client->request('GET', '/depenses');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString("Vous n'avez pas accès aux dépenses", (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Vous n&#039;avez pas accès aux dépenses', (string) $client->getResponse()->getContent());
     }
 
     /** `expenses:view` lit l'écran mais n'y trouve aucune action de saisie ni de règlement. */

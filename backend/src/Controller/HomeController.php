@@ -25,7 +25,7 @@ use App\Service\Custody\DaySegment;
 use App\Service\Custody\DaySegments;
 use App\Service\Exchange\ExchangeAssembler;
 use App\Web\ActiveFamilyResolver;
-use App\Web\FrenchDate;
+use App\Web\DateLabels;
 use App\Web\NextTarget;
 use App\Web\ParentInitials;
 use Psr\Clock\ClockInterface;
@@ -35,6 +35,7 @@ use Symfony\Component\Clock\Clock;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Accueil applicatif (US-HOME-1) : synthèse « d'un coup d'œil » des 4 encarts — garde de la semaine,
@@ -60,6 +61,8 @@ final class HomeController extends AbstractController
         private readonly ParentInitials $parentInitials,
         private readonly DayDetailReader $dayDetails,
         private readonly ChildRepository $children,
+        private readonly TranslatorInterface $translator,
+        private readonly DateLabels $dates,
     ) {
     }
 
@@ -191,7 +194,7 @@ final class HomeController extends AbstractController
         }
 
         $nameOf = static fn (?Membership $m): string => null !== $m ? ($m->getUser()->getFullName() ?: $m->getUser()->getEmail()) : '';
-        $names = ['A' => $nameOf($parentA) ?: 'Parent A', 'B' => $nameOf($parentB) ?: 'Parent B'];
+        $names = ['A' => $nameOf($parentA) ?: $this->translator->trans('web.garde.parent_fallback.a'), 'B' => $nameOf($parentB) ?: $this->translator->trans('web.garde.parent_fallback.b')];
 
         // Slot du jour et transmission suivante, lus sur les jours **matérialisés** — jamais sur une
         // projection du rythme, que les exceptions et les règles de vacances fausseraient. Même
@@ -220,7 +223,7 @@ final class HomeController extends AbstractController
             'handover' => (null !== $detail->handoverDate && null !== $handoverSlot) ? [
                 'slot' => $handoverSlot,
                 'name' => $names[$handoverSlot],
-                'dateLabel' => FrenchDate::dayMonth($detail->handoverDate),
+                'dateLabel' => $this->dates->dayMonth($detail->handoverDate),
                 'time' => $detail->handoverTime,
                 'isViewer' => $handoverSlot === $viewerSlot,
             ] : null,
@@ -244,7 +247,7 @@ final class HomeController extends AbstractController
             $author = $note->getAuthorMembership();
             $rows[] = [
                 'childName' => $note->getChild()->getFirstName(),
-                'authorName' => null !== $author ? ($author->getUser()->getFullName() ?: $author->getUser()->getEmail()) : 'Membre retiré',
+                'authorName' => null !== $author ? ($author->getUser()->getFullName() ?: $author->getUser()->getEmail()) : $this->translator->trans('web.home.notes.removed_member'),
                 'authorColor' => $author?->getDisplayColor(),
                 // Date sémantique (jour concerné), identique à l'écran Enfants ; `date` pur → pas de fuseau.
                 'date' => $note->getNoteDate(),

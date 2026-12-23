@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Préférences de notification (Lot 7, US-SET-1) : PUT /api/me/notification-prefs (scope utilisateur,
@@ -20,7 +21,7 @@ export default class extends ApiController {
         };
         this._send('PUT', '/api/me/notification-prefs', body, {
             event,
-            notice: 'Préférences de notification enregistrées.',
+            notice: t('notif_prefs.saved'),
         });
     }
 }

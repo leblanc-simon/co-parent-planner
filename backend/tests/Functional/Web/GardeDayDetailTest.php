@@ -174,7 +174,7 @@ final class GardeDayDetailTest extends WebTestCase
         );
         // La légende explique le filet — seul canal du partage en niveaux de gris (cdc §8.1).
         self::assertStringContainsString('garde-legend__split', $html);
-        self::assertStringContainsString('le filet marque l\'heure du passage d\'un parent à l\'autre', $html);
+        self::assertStringContainsString('le filet marque l&#039;heure du passage d&#039;un parent à l&#039;autre', $html);
     }
 
     /**
@@ -285,7 +285,7 @@ final class GardeDayDetailTest extends WebTestCase
         // Jour DÉJÀ échangé : l'action défait l'échange (l'exception d'un jour est retirée) plutôt
         // que d'en empiler une seconde en sens inverse sur la même date.
         self::assertStringContainsString('data-action="garde#revertDay"', $html);
-        self::assertStringContainsString("Annuler l'échange", $html);
+        self::assertStringContainsString('Annuler l&#039;échange', $html);
         self::assertStringNotContainsString('garde#swapDay', $html);
     }
 
@@ -443,7 +443,7 @@ final class GardeDayDetailTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
 
-        self::assertStringContainsString("Ce jour n'est pas encore attribué", $html);
+        self::assertStringContainsString('Ce jour n&#039;est pas encore attribué', $html);
         self::assertStringNotContainsString('Retour chez', $html);
         self::assertStringNotContainsString('garde#swapDay', $html);
     }
@@ -485,7 +485,7 @@ final class GardeDayDetailTest extends WebTestCase
         $html = (string) $client->getResponse()->getContent();
 
         self::assertStringContainsString('<turbo-frame id="garde-day"', $html);
-        self::assertStringContainsString("Vous n'avez pas accès au planning de garde", $html);
+        self::assertStringContainsString('Vous n&#039;avez pas accès au planning de garde', $html);
         self::assertStringNotContainsString('Retour chez', $html);
         self::assertStringNotContainsString('web-b@example.com', $html);
     }

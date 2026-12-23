@@ -1,43 +1,43 @@
 {% extends 'base.html.twig' %}
-{% block title %}Bienvenue · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.onboarding.welcome_page_title'|trans }}{% endblock %}
 {% block body %}
 <div class="auth">
     <div class="auth__card">
-        <div class="auth__brand"><img class="auth__logo" src="{{ asset('icons/logo.png') }}" width="28" height="28" alt=""> CoParentPlanner</div>
-        <h1 class="auth__title">{{ hasFamilies|default(false) ? 'Nouvelle famille' : 'Bienvenue' }}</h1>
+        <div class="auth__brand"><img class="auth__logo" src="{{ asset('icons/logo.png') }}" width="28" height="28" alt=""> {{ 'web.common.brand'|trans }}</div>
+        <h1 class="auth__title">{{ hasFamilies|default(false) ? 'web.onboarding.create.title_more'|trans : 'web.onboarding.create.title_first'|trans }}</h1>
         <p class="auth__sub">
             {{ hasFamilies|default(false)
-                ? "Créez une seconde famille : vous basculerez de l'une à l'autre par le sélecteur en haut de l'écran."
-                : 'Créez votre première famille pour commencer.' }}
+                ? 'web.onboarding.create.subtitle_more'|trans
+                : 'web.onboarding.create.subtitle_first'|trans }}
         </p>
 
         <form data-controller="auth-form" data-auth-form-redirect-value="{{ path('app_home') }}"
               data-auth-form-activate-family-value="true"
               data-action="submit->auth-form#submit" action="/api/families" novalidate>
             <div class="field">
-                <label for="name">Nom de la famille</label>
-                <input id="name" name="name" type="text" maxlength="120" required placeholder="Famille Martin">
+                <label for="name">{{ 'web.onboarding.create.name_label'|trans }}</label>
+                <input id="name" name="name" type="text" maxlength="120" required placeholder="{{ 'web.onboarding.create.name_placeholder'|trans }}">
             </div>
             <div class="field">
-                <label for="type">Type de famille</label>
+                <label for="type">{{ 'web.onboarding.create.type_label'|trans }}</label>
                 <select id="type" name="type" required>
-                    <option value="separated">Famille séparée (planning de garde)</option>
-                    <option value="intact">Famille unie (sans garde)</option>
+                    <option value="separated">{{ 'web.onboarding.create.type_separated'|trans }}</option>
+                    <option value="intact">{{ 'web.onboarding.create.type_intact'|trans }}</option>
                 </select>
             </div>
             <p class="form-error" data-auth-form-target="error" role="alert"></p>
-            <button class="btn btn--primary btn--block" type="submit" data-auth-form-target="submit">Créer ma famille</button>
+            <button class="btn btn--primary btn--block" type="submit" data-auth-form-target="submit">{{ 'web.onboarding.create.submit'|trans }}</button>
         </form>
 
-        <p class="auth__alt">Vous avez reçu une invitation ? Ouvrez le lien reçu par e-mail.</p>
+        <p class="auth__alt">{{ 'web.onboarding.create.invited_hint'|trans }}</p>
         {# Un compte qui a déjà une famille arrive ici volontairement, depuis le sélecteur :
            il lui faut un chemin de retour, pas un bouton de déconnexion (constat 6.10). #}
         {% if hasFamilies|default(false) %}
-        <p class="auth__alt"><a href="{{ path('app_home') }}">Retour à l'accueil</a></p>
+        <p class="auth__alt"><a href="{{ path('app_home') }}">{{ 'web.onboarding.back_home'|trans }}</a></p>
         {% else %}
         <form action="{{ path('app_logout') }}" method="post" class="auth__alt">
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
-            <button class="btn btn--ghost" type="submit">Se déconnecter</button>
+            <button class="btn btn--ghost" type="submit">{{ 'web.common.action.logout'|trans }}</button>
         </form>
         {% endif %}
     </div>

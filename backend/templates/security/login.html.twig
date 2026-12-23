@@ -1,35 +1,35 @@
 {% extends 'base.html.twig' %}
-{% block title %}Connexion · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.auth.login.page_title'|trans }}{% endblock %}
 {% block body %}
 <div class="auth">
     <div class="auth__card">
-        <div class="auth__brand"><img class="auth__logo" src="{{ asset('icons/logo.png') }}" width="28" height="28" alt=""> CoParentPlanner</div>
-        <h1 class="auth__title">Connexion</h1>
-        <p class="auth__sub">Accédez à votre espace familial.</p>
+        <div class="auth__brand"><img class="auth__logo" src="{{ asset('icons/logo.png') }}" width="28" height="28" alt=""> {{ 'web.common.brand'|trans }}</div>
+        <h1 class="auth__title">{{ 'web.auth.login.title'|trans }}</h1>
+        <p class="auth__sub">{{ 'web.auth.login.subtitle'|trans }}</p>
 
         {# Session expirée : le socle Stimulus redirige ici (`/login?expired=1`) quand l'API répond
            401 après échec du rafraîchissement. Sans ce message, l'utilisateur perdait sa saisie
            sans explication (revue C1, conséquence 3). #}
         {% if expired|default(false) %}
-        <p class="form-note" role="status">Votre session a expiré. Reconnectez-vous pour continuer.</p>
+        <p class="form-note" role="status">{{ 'web.auth.login.expired'|trans }}</p>
         {% endif %}
 
         <form data-controller="auth-form" data-auth-form-redirect-value="{{ next|default(path('app_home')) }}"
               data-action="submit->auth-form#submit" action="/api/auth/login" novalidate>
             <div class="field">
-                <label for="email">Adresse e-mail</label>
+                <label for="email">{{ 'web.common.field.email'|trans }}</label>
                 <input id="email" name="email" type="email" autocomplete="email" required>
             </div>
             <div class="field">
-                <label for="password">Mot de passe</label>
+                <label for="password">{{ 'web.common.field.password'|trans }}</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
             </div>
             <p class="form-error" data-auth-form-target="error" role="alert"></p>
-            <button class="btn btn--primary btn--block" type="submit" data-auth-form-target="submit">Se connecter</button>
+            <button class="btn btn--primary btn--block" type="submit" data-auth-form-target="submit">{{ 'web.common.action.login'|trans }}</button>
         </form>
 
-        <p class="auth__alt"><a href="{{ path('app_forgot') }}">Mot de passe oublié ?</a></p>
-        <p class="auth__alt">Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
+        <p class="auth__alt"><a href="{{ path('app_forgot') }}">{{ 'web.auth.forgot_link'|trans }}</a></p>
+        <p class="auth__alt">{{ 'web.auth.login.no_account'|trans_html({a: {tag: 'a', attr: {href: path('app_register')}}}) }}</p>
     </div>
 </div>
 {% endblock %}

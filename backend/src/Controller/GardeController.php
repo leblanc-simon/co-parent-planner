@@ -28,7 +28,7 @@ use App\Service\Custody\DaySegment;
 use App\Service\Custody\DaySegments;
 use App\Service\Family\Household;
 use App\Web\ActiveFamilyResolver;
-use App\Web\FrenchDate;
+use App\Web\DateLabels;
 use App\Web\MercureSubscription;
 use App\Web\NextTarget;
 use App\Web\ParentInitials;
@@ -39,6 +39,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Écran Garde (Lot 3, US-CUST-5/6, US-SET-3) en rendu serveur : calendrier mensuel coloré par
@@ -66,6 +67,8 @@ final class GardeController extends AbstractController
         private readonly MercureSubscription $mercure,
         private readonly ParentInitials $parentInitials,
         private readonly Household $household,
+        private readonly TranslatorInterface $translator,
+        private readonly DateLabels $dates,
     ) {
     }
 
@@ -145,8 +148,8 @@ final class GardeController extends AbstractController
         // Nom affiché et marqueur non chromatique des deux parents, résolus **au même endroit** :
         // l'initiale d'une case de calendrier doit toujours désigner le nom de la légende (cdc §8).
         $parentNames = [
-            'A' => self::displayName($pattern?->getParentA()) ?: 'Parent A',
-            'B' => self::displayName($pattern?->getParentB()) ?: 'Parent B',
+            'A' => self::displayName($pattern?->getParentA()) ?: $this->translator->trans('web.garde.parent_fallback.a'),
+            'B' => self::displayName($pattern?->getParentB()) ?: $this->translator->trans('web.garde.parent_fallback.b'),
         ];
 
         $weeks = $this->buildWeeks($monthStart, $monthEnd, $daysByDate, $pattern?->getParentA()?->getId());
@@ -171,7 +174,7 @@ final class GardeController extends AbstractController
             // La légende n'explique le partage que s'il se voit : un mois entièrement attribué à un
             // seul parent (règle de vacances) n'a aucune case partagée à commenter.
             'hasSplit' => (bool) array_filter($weeks, static fn (array $week) => (bool) array_filter($week, static fn (array $cell) => null !== $cell['paint'])),
-            'monthLabel' => FrenchDate::month($monthStart),
+            'monthLabel' => $this->dates->month($monthStart),
             'monthValue' => $monthStart->format('Y-m'),
             'prevMonth' => $monthStart->modify('-1 month')->format('Y-m'),
             'nextMonth' => $monthStart->modify('+1 month')->format('Y-m'),
@@ -228,8 +231,8 @@ final class GardeController extends AbstractController
         $detail = $this->dayDetails->detail($family, $pattern, $parsed);
 
         $parentNames = [
-            'A' => self::displayName($pattern?->getParentA()) ?: 'Parent A',
-            'B' => self::displayName($pattern?->getParentB()) ?: 'Parent B',
+            'A' => self::displayName($pattern?->getParentA()) ?: $this->translator->trans('web.garde.parent_fallback.a'),
+            'B' => self::displayName($pattern?->getParentB()) ?: $this->translator->trans('web.garde.parent_fallback.b'),
         ];
         $parentAId = $pattern?->getParentA()?->getId();
 
@@ -238,7 +241,7 @@ final class GardeController extends AbstractController
         return $this->render('app/_garde_day.html.twig', [
             'denied' => false,
             'detail' => $detail,
-            'dateLabel' => FrenchDate::longDate($parsed),
+            'dateLabel' => $this->dates->longDate($parsed),
             'dateValue' => $date,
             'slot' => self::slotOf($detail->parent, $parentAId),
             // Tranches de la journée : la fiche ÉCRIT le partage (« chez X jusqu'à 18:00, puis chez
@@ -261,7 +264,7 @@ final class GardeController extends AbstractController
             'nextDayLabel' => $parsed->modify('+1 day')->format('d/m'),
             'previousDayValue' => $parsed->modify('-1 day')->format('Y-m-d'),
             'nextDayValue' => $parsed->modify('+1 day')->format('Y-m-d'),
-            'handoverDateLabel' => null !== $detail->handoverDate ? FrenchDate::longDate($detail->handoverDate) : null,
+            'handoverDateLabel' => null !== $detail->handoverDate ? $this->dates->longDate($detail->handoverDate) : null,
             'parentNames' => $parentNames,
             'initials' => $this->parentInitials->pair($parentNames['A'], $parentNames['B']),
             // Foyer du parent attributaire (E2) : le beau-parent associé est présent les jours de

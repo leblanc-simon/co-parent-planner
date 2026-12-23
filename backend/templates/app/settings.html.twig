@@ -1,12 +1,12 @@
 {% extends 'app/shell.html.twig' %}
-{% block title %}Paramètres · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.settings.page_title'|trans }}{% endblock %}
 {% set nav_active = 'settings' %}
 
 {% set editableDomains = ['custody', 'agenda', 'children_notes', 'exchanges'] %}
 {% set levels = ['none', 'view', 'edit'] %}
 
-{% set pAName = 'Parent A' %}
-{% set pBName = 'Parent B' %}
+{% set pAName = 'web.settings.custody.parent_a'|trans %}
+{% set pBName = 'web.settings.custody.parent_b'|trans %}
 {# Résolus sur `members` et non sur `parents` : ce dernier n'est peuplé que pour un membre
    `custody:edit`, alors que le choix des couleurs est offert dès `custody:view` (cdc §8.2) — sans
    quoi la section afficherait « Parent A » / « Parent B » à un beau-parent en lecture. #}
@@ -20,8 +20,8 @@
      data-settings-user-email="{{ activeMembership.user.email }}">
 <header class="main__header">
     <div>
-        <div class="eyebrow">Paramètres</div>
-        <h1>Compte &amp; Famille</h1>
+        <div class="eyebrow">{{ 'web.settings.eyebrow'|trans }}</div>
+        <h1>{{ 'web.settings.heading'|trans }}</h1>
     </div>
 </header>
 
@@ -34,8 +34,8 @@
    savait ni où l'on était, ni ce qui restait à lire (revue web 2026-07, constat 6.4). L'onglet vit
    dans l'URL : il se partage et se met en favori. « Planning de garde » disparaît pour une famille
    unie, comme dans la maquette. #}
-<nav class="settings-nav" aria-label="Sections des paramètres">
-    {% for key, label in {'compte': 'Mon compte', 'famille': 'Famille', 'garde': 'Planning de garde'} %}
+<nav class="settings-nav" aria-label="{{ 'web.settings.nav.aria_label'|trans }}">
+    {% for key, label in {'compte': 'web.settings.nav.account'|trans, 'famille': 'web.settings.nav.family'|trans, 'garde': 'web.settings.nav.custody'|trans} %}
         {% if key != 'garde' or hasCustody %}
         <a href="{{ path('app_settings', {tab: key}) }}"
            class="{{ tab == key ? 'is-active' }}"
@@ -48,8 +48,8 @@
 {% if tab == 'compte' %}
 {# ───────────── Mon compte ───────────── #}
 <section class="card" id="sec-account" style="margin-bottom:1.25rem">
-    <h2 class="settings-section__title">Mon compte</h2>
-    <p class="settings-section__sub">Vos informations personnelles.</p>
+    <h2 class="settings-section__title">{{ 'web.settings.account.title'|trans }}</h2>
+    <p class="settings-section__sub">{{ 'web.settings.account.subtitle'|trans }}</p>
     <div class="settings-profile">
         <span class="avatar avatar--64" style="background: {{ activeMembership.displayColor ?: '#C2643D' }}">{{ (activeMembership.user.fullName ?: activeMembership.user.email)|first|upper }}</span>
         <div class="settings-profile__id">
@@ -65,23 +65,23 @@
     <form data-settings-target="profileForm" data-action="submit->settings#saveProfile" style="margin-top:1.25rem">
         <div class="grid-2">
             <div class="field">
-                <label for="p-name">Nom complet</label>
+                <label for="p-name">{{ 'web.common.field.full_name'|trans }}</label>
                 <input id="p-name" name="fullName" maxlength="200" value="{{ activeMembership.user.fullName }}">
             </div>
             <div class="field">
-                <label for="p-phone">Téléphone</label>
+                <label for="p-phone">{{ 'web.settings.account.phone'|trans }}</label>
                 <input id="p-phone" name="phone" type="tel" maxlength="40" value="{{ activeMembership.user.phone }}">
             </div>
         </div>
-        <button class="btn btn--primary" type="submit">Enregistrer mon profil</button>
+        <button class="btn btn--primary" type="submit">{{ 'web.settings.account.save_profile'|trans }}</button>
     </form>
 
     <div class="settings-row settings-row--action">
         <div>
-            <div class="settings-row__label">Mot de passe</div>
-            <p class="field__hint">Nous vous envoyons un lien de changement à {{ activeMembership.user.email }}. Toutes vos sessions seront révoquées.</p>
+            <div class="settings-row__label">{{ 'web.common.field.password'|trans }}</div>
+            <p class="field__hint">{{ 'web.settings.account.password_hint'|trans({email: activeMembership.user.email}) }}</p>
         </div>
-        <button class="btn btn--ghost" type="button" data-action="settings#requestPasswordReset">Changer le mot de passe</button>
+        <button class="btn btn--ghost" type="button" data-action="settings#requestPasswordReset">{{ 'web.settings.account.change_password'|trans }}</button>
     </div>
 </section>
 
@@ -90,39 +90,39 @@
    Lot 8 et que le mobile a les deux : exercer ses droits demandait d'installer l'application
    (constat 6.3). #}
 <section class="card" id="sec-privacy" style="margin-bottom:1.25rem">
-    <h2 class="settings-section__title">Confidentialité &amp; données</h2>
-    <p class="settings-section__sub">Exportez vos données personnelles ou supprimez votre compte.</p>
+    <h2 class="settings-section__title">{{ 'web.settings.privacy.title'|trans }}</h2>
+    <p class="settings-section__sub">{{ 'web.settings.privacy.subtitle'|trans }}</p>
 
     <div class="settings-row settings-row--action">
         <div>
-            <div class="settings-row__label">Exporter mes données</div>
-            <p class="field__hint">Archive de vos données personnelles (droit d'accès et de portabilité). Sa préparation prend quelques instants.</p>
+            <div class="settings-row__label">{{ 'web.settings.privacy.export_label'|trans }}</div>
+            <p class="field__hint">{{ 'web.settings.privacy.export_hint'|trans }}</p>
             <p class="rgpd-export" data-settings-target="exportStatus" hidden></p>
         </div>
         <div class="settings-row__actions">
-            <button class="btn btn--primary" type="button" data-action="settings#requestExport">Demander l'export</button>
+            <button class="btn btn--primary" type="button" data-action="settings#requestExport">{{ 'web.settings.privacy.export_request'|trans }}</button>
             <button class="btn btn--ghost" type="button" data-action="settings#refreshExport"
-                    data-settings-target="exportRefresh" hidden>Actualiser</button>
+                    data-settings-target="exportRefresh" hidden>{{ 'web.settings.privacy.export_refresh'|trans }}</button>
         </div>
     </div>
 
     <div class="settings-row settings-row--action">
         <div>
-            <div class="settings-row__label">Supprimer mon compte</div>
-            <p class="field__hint">Vos données personnelles sont anonymisées de façon irréversible. Vos messages et notes sont conservés sous « Membre supprimé » pour préserver les fils.</p>
+            <div class="settings-row__label">{{ 'web.settings.privacy.delete_label'|trans }}</div>
+            <p class="field__hint">{{ 'web.settings.privacy.delete_hint'|trans }}</p>
         </div>
-        <button class="btn btn--danger" type="button" data-action="settings#deleteAccount">Supprimer mon compte</button>
+        <button class="btn btn--danger" type="button" data-action="settings#deleteAccount">{{ 'web.settings.privacy.delete_button'|trans }}</button>
     </div>
 </section>
 
 {# ───────────── Notifications (US-SET-1, Lot 7) ───────────── #}
 <section class="card" id="sec-notifications" style="margin-bottom:1.25rem" data-controller="notif-prefs">
-    <h2 class="settings-section__title">Notifications</h2>
-    <p class="settings-section__sub">Choisissez les e-mails que vous recevez et vos heures de silence.</p>
+    <h2 class="settings-section__title">{{ 'web.settings.notifications.title'|trans }}</h2>
+    <p class="settings-section__sub">{{ 'web.settings.notifications.subtitle'|trans }}</p>
     <p class="form-error" data-notif-prefs-target="error" role="alert" hidden></p>
     <p class="form-success" data-notif-prefs-target="notice" role="status" aria-live="polite" hidden></p>
     <form data-action="submit->notif-prefs#save">
-        {% set notifLabels = {'custody':'Garde','agenda':'Agenda','exchanges':'Échanges','invitation':'Invitations'} %}
+        {% set notifLabels = {'custody':'web.settings.notifications.category.custody'|trans,'agenda':'web.settings.notifications.category.agenda'|trans,'exchanges':'web.settings.notifications.category.exchanges'|trans,'invitation':'web.settings.notifications.category.invitation'|trans} %}
         <div class="notif-toggles">
             {% for cat, enabled in notifPrefs %}
             <label class="notif-toggle">
@@ -135,10 +135,10 @@
             {% endfor %}
         </div>
         <div class="grid-2" style="margin-top:1rem">
-            <div class="field"><label for="qh-start">Silence — début</label><input id="qh-start" name="quietHoursStart" type="time" value="{{ quietHoursStart }}"></div>
-            <div class="field"><label for="qh-end">Silence — fin</label><input id="qh-end" name="quietHoursEnd" type="time" value="{{ quietHoursEnd }}"></div>
+            <div class="field"><label for="qh-start">{{ 'web.settings.notifications.quiet_start'|trans }}</label><input id="qh-start" name="quietHoursStart" type="time" value="{{ quietHoursStart }}"></div>
+            <div class="field"><label for="qh-end">{{ 'web.settings.notifications.quiet_end'|trans }}</label><input id="qh-end" name="quietHoursEnd" type="time" value="{{ quietHoursEnd }}"></div>
         </div>
-        <button class="btn btn--primary" type="submit">Enregistrer les préférences</button>
+        <button class="btn btn--primary" type="submit">{{ 'web.settings.notifications.save'|trans }}</button>
     </form>
 </section>
 
@@ -147,35 +147,35 @@
 {% if tab == 'famille' %}
 {# ───────────── Réglages de la famille (US-SET-2a) ───────────── #}
 <section class="card" id="sec-family" style="margin-bottom:1.25rem">
-    <h2 class="settings-section__title">Famille</h2>
-    <p class="settings-section__sub">Réglages de la famille active.</p>
-    {% if not isAdmin %}<p class="empty-state">Seul·e un·e administrateur·rice peut modifier ces réglages.</p>{% endif %}
+    <h2 class="settings-section__title">{{ 'web.settings.family.title'|trans }}</h2>
+    <p class="settings-section__sub">{{ 'web.settings.family.subtitle'|trans }}</p>
+    {% if not isAdmin %}<p class="empty-state">{{ 'web.settings.family.admin_only'|trans }}</p>{% endif %}
     <form data-settings-target="familyForm" data-action="submit->settings#saveFamily">
         <div class="grid-2">
             <div class="field">
-                <label for="f-name">Nom</label>
+                <label for="f-name">{{ 'web.settings.family.name'|trans }}</label>
                 <input id="f-name" name="name" value="{{ family.name }}" {{ isAdmin ? '' : 'disabled' }} required>
             </div>
             <div class="field">
-                <label for="f-type">Type</label>
+                <label for="f-type">{{ 'web.settings.family.type'|trans }}</label>
                 <select id="f-type" name="type" {{ isAdmin ? '' : 'disabled' }}>
-                    <option value="separated" {{ family.type.value == 'separated' ? 'selected' }}>Séparée</option>
-                    <option value="intact" {{ family.type.value == 'intact' ? 'selected' }}>Unie</option>
+                    <option value="separated" {{ family.type.value == 'separated' ? 'selected' }}>{{ 'web.settings.family.type_separated'|trans }}</option>
+                    <option value="intact" {{ family.type.value == 'intact' ? 'selected' }}>{{ 'web.settings.family.type_intact'|trans }}</option>
                 </select>
             </div>
             <div class="field">
-                <label for="f-tz">Fuseau horaire</label>
+                <label for="f-tz">{{ 'web.settings.family.timezone'|trans }}</label>
                 <input id="f-tz" name="timezone" value="{{ family.timezone }}" {{ isAdmin ? '' : 'disabled' }}>
             </div>
             <div class="field">
-                <label for="f-zone">Zone scolaire</label>
+                <label for="f-zone">{{ 'web.settings.family.school_zone'|trans }}</label>
                 <select id="f-zone" name="schoolZone" {{ isAdmin ? '' : 'disabled' }}>
                     <option value="">—</option>
                     {% for z in ['A', 'B', 'C'] %}<option value="{{ z }}" {{ family.schoolZone == z ? 'selected' }}>{{ z }}</option>{% endfor %}
                 </select>
             </div>
             <div class="field">
-                <label for="f-academy">Académie</label>
+                <label for="f-academy">{{ 'web.settings.family.academy'|trans }}</label>
                 <input id="f-academy" name="academy" value="{{ family.academy }}" {{ isAdmin ? '' : 'disabled' }}>
             </div>
         </div>
@@ -194,21 +194,21 @@
            administrateur, comme le reste de cette section (`family_settings:edit`). #}
         <label class="overlay-card" style="margin-top:1rem">
             <span class="overlay-card__body">
-                <span class="overlay-card__title">Partage des dépenses</span>
-                <span class="overlay-card__sub">Active l'onglet Dépenses et le suivi des soldes{% if family.type.value == 'intact' %} — optionnel pour une famille unie{% endif %}.</span>
+                <span class="overlay-card__title">{{ 'web.settings.family.expenses_title'|trans }}</span>
+                <span class="overlay-card__sub">{{ 'web.settings.family.expenses_hint'|trans({intact: family.type.value == 'intact' ? 'yes' : 'no'}) }}</span>
             </span>
             <span class="switch">
                 <input type="checkbox" name="expensesEnabled" {{ family.expensesEnabled ? 'checked' }} {{ isAdmin ? '' : 'disabled' }}>
                 <span class="switch__slider"></span>
             </span>
         </label>
-        {% if isAdmin %}<button class="btn btn--primary" type="submit">Enregistrer</button>{% endif %}
+        {% if isAdmin %}<button class="btn btn--primary" type="submit">{{ 'web.common.action.save'|trans }}</button>{% endif %}
     </form>
 </section>
 
 {# ───────────── Membres (US-MBR-1/2/3/5) ───────────── #}
 <section class="card" id="sec-members" style="margin-bottom:1.25rem">
-    <h2 class="settings-section__title">Membres</h2>
+    <h2 class="settings-section__title">{{ 'web.settings.members.title'|trans }}</h2>
     {# Pluriel ICU (invariant i18n du projet) — « 1 personne(s) » était un pluriel bricolé (C21). #}
     <p class="settings-section__sub">{{ 'family.members.count'|trans({'count': members|length}) }}</p>
     <div class="members">
@@ -218,9 +218,9 @@
                 <span class="avatar avatar--44" style="background: {{ m.displayColor ?: '#C2643D' }}">{{ (m.user.fullName ?: m.user.email)|first|upper }}</span>
                 <div>
                     <strong>{{ m.user.fullName ?: m.user.email }}</strong>
-                    <small>{{ m.user.email }}{{ m.user.id == activeMembership.user.id ? ' · vous' }}</small>
+                    <small>{{ m.user.id == activeMembership.user.id ? 'web.settings.members.email_self'|trans({email: m.user.email}) : m.user.email }}</small>
                 </div>
-                <span class="member-row__badge member-row__badge--{{ m.role.value }}">{{ roleLabel[m.role.value] ?? m.role.value }}{{ m.isAdmin ? ' · admin' }}</span>
+                <span class="member-row__badge member-row__badge--{{ m.role.value }}">{{ m.isAdmin ? 'web.settings.members.role_admin'|trans({role: roleLabel[m.role.value] ?? m.role.value}) : (roleLabel[m.role.value] ?? m.role.value) }}</span>
             </div>
             {# Couple parent ↔ beau-parent (E1) : rien n'exprimait jusqu'ici QUEL parent un
                beau-parent accompagne. La mention se lit des deux côtés — la relation n'est stockée
@@ -229,21 +229,21 @@
                objet ne rapproche rien — il rendrait `null` sans le moindre message. #}
             {% set partner = partnerOf[m.id ~ ''] is defined ? partnerOf[m.id ~ ''] : null %}
             {% if partner %}
-            <p class="member-row__partner">Conjoint·e de {{ partner.user.fullName ?: partner.user.email }}</p>
+            <p class="member-row__partner">{{ 'web.settings.members.partner_of'|trans({name: partner.user.fullName ?: partner.user.email}) }}</p>
             {% endif %}
 
             <details class="member-row__edit">
-            <summary>Modifier les droits</summary>
+            <summary>{{ 'web.settings.members.edit_rights'|trans }}</summary>
             <div class="member-row__grid">
-                <label>Rôle
+                <label>{{ 'web.settings.members.role'|trans }}
                     <select name="role" {{ isAdmin ? '' : 'disabled' }}>
                         {% for r in ['parent','step_parent','child'] %}<option value="{{ r }}" {{ m.role.value == r ? 'selected' }}>{{ roleLabel[r] ?? r }}</option>{% endfor %}
                     </select>
                 </label>
                 <label class="member-row__admin">
-                    <input type="checkbox" name="isAdmin" {{ m.isAdmin ? 'checked' }} {{ isAdmin ? '' : 'disabled' }}> Admin
+                    <input type="checkbox" name="isAdmin" {{ m.isAdmin ? 'checked' }} {{ isAdmin ? '' : 'disabled' }}> {{ 'web.settings.members.admin'|trans }}
                 </label>
-                <label>Couleur
+                <label>{{ 'web.settings.members.color'|trans }}
                     <input type="color" name="displayColor" value="{{ m.displayColor ?: '#C2643D' }}"
                            {{ (isAdmin or m.user.id == activeMembership.user.id) ? '' : 'disabled' }}>
                 </label>
@@ -251,9 +251,9 @@
                    sens de saisie, l'admin n'a pas à savoir de quel côté la relation est portée. #}
                 {% if m.role.value in ['parent', 'step_parent'] %}
                 {% set eligible = members|filter(o => o.id != m.id and o.role.value == (m.role.value == 'parent' ? 'step_parent' : 'parent')) %}
-                <label>Conjoint·e
+                <label>{{ 'web.settings.members.partner'|trans }}
                     <select name="partnerMembershipId" {{ isAdmin ? '' : 'disabled' }}>
-                        <option value="">— aucun·e —</option>
+                        <option value="">{{ 'web.settings.members.partner_none'|trans }}</option>
                         {% for o in eligible %}
                         <option value="{{ o.id }}" {{ partner and partner.id == o.id ? 'selected' }}>{{ o.user.fullName ?: o.user.email }}</option>
                         {% endfor %}
@@ -270,7 +270,7 @@
             {% if isAdmin and partner and m.role.value == 'step_parent' %}
             <button type="button" class="btn btn--ghost member-row__copy" data-action="settings#copyRights"
                     data-rights="{{ partner.effectiveRights|json_encode }}">
-                Reprendre les droits de {{ partner.user.fullName ?: partner.user.email }}
+                {{ 'web.settings.members.copy_rights_of'|trans({name: partner.user.fullName ?: partner.user.email}) }}
             </button>
             {% endif %}
             <div class="member-row__rights">
@@ -284,13 +284,13 @@
             </div>
 
             <div class="member-row__actions">
-                {% if isAdmin or m.user.id == activeMembership.user.id %}<button class="btn btn--ghost" type="submit">Enregistrer</button>{% endif %}
+                {% if isAdmin or m.user.id == activeMembership.user.id %}<button class="btn btn--ghost" type="submit">{{ 'web.common.action.save'|trans }}</button>{% endif %}
                 {% if isAdmin and m.user.id != activeMembership.user.id %}
                     <button class="btn btn--ghost btn--danger" type="button" data-action="settings#removeMember" data-membership-id="{{ m.id }}"
-                            data-member-name="{{ m.user.fullName ?: m.user.email }}">Retirer</button>
+                            data-member-name="{{ m.user.fullName ?: m.user.email }}">{{ 'web.settings.members.remove'|trans }}</button>
                 {% endif %}
                 {% if m.user.id == activeMembership.user.id and not m.isAdmin %}
-                    <button class="btn btn--ghost btn--danger" type="button" data-action="settings#removeMember" data-membership-id="{{ m.id }}">Quitter</button>
+                    <button class="btn btn--ghost btn--danger" type="button" data-action="settings#removeMember" data-membership-id="{{ m.id }}">{{ 'web.settings.members.leave'|trans }}</button>
                 {% endif %}
             </div>
             </details>
@@ -303,20 +303,20 @@
 {% if isAdmin %}
 <section class="card" id="sec-invite" style="margin-bottom:1.25rem">
     <div class="invite-panel">
-    <h3 class="invite-panel__title">Inviter une personne</h3>
-    <p class="invite-panel__sub">Un e-mail d'invitation sera envoyé avec les droits choisis.</p>
+    <h3 class="invite-panel__title">{{ 'web.settings.invite.title'|trans }}</h3>
+    <p class="invite-panel__sub">{{ 'web.settings.invite.subtitle'|trans }}</p>
     <form data-action="submit->settings#invite" data-settings-target="inviteForm">
         <div class="grid-2">
             <div class="field">
-                <label for="i-email">Adresse e-mail</label>
+                <label for="i-email">{{ 'web.common.field.email'|trans }}</label>
                 <input id="i-email" name="email" type="email" required>
             </div>
             <div class="field">
-                <label for="i-role">Rôle</label>
+                <label for="i-role">{{ 'web.settings.invite.role'|trans }}</label>
                 <select id="i-role" name="role" data-action="change->settings#refreshSummary" data-settings-target="inviteRole">
-                    <option value="step_parent">Beau-parent</option>
-                    <option value="parent">Parent</option>
-                    <option value="child">Enfant</option>
+                    <option value="step_parent">{{ 'web.common.role.step_parent'|trans }}</option>
+                    <option value="parent">{{ 'web.common.role.parent'|trans }}</option>
+                    <option value="child">{{ 'web.common.role.child'|trans }}</option>
                 </select>
             </div>
         </div>
@@ -331,9 +331,9 @@
         {% set inviteParents = members|filter(o => o.role.value == 'parent') %}
         {% if inviteParents|length %}
         <div class="field invite-copy">
-            <label for="i-copy">Reprendre les droits de</label>
+            <label for="i-copy">{{ 'web.settings.invite.copy_rights_label'|trans }}</label>
             <select id="i-copy" data-action="change->settings#copyRights">
-                <option value="">— partir de zéro —</option>
+                <option value="">{{ 'web.settings.invite.copy_rights_none'|trans }}</option>
                 {% for o in inviteParents %}
                 <option value="{{ o.id }}" data-rights="{{ o.effectiveRights|json_encode }}">{{ o.user.fullName ?: o.user.email }}</option>
                 {% endfor %}
@@ -350,17 +350,17 @@
             {% endfor %}
         </div>
         <p class="invite-summary" data-settings-target="summary"></p>
-        <button class="btn btn--primary" type="submit">Envoyer l'invitation</button>
+        <button class="btn btn--primary" type="submit">{{ 'web.settings.invite.submit'|trans }}</button>
     </form>
     </div>
 
     {% if invitations|length %}
-    <div class="eyebrow" style="margin-top:1.25rem">Invitations en attente</div>
+    <div class="eyebrow" style="margin-top:1.25rem">{{ 'web.settings.invite.pending_title'|trans }}</div>
     <ul class="invitations">
         {% for inv in invitations %}
         <li>
-            <span>{{ inv.email }} · {{ roleLabel[inv.role.value] ?? inv.role.value }} · expire le {{ inv.expiresAt|date('d/m/Y') }}</span>
-            <button class="btn btn--ghost btn--danger" type="button" data-action="settings#revokeInvitation" data-invitation-id="{{ inv.id }}" data-invitation-email="{{ inv.email }}">Révoquer</button>
+            <span>{{ 'web.settings.invite.pending_item'|trans({email: inv.email, role: roleLabel[inv.role.value] ?? inv.role.value, date: inv.expiresAt|date('d/m/Y')}) }}</span>
+            <button class="btn btn--ghost btn--danger" type="button" data-action="settings#revokeInvitation" data-invitation-id="{{ inv.id }}" data-invitation-email="{{ inv.email }}">{{ 'web.settings.invite.revoke'|trans }}</button>
         </li>
         {% endfor %}
     </ul>
@@ -370,8 +370,8 @@
 
 {# ───────────── Familles liées (US-LINK-1/2/3) ───────────── #}
 <section class="card" id="sec-links">
-    <h2 class="settings-section__title">Familles liées</h2>
-    <p class="settings-section__sub">Partagez l'agenda et la garde avec une autre famille.</p>
+    <h2 class="settings-section__title">{{ 'web.settings.links.title'|trans }}</h2>
+    <p class="settings-section__sub">{{ 'web.settings.links.subtitle'|trans }}</p>
     {% if links|length %}
     <ul class="links">
         {% for link in links %}
@@ -379,17 +379,17 @@
             <span>{{ link.revealsOtherFamilyNameTo(family) ? link.otherFamily(family).name : 'family.links.pending_outgoing'|trans }} · <em>{{ link.status.value }}</em></span>
             <span>
                 {% if isAdmin and link.status.value == 'pending' and link.linkedFamily.id == family.id %}
-                    <button class="btn btn--ghost" type="button" data-action="settings#activateLink" data-link-id="{{ link.id }}">Activer</button>
+                    <button class="btn btn--ghost" type="button" data-action="settings#activateLink" data-link-id="{{ link.id }}">{{ 'web.settings.links.activate'|trans }}</button>
                 {% endif %}
                 {% if isAdmin %}
-                    <button class="btn btn--ghost btn--danger" type="button" data-action="settings#removeLink" data-link-id="{{ link.id }}">Délier</button>
+                    <button class="btn btn--ghost btn--danger" type="button" data-action="settings#removeLink" data-link-id="{{ link.id }}">{{ 'web.settings.links.unlink'|trans }}</button>
                 {% endif %}
             </span>
         </li>
         {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-state">Aucune famille liée.</p>
+    <p class="empty-state">{{ 'web.settings.links.empty'|trans }}</p>
     {% endif %}
 
     {% if isAdmin %}
@@ -401,22 +401,22 @@
        l'autre administrateur saisit de son côté. Rien n'est révélé au passage — la
        réponse de l'API reste non énumérante pour un code inconnu. #}
     <div class="field">
-        <label for="l-own">Code de partage de cette famille</label>
+        <label for="l-own">{{ 'web.settings.links.own_code'|trans }}</label>
         <div class="share-code">
             <input id="l-own" class="share-code__value" value="{{ family.id }}" readonly
                    data-settings-target="shareCode" onfocus="this.select()">
-            <button class="btn btn--ghost" type="button" data-action="settings#copyShareCode">Copier</button>
+            <button class="btn btn--ghost" type="button" data-action="settings#copyShareCode">{{ 'web.settings.links.copy'|trans }}</button>
         </div>
-        <p class="field__hint">Transmettez-le à l'administrateur de l'autre famille pour qu'il vous lie.</p>
+        <p class="field__hint">{{ 'web.settings.links.own_code_hint'|trans }}</p>
     </div>
 
     <form data-action="submit->settings#createLink" style="margin-top:1rem">
         <div class="field">
-            <label for="l-id">Code de partage de l'autre famille</label>
-            <input id="l-id" name="linkedFamilyId" placeholder="Code reçu de l'autre administrateur" required>
-            <p class="field__hint">Le lien reste en attente jusqu'à ce qu'un administrateur de cette famille l'accepte.</p>
+            <label for="l-id">{{ 'web.settings.links.other_code'|trans }}</label>
+            <input id="l-id" name="linkedFamilyId" placeholder="{{ 'web.settings.links.other_code_placeholder'|trans }}" required>
+            <p class="field__hint">{{ 'web.settings.links.other_code_hint'|trans }}</p>
         </div>
-        <button class="btn btn--primary" type="submit">Proposer un lien</button>
+        <button class="btn btn--primary" type="submit">{{ 'web.settings.links.submit'|trans }}</button>
     </form>
     {% endif %}
 </section>
@@ -441,20 +441,20 @@
    l'action qui la lève. Idem pour les exceptions et les règles de vacances, qui désignent toutes un
    parent bénéficiaire : elles n'ont pas de sens avant que le second soit là. #}
 <section class="card rhythm" id="sec-custody" style="margin-bottom:1.25rem">
-    <h2 class="settings-section__title">Rythme de garde</h2>
-    <p class="settings-section__sub">Le planning de garde répartit les jours entre <strong>deux parents</strong>. Il ne peut donc pas être configuré tant que le second parent n'a pas rejoint la famille.</p>
-    <p class="empty-state">Cette famille ne compte qu'un seul parent pour l'instant.</p>
+    <h2 class="settings-section__title">{{ 'web.settings.custody.title'|trans }}</h2>
+    <p class="settings-section__sub">{{ 'web.settings.custody.single_parent_intro'|trans_html({strong: {tag: 'strong'}}) }}</p>
+    <p class="empty-state">{{ 'web.settings.custody.single_parent_empty'|trans }}</p>
     {# La section d'invitation n'existe que pour un admin : sans cette garde, le bouton renverrait
        vers une ancre absente de la page. #}
     {% if isAdmin %}
-        <p><a class="btn btn--primary" href="#sec-invite">Inviter le second parent</a></p>
+        <p><a class="btn btn--primary" href="#sec-invite">{{ 'web.settings.custody.invite_second_parent'|trans }}</a></p>
     {% else %}
-        <p class="form-note">Un administrateur de la famille doit l'inviter.</p>
+        <p class="form-note">{{ 'web.settings.custody.admin_must_invite'|trans }}</p>
     {% endif %}
 </section>
 {% elseif canEditCustody %}
 {% set currentKind = pattern ? pattern.kind.value : 'alternating' %}
-{% set dowShort = {0:'dim.',1:'lun.',2:'mar.',3:'mer.',4:'jeu.',5:'ven.',6:'sam.'} %}
+{% set dowShort = {0:'web.settings.custody.weekday_short.sun'|trans,1:'web.settings.custody.weekday_short.mon'|trans,2:'web.settings.custody.weekday_short.tue'|trans,3:'web.settings.custody.weekday_short.wed'|trans,4:'web.settings.custody.weekday_short.thu'|trans,5:'web.settings.custody.weekday_short.fri'|trans,6:'web.settings.custody.weekday_short.sat'|trans} %}
 {% set anchorW = pattern and pattern.anchorDate ? (pattern.anchorDate|date('w')) + 0 : 1 %}
 <div data-controller="garde"
      data-garde-family-id-value="{{ family.id }}"
@@ -467,17 +467,17 @@
 
     {# ───────── Configuration du rythme ───────── #}
     <section class="card rhythm" id="sec-custody" style="margin-bottom:1.25rem">
-        <h2 class="settings-section__title">Rythme de garde</h2>
-        <p class="settings-section__sub">Définissez le rythme de résidence des enfants. La modification régénère le planning futur sans écraser les exceptions ni les règles de vacances.</p>
+        <h2 class="settings-section__title">{{ 'web.settings.custody.title'|trans }}</h2>
+        <p class="settings-section__sub">{{ 'web.settings.custody.subtitle'|trans }}</p>
         <form data-action="submit->garde#savePattern" class="garde-config">
             {# ── Choix du rythme : cartes-radio ── #}
             <fieldset class="rhythm-cards">
-                <legend class="sr-only">Type de rythme</legend>
+                <legend class="sr-only">{{ 'web.settings.custody.kind_legend'|trans }}</legend>
                 {% set kinds = [
-                    {v:'alternating',      t:'Une semaine sur deux',           d:'7 jours chez chaque parent en alternance.'},
-                    {v:'pattern_2_2_3',    t:'Rythme 2-2-3',                    d:'2 jours / 2 jours / 3 jours en rotation.'},
-                    {v:'midweek_weekends', t:'Milieu de semaine + week-ends',   d:'Jours fixes en semaine, week-ends alternés.'},
-                    {v:'custom',           t:'Personnalisé',                    d:'Compose ton propre rythme nuit par nuit.'}
+                    {v:'alternating',      t:'web.settings.custody.kind.alternating.title'|trans,      d:'web.settings.custody.kind.alternating.desc'|trans},
+                    {v:'pattern_2_2_3',    t:'web.settings.custody.kind.pattern_2_2_3.title'|trans,    d:'web.settings.custody.kind.pattern_2_2_3.desc'|trans},
+                    {v:'midweek_weekends', t:'web.settings.custody.kind.midweek_weekends.title'|trans, d:'web.settings.custody.kind.midweek_weekends.desc'|trans},
+                    {v:'custom',           t:'web.settings.custody.kind.custom.title'|trans,           d:'web.settings.custody.kind.custom.desc'|trans}
                 ] %}
                 {% for k in kinds %}
                 <label class="rhythm-card">
@@ -496,8 +496,8 @@
             <div class="rhythm-panel" data-garde-target="customPanel"{% if currentKind != 'custom' %} hidden{% endif %}>
                 <div class="rhythm-panel__head">
                     <div>
-                        <strong class="rhythm-panel__title">Rythme personnalisé sur 2 semaines</strong>
-                        <p class="rhythm-panel__hint">Clique sur une nuit pour changer de parent. La transmission se fait le soir.</p>
+                        <strong class="rhythm-panel__title">{{ 'web.settings.custody.custom_title'|trans }}</strong>
+                        <p class="rhythm-panel__hint">{{ 'web.settings.custody.custom_hint'|trans }}</p>
                     </div>
                     <div class="garde-legend rhythm-legend">
                         <span><i class="garde-dot garde-dot--a"></i> {{ pAName }}</span>
@@ -506,7 +506,7 @@
                 </div>
                 {% for wk in [0, 1] %}
                 <div class="week-block">
-                    <div class="week-block__label">Semaine {{ wk == 0 ? 'A' : 'B' }}</div>
+                    <div class="week-block__label">{{ 'web.settings.custody.week'|trans({letter: wk == 0 ? 'A' : 'B'}) }}</div>
                     <div class="nights">
                         {% for j in 0..6 %}
                             {% set i = wk * 7 + j %}
@@ -533,13 +533,13 @@
             <div class="rhythm-panel" data-garde-target="midweekPanel"{% if currentKind != 'midweek_weekends' %} hidden{% endif %}>
                 <div class="rhythm-panel__head">
                     <div>
-                        <strong class="rhythm-panel__title">Milieu de semaine + week-ends</strong>
-                        <p class="rhythm-panel__hint">Chaque jour de semaine reste chez le même parent. Clique un jour pour basculer parent A → parent B → week-end alterné.</p>
+                        <strong class="rhythm-panel__title">{{ 'web.settings.custody.kind.midweek_weekends.title'|trans }}</strong>
+                        <p class="rhythm-panel__hint">{{ 'web.settings.custody.midweek_hint'|trans }}</p>
                     </div>
                     <div class="garde-legend rhythm-legend">
                         <span><i class="garde-dot garde-dot--a"></i> {{ pAName }}</span>
                         <span><i class="garde-dot garde-dot--b"></i> {{ pBName }}</span>
-                        <span><i class="garde-dot garde-dot--we"></i> Week-end</span>
+                        <span><i class="garde-dot garde-dot--we"></i> {{ 'web.settings.custody.weekend'|trans }}</span>
                     </div>
                 </div>
                 <div class="nights nights--mw">
@@ -550,13 +550,13 @@
                                 data-garde-target="mwDay" data-weekday="{{ w }}" data-state="{{ st }}"
                                 data-action="garde#cycleDay">
                             <span class="night__dow">{{ dowShort[w]|upper }}</span>
-                            <span class="night__name">{{ st == 'WE' ? 'Week-end' : (st == 'B' ? pBName : pAName) }}</span>
+                            <span class="night__name">{{ st == 'WE' ? 'web.settings.custody.weekend'|trans : (st == 'B' ? pBName : pAName) }}</span>
                         </button>
                     {% endfor %}
                 </div>
                 <div class="mw-start">
-                    <span class="mw-start__label">Le week-end commence chez</span>
-                    <div class="segmented" role="radiogroup" aria-label="Parent qui débute le week-end">
+                    <span class="mw-start__label">{{ 'web.settings.custody.weekend_starts_at'|trans }}</span>
+                    <div class="segmented" role="radiogroup" aria-label="{{ 'web.settings.custody.weekend_start_aria'|trans }}">
                         <label class="segmented__opt">
                             <input type="radio" name="mw_weekend_start" value="A" {{ mwStart != 'B' ? 'checked' }}>
                             <span>{{ pAName }}</span>
@@ -571,31 +571,31 @@
 
             {# ── Réglages de l'échange (ancre + jour/heure de transmission + mapping parents) ── #}
             <details class="rhythm-details"{% if not pattern %} open{% endif %}>
-                <summary>Réglages de l'échange</summary>
+                <summary>{{ 'web.settings.custody.handover_settings'|trans }}</summary>
                 <div class="grid-2">
                     <div class="field">
-                        <label for="g-anchor">Date d'ancrage</label>
+                        <label for="g-anchor">{{ 'web.settings.custody.anchor_date'|trans }}</label>
                         <input id="g-anchor" name="anchorDate" type="date" value="{{ pattern ? pattern.anchorDate|date('Y-m-d') }}" data-action="change->garde#relabelNights" required>
                     </div>
                     <div class="field">
-                        <label for="g-weekday">Jour d'échange</label>
+                        <label for="g-weekday">{{ 'web.settings.custody.handover_weekday'|trans }}</label>
                         <select id="g-weekday" name="handoverWeekday">
-                            {% set dows = {0:'Dimanche',1:'Lundi',2:'Mardi',3:'Mercredi',4:'Jeudi',5:'Vendredi',6:'Samedi'} %}
+                            {% set dows = {0:'web.settings.custody.weekday.sun'|trans,1:'web.settings.custody.weekday.mon'|trans,2:'web.settings.custody.weekday.tue'|trans,3:'web.settings.custody.weekday.wed'|trans,4:'web.settings.custody.weekday.thu'|trans,5:'web.settings.custody.weekday.fri'|trans,6:'web.settings.custody.weekday.sat'|trans} %}
                             {% for v, label in dows %}<option value="{{ v }}" {{ pattern and pattern.handoverWeekday == v ? 'selected' }}>{{ label }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="field">
-                        <label for="g-time">Heure d'échange</label>
+                        <label for="g-time">{{ 'web.settings.custody.handover_time'|trans }}</label>
                         <input id="g-time" name="handoverTime" type="time" value="{{ pattern ? pattern.handoverTime : '19:00' }}">
-                        <p class="field__hint">Les enfants changent de foyer à cette heure-là, le dernier jour de chaque période de garde.</p>
+                        <p class="field__hint">{{ 'web.settings.custody.handover_time_hint'|trans }}</p>
                     </div>
                     {# Heure de « début de journée » (cdc §3.4) : proposée par défaut quand un
                        échange ponctuel ne peut pas s'adosser à la transmission de la veille — le
                        parent vient alors chercher les enfants le matin même. #}
                     <div class="field">
-                        <label for="g-day-start">Heure de début de journée</label>
+                        <label for="g-day-start">{{ 'web.settings.custody.day_start_time'|trans }}</label>
                         <input id="g-day-start" name="dayStartTime" type="time" value="{{ pattern ? pattern.dayStartTime : '08:00' }}">
-                        <p class="field__hint">Proposée par défaut lorsqu'un jour est échangé sans reprendre la garde de la veille.</p>
+                        <p class="field__hint">{{ 'web.settings.custody.day_start_time_hint'|trans }}</p>
                     </div>
                     {# Sans rythme existant, `parentAId`/`parentBId` sont nuls : aucun `selected`
                        n'était posé et les deux sélecteurs retombaient sur la PREMIÈRE option, donc
@@ -604,13 +604,13 @@
                        membres distincts par défaut, et `garde#syncParents` neutralise en B l'option
                        retenue en A (et réciproquement). #}
                     <div class="field">
-                        <label for="g-pa">Parent A</label>
+                        <label for="g-pa">{{ 'web.settings.custody.parent_a'|trans }}</label>
                         <select id="g-pa" name="parentAMembershipId" data-garde-target="parentA" data-action="change->garde#syncParents">
                             {% for m in parents %}<option value="{{ m.id }}" {{ parentAId ? (m.id == parentAId ? 'selected') : (loop.first ? 'selected') }}>{{ m.user.fullName ?: m.user.email }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="field">
-                        <label for="g-pb">Parent B</label>
+                        <label for="g-pb">{{ 'web.settings.custody.parent_b'|trans }}</label>
                         <select id="g-pb" name="parentBMembershipId" data-garde-target="parentB" data-action="change->garde#syncParents">
                             {% for m in parents %}<option value="{{ m.id }}" {{ parentBId ? (m.id == parentBId ? 'selected') : (loop.index == 2 ? 'selected') }}>{{ m.user.fullName ?: m.user.email }}</option>{% endfor %}
                         </select>
@@ -618,32 +618,32 @@
                 </div>
             </details>
 
-            <button class="btn btn--primary" type="submit">Enregistrer le rythme</button>
+            <button class="btn btn--primary" type="submit">{{ 'web.settings.custody.save'|trans }}</button>
         </form>
     </section>
 
     {# ───────── Exceptions ───────── #}
     <section class="card" id="sec-exceptions" style="margin-bottom:1.25rem">
-        <h2 class="settings-section__title">Exceptions</h2>
-        <p class="settings-section__sub">Attribuez ponctuellement une période à un parent (prioritaire sur le rythme et les vacances).</p>
+        <h2 class="settings-section__title">{{ 'web.settings.exceptions.title'|trans }}</h2>
+        <p class="settings-section__sub">{{ 'web.settings.exceptions.subtitle'|trans }}</p>
         {# Heures facultatives : vides, l'exception couvre des journées entières — la forme d'avant
            qu'elles existent. Renseignées, elle court de la première à la seconde (cdc §3.4). #}
         <form data-action="submit->garde#addException" class="garde-exc-form">
-            <input name="startDate" type="date" required aria-label="Date de début">
-            <input name="startTime" type="time" aria-label="Heure de début (facultative)" placeholder="00:00">
-            <input name="endDate" type="date" required aria-label="Date de fin">
-            <input name="endTime" type="time" aria-label="Heure de fin (facultative)" placeholder="24:00">
-            <select name="parentMembershipId" aria-label="Parent">{% for m in parents %}<option value="{{ m.id }}">{{ m.user.fullName ?: m.user.email }}</option>{% endfor %}</select>
-            <input name="reason" placeholder="Motif (optionnel)" maxlength="200" aria-label="Motif (optionnel)">
-            <button class="btn btn--ghost" type="submit">Ajouter</button>
+            <input name="startDate" type="date" required aria-label="{{ 'web.settings.period.start_date'|trans }}">
+            <input name="startTime" type="time" aria-label="{{ 'web.settings.exceptions.start_time_aria'|trans }}" placeholder="00:00">
+            <input name="endDate" type="date" required aria-label="{{ 'web.settings.period.end_date'|trans }}">
+            <input name="endTime" type="time" aria-label="{{ 'web.settings.exceptions.end_time_aria'|trans }}" placeholder="24:00">
+            <select name="parentMembershipId" aria-label="{{ 'web.settings.exceptions.parent_aria'|trans }}">{% for m in parents %}<option value="{{ m.id }}">{{ m.user.fullName ?: m.user.email }}</option>{% endfor %}</select>
+            <input name="reason" placeholder="{{ 'web.settings.exceptions.reason'|trans }}" maxlength="200" aria-label="{{ 'web.settings.exceptions.reason'|trans }}">
+            <button class="btn btn--ghost" type="submit">{{ 'web.settings.exceptions.add'|trans }}</button>
         </form>
         {% if custodyExceptions|length %}
         <ul class="garde-list">
             {% for e in custodyExceptions %}
             <li>
-                <span>{{ e.startDate|date('d/m/Y') }}{% if e.startTime %} {{ e.startTime }}{% endif %} → {{ e.endDate|date('d/m/Y') }}{% if e.endTime %} {{ e.endTime }}{% endif %} · chez {{ e.parentMembership ? (e.parentMembership.user.fullName ?: e.parentMembership.user.email) : '—' }}{% if e.reason %} · {{ e.reason }}{% endif %}</span>
+                <span>{{ 'web.settings.exceptions.item'|trans({start: e.startDate|date('d/m/Y') ~ (e.startTime ? ' ' ~ e.startTime), end: e.endDate|date('d/m/Y') ~ (e.endTime ? ' ' ~ e.endTime), parent: e.parentMembership ? (e.parentMembership.user.fullName ?: e.parentMembership.user.email) : '—', has_reason: e.reason ? 'yes' : 'no', reason: e.reason ?? ''}) }}</span>
                 <button class="btn btn--ghost btn--danger" type="button" data-action="garde#deleteException" data-exception-id="{{ e.id }}"
-                        data-exception-label="du {{ e.startDate|date('d/m/Y') }} au {{ e.endDate|date('d/m/Y') }}">Supprimer</button>
+                        data-exception-label="{{ 'web.settings.exceptions.delete_label'|trans({start: e.startDate|date('d/m/Y'), end: e.endDate|date('d/m/Y')}) }}">{{ 'web.common.action.delete'|trans }}</button>
             </li>
             {% endfor %}
         </ul>
@@ -652,34 +652,34 @@
 
     {# ───────── Vacances ───────── #}
     <section class="card" id="sec-holidays" style="margin-bottom:1.25rem">
-        <h2 class="settings-section__title">Vacances scolaires</h2>
-        <p class="settings-section__sub">Importez le calendrier officiel ou saisissez une période, puis appliquez-lui une règle de partage.</p>
+        <h2 class="settings-section__title">{{ 'web.settings.holidays.title'|trans }}</h2>
+        <p class="settings-section__sub">{{ 'web.settings.holidays.subtitle'|trans }}</p>
         <div class="garde-holidays-actions">
-            <button class="btn btn--ghost" type="button" data-action="garde#importHolidays">Importer les vacances officielles</button>
+            <button class="btn btn--ghost" type="button" data-action="garde#importHolidays">{{ 'web.settings.holidays.import'|trans }}</button>
         </div>
         <form data-action="submit->garde#addHoliday" class="garde-exc-form">
-            <input name="label" placeholder="Libellé" required maxlength="160" aria-label="Libellé de la période">
-            <input name="startDate" type="date" required aria-label="Date de début">
-            <input name="endDate" type="date" required aria-label="Date de fin">
-            <button class="btn btn--ghost" type="submit">Ajouter une période</button>
+            <input name="label" placeholder="{{ 'web.settings.holidays.label_placeholder'|trans }}" required maxlength="160" aria-label="{{ 'web.settings.holidays.label_aria'|trans }}">
+            <input name="startDate" type="date" required aria-label="{{ 'web.settings.period.start_date'|trans }}">
+            <input name="endDate" type="date" required aria-label="{{ 'web.settings.period.end_date'|trans }}">
+            <button class="btn btn--ghost" type="submit">{{ 'web.settings.holidays.add'|trans }}</button>
         </form>
         {% if holidays|length %}
         <ul class="garde-list">
             {% for h in holidays %}
             <li>
-                <span>{{ h.label }} · {{ h.startDate|date('d/m/Y') }}→{{ h.endDate|date('d/m/Y') }}{% if h.rule %} · {{ holidayRuleLabel[h.rule.kind.value] ?? h.rule.kind.value }}, à partir de {{ h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent == 'B' ? pBName : pAName }}{% endif %}</span>
+                <span>{{ h.label }} · {{ h.startDate|date('d/m/Y') }}→{{ h.endDate|date('d/m/Y') }}{% if h.rule %} · {{ 'web.settings.holidays.rule_summary'|trans({rule: holidayRuleLabel[h.rule.kind.value] ?? h.rule.kind.value, parent: h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent == 'B' ? pBName : pAName}) }}{% endif %}</span>
                 <form data-action="submit->garde#saveRule" data-holiday-id="{{ h.id }}" class="garde-rule-form">
-                    <select name="kind" aria-label="Règle de partage">
+                    <select name="kind" aria-label="{{ 'web.settings.holidays.rule_aria'|trans }}">
                         {% for k in ['alternating_weeks','split_50_50','fixed_parent','eve_alternating'] %}
                             <option value="{{ k }}" {{ h.rule and h.rule.kind.value == k ? 'selected' }}>{{ holidayRuleLabel[k] ?? k }}</option>
                         {% endfor %}
                     </select>
                     {% set ruleParent = h.rule ? (h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent ?? 'A') : 'A' %}
-                    <select name="parent" aria-label="Parent chez qui la règle commence">
+                    <select name="parent" aria-label="{{ 'web.settings.holidays.rule_parent_aria'|trans }}">
                         <option value="A" {{ ruleParent == 'A' ? 'selected' }}>{{ pAName }}</option>
                         <option value="B" {{ ruleParent == 'B' ? 'selected' }}>{{ pBName }}</option>
                     </select>
-                    <button class="btn btn--ghost" type="submit">Appliquer</button>
+                    <button class="btn btn--ghost" type="submit">{{ 'web.settings.holidays.apply'|trans }}</button>
                 </form>
             </li>
             {% endfor %}
@@ -705,14 +705,23 @@
    PRÉFÉRENCE PERSONNELLE, offerte à quiconque voit le planning — un beau-parent en lecture
    comprise. Elle ne modifie l'écran de personne d'autre. #}
 {% set custodyColors = canViewCustody ? custody_palette_catalog() : null %}
+{% set paletteLabel = {
+    'terracotta': 'web.settings.colors.palette.terracotta'|trans,
+    'teal':       'web.settings.colors.palette.teal'|trans,
+    'blue':       'web.settings.colors.palette.blue'|trans,
+    'purple':     'web.settings.colors.palette.purple'|trans,
+    'amber':      'web.settings.colors.palette.amber'|trans,
+    'pink':       'web.settings.colors.palette.pink'|trans,
+    'green':      'web.settings.colors.palette.green'|trans,
+    'slate':      'web.settings.colors.palette.slate'|trans,
+} %}
 {% if custodyColors and parentAId and parentBId %}
 <section class="card" id="sec-colors" data-controller="custody-colors"
          data-custody-colors-family-id-value="{{ family.id }}">
-    <h2 class="settings-section__title">Couleurs du planning</h2>
+    <h2 class="settings-section__title">{{ 'web.settings.colors.title'|trans }}</h2>
     <p class="settings-section__sub">
-        Ces teintes ne changent que <strong>votre</strong> affichage : l'autre parent garde les siennes.
-        L'initiale de chaque parent reste affichée sur les cases quelles que soient les couleurs choisies,
-        pour que le planning se lise aussi sans elles.
+        {{ 'web.settings.colors.intro_private'|trans_html({strong: {tag: 'strong'}}) }}
+        {{ 'web.settings.colors.intro_initials'|trans }}
     </p>
     <p class="form-error" data-custody-colors-target="error" role="alert" hidden></p>
     <p class="form-success" data-custody-colors-target="notice" role="status" aria-live="polite" hidden></p>
@@ -730,7 +739,7 @@
                        data-custody-colors-target="choice" data-target-id="{{ slotId }}"
                        {{ custodyColors.current[slot] == c.value ? 'checked' }}
                        data-action="change->custody-colors#choose">
-                <span class="palette__chip" style="--chip-border:{{ c.border }};--chip-soft:{{ c.soft }};--chip-ink:{{ c.ink }}">{{ c.label }}</span>
+                <span class="palette__chip" style="--chip-border:{{ c.border }};--chip-soft:{{ c.soft }};--chip-ink:{{ c.ink }}">{{ paletteLabel[c.value] ?? c.label }}</span>
             </label>
             {% endfor %}
         </div>

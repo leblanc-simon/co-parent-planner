@@ -168,7 +168,7 @@ final class WebFinishingTouchesTest extends WebTestCase
         $this->createUser();
         $this->login($client);
 
-        foreach (['/agenda', '/echanges', '/children'] as $screen) {
+        foreach (['/agenda', '/children'] as $screen) {
             $crawler = $client->request('GET', $screen);
             self::assertResponseIsSuccessful();
             self::assertSame(
@@ -187,7 +187,7 @@ final class WebFinishingTouchesTest extends WebTestCase
         $this->createUser();
         $this->login($client);
 
-        foreach (['/', '/agenda', '/echanges', '/children', '/settings', '/settings?tab=famille'] as $screen) {
+        foreach (['/', '/agenda', '/messages', '/children', '/settings', '/settings?tab=famille'] as $screen) {
             $client->request('GET', $screen);
             self::assertStringNotContainsString('btn--ink', (string) $client->getResponse()->getContent(), $screen);
         }
@@ -195,8 +195,8 @@ final class WebFinishingTouchesTest extends WebTestCase
 
     // ───────────────────────── Parcours et états vides ─────────────────────────
 
-    /** `/echanges` ouvrait « Sélectionnez un échange » alors qu'il y en avait à montrer. */
-    public function testExchangesPreselectTheFirstOne(): void
+    /** Un sujet ouvert apparaît dans la colonne « À suivre », sans rien à sélectionner. */
+    public function testTopicsAreListedToFollow(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -204,11 +204,12 @@ final class WebFinishingTouchesTest extends WebTestCase
         $this->seedExchange();
         $this->login($client);
 
-        $client->request('GET', '/echanges');
+        $crawler = $client->request('GET', '/messages');
         self::assertResponseIsSuccessful();
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringNotContainsString('Sélectionnez un échange', $html);
-        self::assertStringContainsString('Vacances de février', $html);
+        self::assertSame(1, $crawler->filter('.messages-topics .topic-card')->count());
+        self::assertStringContainsString('Vacances de février', $crawler->filter('.messages-topics')->text());
+        // Sans date : rangé sous « Sans date », pas mêlé aux échéances.
+        self::assertSame(1, $crawler->filter('.horizon-group--undated .topic-card')->count());
     }
 
     /** Famille neuve : le volet ne demande plus de sélectionner ce qui n'existe pas. */
@@ -224,10 +225,10 @@ final class WebFinishingTouchesTest extends WebTestCase
         self::assertStringNotContainsString('Sélectionnez un enfant', $html);
         self::assertStringContainsString('Aucun enfant enregistré', $html);
 
-        $client->request('GET', '/echanges');
+        $client->request('GET', '/messages');
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringNotContainsString('Sélectionnez un échange', $html);
-        self::assertStringContainsString('Aucun échange pour le moment', $html);
+        self::assertStringContainsString('Aucun mot pour le moment', $html);
+        self::assertStringContainsString('Rien à suivre pour le moment', $html);
     }
 
     // ───────────────────────── E1 — association parent ↔ beau-parent ─────────────────────────
@@ -269,14 +270,12 @@ final class WebFinishingTouchesTest extends WebTestCase
         self::assertSame(2, substr_count($html, 'Conjoint·e de'));
     }
 
-    // ───────────────────────── Échanges : fil et carte (X3/X4) ─────────────────────────
+    // ───────────────────────── Messages : sujet, fil et non-lus ─────────────────────────
 
     /**
-     * Le fil posait tous les messages à gauche : deux parents qui s'écrivent lisaient un journal,
-     * pas un dialogue (revue UX des échanges, X3). Et la carte de liste écrivait « Un enfant »
-     * alors qu'elle avait l'identifiant sans le nom (X4).
+     * Le fil d'un sujet distingue ses propres messages (X3), la carte nomme l'enfant (X4).
      */
-    public function testExchangeThreadAndCardFollowTheMockup(): void
+    public function testTopicThreadAndCardFollowTheMockup(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -284,28 +283,24 @@ final class WebFinishingTouchesTest extends WebTestCase
         $exchange = $this->seedExchangeWithMessages();
         $this->login($client);
 
-        $crawler = $client->request('GET', '/echanges?exchange='.$exchange->getId());
+        $crawler = $client->request('GET', '/messages/sujets/'.$exchange->getId());
         self::assertResponseIsSuccessful();
+        self::assertSame(1, $crawler->filter('.topic-thread__item--mine')->count());
+        self::assertSame(2, $crawler->filter('.topic-thread__item')->count());
+        self::assertStringContainsString('Léa', $crawler->filter('.topic-page__chips')->text());
 
-        // Le message du membre courant porte le modificateur, celui de l'autre non.
-        self::assertSame(1, $crawler->filter('.exchange-message--mine')->count());
-        self::assertSame(2, $crawler->filter('.exchange-message')->count());
-        // Pas d'avatar sur sa propre bulle : on sait qui l'on est.
-        self::assertSame(0, $crawler->filter('.exchange-message--mine .avatar')->count());
-        self::assertSame(1, $crawler->filter('.exchange-message:not(.exchange-message--mine) .avatar')->count());
-
-        // La carte nomme l'enfant et l'auteur.
-        $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('Léa', $html);
-        self::assertStringNotContainsString('Un enfant', $html);
-        self::assertSame(1, $crawler->filter('.exchange-card__child')->count());
+        $crawler = $client->request('GET', '/messages');
+        $card = $crawler->filter('#topic-card-'.$exchange->getId());
+        self::assertSame(1, $card->count());
+        self::assertStringContainsString('Léa', $card->text());
+        self::assertStringNotContainsString('Un enfant', $card->text());
     }
 
     /**
-     * X5 — un fil qui vient de bouger doit se distinguer d'un fil dormant, sans qu'il faille
-     * l'ouvrir. Le marqueur ne tient pas qu'à la couleur (§8.1) : pastille, graisse et texte.
+     * X5 — un sujet qui a bougé se distingue sans être ouvert ; c'est le navigateur qui marque lu,
+     * par POST, jamais le rendu (un préchargement au survol ferait sinon tomber le marqueur).
      */
-    public function testUnreadExchangesAreMarkedInTheList(): void
+    public function testUnreadTopicsAreMarkedInTheList(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -313,31 +308,25 @@ final class WebFinishingTouchesTest extends WebTestCase
         $exchange = $this->seedExchangeWithMessages();
         $this->login($client);
 
-        // Jamais lu par le membre courant : la carte porte la pastille et l'annonce en toutes lettres.
-        $crawler = $client->request('GET', '/echanges');
-        self::assertResponseIsSuccessful();
-        self::assertSame(1, $crawler->filter('.exchange-card--unread')->count());
-        self::assertSame(1, $crawler->filter('.exchange-card__unread')->count());
-        self::assertStringContainsString('Non lu', (string) $client->getResponse()->getContent());
-        // C'est le navigateur qui marquera lu, par POST : le rendu ne consomme rien, sinon un simple
-        // préchargement au survol ferait tomber la pastille.
+        $crawler = $client->request('GET', '/messages');
+        self::assertSame(1, $crawler->filter('.topic-card--unread')->count());
+
+        $client->request('GET', '/messages/sujets/'.$exchange->getId());
         self::assertStringContainsString(
-            'data-exchanges-unread-id-value="'.$exchange->getId().'"',
+            'data-messages-unread-ids-value="[&quot;'.$exchange->getId().'&quot;]"',
             (string) $client->getResponse()->getContent(),
         );
 
-        // Une fois le fil marqué lu, plus rien ne le signale.
         $this->markRead($exchange);
-        $crawler = $client->request('GET', '/echanges');
-        self::assertSame(0, $crawler->filter('.exchange-card--unread')->count());
-        self::assertSame(0, $crawler->filter('.exchange-card__unread')->count());
+        $crawler = $client->request('GET', '/messages');
+        self::assertSame(0, $crawler->filter('.topic-card--unread')->count());
     }
 
     /**
-     * X6 — l'échéance se corrige depuis l'écran (point 7), et le formulaire de création ne demande
-     * plus tout d'emblée (point 8).
+     * Les dates d'un sujet se corrigent depuis son détail (point 7 de la revue des échanges), et le
+     * composeur n'ouvre ses champs de sujet que sur demande (point 8).
      */
-    public function testDeadlineIsEditableAndCreationFormIsProgressive(): void
+    public function testTopicDatesAreEditableAndComposerIsProgressive(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -345,22 +334,14 @@ final class WebFinishingTouchesTest extends WebTestCase
         $exchange = $this->seedExchangeWithMessages();
         $this->login($client);
 
-        $crawler = $client->request('GET', '/echanges?exchange='.$exchange->getId());
+        $crawler = $client->request('GET', '/messages/sujets/'.$exchange->getId());
         self::assertResponseIsSuccessful();
+        self::assertSame(4, $crawler->filter('.topic-actions__dates input[type="date"]')->count());
+        self::assertStringContainsString('messages#updateDates', (string) $client->getResponse()->getContent());
 
-        // Le serveur acceptait `deadline` depuis toujours ; aucune UI ne l'offrait.
-        self::assertSame(1, $crawler->filter('form.exchange-deadline input[type="date"]')->count());
-        self::assertStringContainsString(
-            'exchanges#updateDeadline',
-            (string) $client->getResponse()->getContent(),
-        );
-
-        // Les champs secondaires sont repliés : poser une question simple est l'action la plus
-        // fréquente, et elle ne demande plus que type, titre et message.
-        self::assertSame(1, $crawler->filter('details.exchange-form__more')->count());
-        self::assertSame(0, $crawler->filter('details.exchange-form__more[open]')->count());
-        self::assertSame(1, $crawler->filter('details.exchange-form__more #e-child')->count());
-        self::assertSame(1, $crawler->filter('details.exchange-form__more #e-deadline')->count());
+        $crawler = $client->request('GET', '/messages');
+        self::assertSame(1, $crawler->filter('#memo-composer .memo-composer__follow input[type="checkbox"]:not([checked])')->count());
+        self::assertSame(1, $crawler->filter('#memo-composer .memo-composer__topic [name="title"]')->count());
     }
 
     private function markRead(Exchange $exchange): void

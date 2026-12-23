@@ -126,28 +126,29 @@
     </div>
 
     <div class="home-col">
-        <section class="card">
+        <section class="card home-topics">
             <div class="section-head">
-                <div class="eyebrow">{{ 'web.home.exchanges.eyebrow'|trans }}</div>
-                {% if homeExchanges|length %}<a class="section-head__link" href="{{ path('app_echanges') }}">{{ 'web.home.exchanges.all'|trans }}</a>{% endif %}
+                <div class="eyebrow">{{ 'home.topics.title'|trans }}</div>
+                {% if homeExchanges|length %}<a class="section-head__link" href="{{ path('app_messages') }}#a-suivre">{{ 'home.topics.all'|trans }}</a>{% endif %}
             </div>
             {% if homeExchanges|length %}
-                <div class="home-stack">
-                    {% for ex in homeExchanges %}
-                    <a class="exchange-card" href="{{ path('app_echanges', { exchange: ex.id }) }}">
-                        <div class="exchange-card__head">
-                            <span class="exchange-tag exchange-tag--{{ ex.type }}">{{ ex.type == 'decision' ? 'web.home.exchanges.type.decision'|trans : 'web.home.exchanges.type.discussion'|trans }}</span>
-                            {% if ex.overdue %}<span class="exchange-tag exchange-tag--overdue">{{ 'web.common.status.overdue'|trans }}</span>{% endif %}
-                        </div>
-                        <strong class="exchange-card__title">{{ ex.title }}</strong>
-                        <div class="exchange-card__meta">
-                            {{ 'web.home.exchanges.meta'|trans({scope: ex.childId ? 'child' : 'family', count: ex.messageCount, n: ex.messageCount ~ '', has_deadline: ex.deadline ? 'yes' : 'no', deadline: ex.deadline ? ex.deadline|date('d/m/Y') : ''}) }}
-                        </div>
-                    </a>
-                    {% endfor %}
-                </div>
+                {# Les 3 prochains sujets, avec la carte de Messages, sous leur horizon (« En retard »,
+                   « Cette semaine »…). La liste arrive triée : l'ordre des groupes est le bon. #}
+                {% set groups = {} %}
+                {% for topic in homeExchanges %}
+                    {% set key = topic.horizon ?? 'undated' %}
+                    {% set groups = groups|merge({ (key): (groups[key] ?? [])|merge([topic]) }) %}
+                {% endfor %}
+                {% for key, topics in groups %}
+                    <div class="horizon-group horizon-group--{{ key|replace({'_': '-'}) }}">
+                        <h3 class="horizon-group__label">{{ ('horizon.' ~ key)|trans }}</h3>
+                        {% for topic in topics %}
+                            {% include 'app/messages/_topic_card.html.twig' with { extra: false } %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
             {% else %}
-                <p class="empty-state">{{ 'web.home.exchanges.empty'|trans }}</p>
+                <p class="empty-state">{{ 'home.topics.empty'|trans }}</p>
             {% endif %}
         </section>
         <section class="card">

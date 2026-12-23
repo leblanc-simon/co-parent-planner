@@ -28,7 +28,7 @@ final class ExchangeItemProvider implements ProviderInterface
     {
         $ctx = $this->access->read();
         $tz = new \DateTimeZone($ctx->family->getTimezone());
-        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->family);
+        $exchange = $this->access->loadInFamily($uriVariables['id'] ?? null, $ctx->membership);
 
         return $this->assembler->detail($exchange, $tz, $ctx->membership);
     }

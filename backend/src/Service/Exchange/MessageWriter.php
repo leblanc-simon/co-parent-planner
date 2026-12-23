@@ -33,10 +33,14 @@ final class MessageWriter
             throw new ExchangeInputException('exchange.error.message_too_long');
         }
 
+        $now = $this->clock->now();
+        // Une réponse fait remonter l'échange dans le flux et repousse son archivage (M-5).
+        $exchange->touchActivity($now);
+
         return (new Message())
             ->setExchange($exchange)
             ->setAuthorMembership($author)
             ->setText($text)
-            ->setSentAt($this->clock->now());
+            ->setSentAt($now);
     }
 }

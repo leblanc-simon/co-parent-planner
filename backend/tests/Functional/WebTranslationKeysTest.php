@@ -42,6 +42,11 @@ final class WebTranslationKeysTest extends KernelTestCase
         foreach ((new Finder())->files()->in([$projectDir.'/templates', $projectDir.'/src'])->name(['*.twig', '*.php']) as $file) {
             preg_match_all("/'(web\\.[a-z0-9_.]+)'/", $file->getContents(), $matches);
             foreach ($matches[1] as $key) {
+                // `JsTranslationsExtension` nomme la racine `web.js.` pour la sérialiser : ce n'est pas
+                // un usage, et le compter rendrait toute clé `web.js.*` vivante par construction.
+                if ('web.js.' === $key) {
+                    continue;
+                }
                 if (str_ends_with($key, '.')) {
                     $prefixes[$key] = $file->getRelativePathname();
                 } else {

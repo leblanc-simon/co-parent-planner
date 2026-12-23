@@ -519,17 +519,23 @@ abstract class AppL10n {
   /// **'Aucun événement à venir.'**
   String get homeUpcomingEmpty;
 
-  /// No description provided for @homeDecisionsTitle.
+  /// No description provided for @homeTopicsTitle.
   ///
   /// In fr, this message translates to:
-  /// **'À décider'**
-  String get homeDecisionsTitle;
+  /// **'À suivre'**
+  String get homeTopicsTitle;
 
-  /// No description provided for @homeDecisionsEmpty.
+  /// No description provided for @homeTopicsAll.
   ///
   /// In fr, this message translates to:
-  /// **'Rien à décider pour le moment.'**
-  String get homeDecisionsEmpty;
+  /// **'Tous les sujets'**
+  String get homeTopicsAll;
+
+  /// No description provided for @homeTopicsEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à suivre pour le moment.'**
+  String get homeTopicsEmpty;
 
   /// No description provided for @homeNotesTitle.
   ///
@@ -2037,60 +2043,6 @@ abstract class AppL10n {
   /// **'Aucune activité de la famille liée sur cette période.'**
   String get overlayEmpty;
 
-  /// No description provided for @exchangesTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Échanges'**
-  String get exchangesTitle;
-
-  /// No description provided for @exchangesEmpty.
-  ///
-  /// In fr, this message translates to:
-  /// **'Aucun échange pour le moment.'**
-  String get exchangesEmpty;
-
-  /// No description provided for @exchangesNew.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nouvel échange'**
-  String get exchangesNew;
-
-  /// No description provided for @exchangesFilterOpen.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ouverts'**
-  String get exchangesFilterOpen;
-
-  /// No description provided for @exchangesFilterDecided.
-  ///
-  /// In fr, this message translates to:
-  /// **'Décidés'**
-  String get exchangesFilterDecided;
-
-  /// No description provided for @exchangesOpenCount.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =0{Aucun échange ouvert} one{{count} échange ouvert} other{{count} échanges ouverts}}'**
-  String exchangesOpenCount(num count);
-
-  /// No description provided for @exchangeTypeDiscussion.
-  ///
-  /// In fr, this message translates to:
-  /// **'Discussion'**
-  String get exchangeTypeDiscussion;
-
-  /// No description provided for @exchangeTypeDecision.
-  ///
-  /// In fr, this message translates to:
-  /// **'Décision'**
-  String get exchangeTypeDecision;
-
-  /// No description provided for @exchangeWholeFamily.
-  ///
-  /// In fr, this message translates to:
-  /// **'Toute la famille'**
-  String get exchangeWholeFamily;
-
   /// No description provided for @exchangeOverdue.
   ///
   /// In fr, this message translates to:
@@ -2102,18 +2054,6 @@ abstract class AppL10n {
   /// In fr, this message translates to:
   /// **'Décidé'**
   String get exchangeDecided;
-
-  /// Marqueur de fil non lu (X5) — lu par les lecteurs d'écran, la pastille ne l'étant pas.
-  ///
-  /// In fr, this message translates to:
-  /// **'Non lu'**
-  String get exchangeUnread;
-
-  /// Déplie les champs secondaires du formulaire de création (point 8 de la revue).
-  ///
-  /// In fr, this message translates to:
-  /// **'Plus d\'options'**
-  String get exchangeMoreOptions;
 
   /// No description provided for @exchangeSetDeadline.
   ///
@@ -2180,12 +2120,6 @@ abstract class AppL10n {
   /// In fr, this message translates to:
   /// **'Décision tranchée'**
   String get exchangeDecidedBanner;
-
-  /// No description provided for @exchangeValidateOption.
-  ///
-  /// In fr, this message translates to:
-  /// **'Valider cette option'**
-  String get exchangeValidateOption;
 
   /// No description provided for @exchangeChooseOption.
   ///
@@ -2277,95 +2211,17 @@ abstract class AppL10n {
   /// **'Cette décision est déjà tranchée.'**
   String get exchangeConflict;
 
-  /// No description provided for @exchangeClose.
-  ///
-  /// In fr, this message translates to:
-  /// **'Clôturer'**
-  String get exchangeClose;
-
-  /// No description provided for @exchangeCloseConfirmTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Clore définitivement ?'**
-  String get exchangeCloseConfirmTitle;
-
-  /// No description provided for @exchangeCloseConfirmBody.
-  ///
-  /// In fr, this message translates to:
-  /// **'L\'échange « {title} » sera clos et ne pourra plus être rouvert. Les membres concernés en seront informés.'**
-  String exchangeCloseConfirmBody(String title);
-
   /// No description provided for @exchangeClosed.
   ///
   /// In fr, this message translates to:
   /// **'Échange clôturé.'**
   String get exchangeClosed;
 
-  /// No description provided for @exchangeCreate.
-  ///
-  /// In fr, this message translates to:
-  /// **'Créer'**
-  String get exchangeCreate;
-
-  /// No description provided for @exchangeCreated.
-  ///
-  /// In fr, this message translates to:
-  /// **'Échange créé.'**
-  String get exchangeCreated;
-
-  /// No description provided for @exchangeFieldTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Titre'**
-  String get exchangeFieldTitle;
-
   /// No description provided for @exchangeFieldBody.
   ///
   /// In fr, this message translates to:
   /// **'Message ou contexte (optionnel)'**
   String get exchangeFieldBody;
-
-  /// No description provided for @exchangeChooseChild.
-  ///
-  /// In fr, this message translates to:
-  /// **'Enfant concerné'**
-  String get exchangeChooseChild;
-
-  /// No description provided for @exchangeFieldDeadline.
-  ///
-  /// In fr, this message translates to:
-  /// **'Échéance (optionnelle)'**
-  String get exchangeFieldDeadline;
-
-  /// No description provided for @exchangeNoDeadline.
-  ///
-  /// In fr, this message translates to:
-  /// **'Aucune échéance'**
-  String get exchangeNoDeadline;
-
-  /// No description provided for @exchangeFieldOptions.
-  ///
-  /// In fr, this message translates to:
-  /// **'Options'**
-  String get exchangeFieldOptions;
-
-  /// No description provided for @exchangeOptionLabel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Option'**
-  String get exchangeOptionLabel;
-
-  /// No description provided for @exchangeAddOption.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ajouter une option'**
-  String get exchangeAddOption;
-
-  /// No description provided for @exchangeOptionsHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'Une décision requiert au moins deux options.'**
-  String get exchangeOptionsHint;
 
   /// No description provided for @notificationsTitle.
   ///
@@ -2394,7 +2250,7 @@ abstract class AppL10n {
   /// No description provided for @notifCategoryExchanges.
   ///
   /// In fr, this message translates to:
-  /// **'Échanges'**
+  /// **'Messages'**
   String get notifCategoryExchanges;
 
   /// No description provided for @notifCategoryInvitation.
@@ -2720,6 +2576,486 @@ abstract class AppL10n {
   /// In fr, this message translates to:
   /// **'Supprimer'**
   String get privacyDeleteConfirm;
+
+  /// No description provided for @messagesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Messages'**
+  String get messagesTitle;
+
+  /// No description provided for @messagesBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une chose vous attend} other{{count} choses vous attendent}}'**
+  String messagesBadge(num count);
+
+  /// No description provided for @messagesSegmentDaily.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au quotidien'**
+  String get messagesSegmentDaily;
+
+  /// No description provided for @messagesSegmentTopics.
+  ///
+  /// In fr, this message translates to:
+  /// **'À suivre · {count}'**
+  String messagesSegmentTopics(num count);
+
+  /// No description provided for @messagesComposerHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un mot pour {name}…'**
+  String messagesComposerHint(String name);
+
+  /// No description provided for @messagesComposerHintFamily.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un mot pour la famille…'**
+  String get messagesComposerHintFamily;
+
+  /// No description provided for @messagesComposerFollow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivre jusqu\'à une date'**
+  String get messagesComposerFollow;
+
+  /// No description provided for @messagesComposerSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer'**
+  String get messagesComposerSend;
+
+  /// No description provided for @messagesConcerns.
+  ///
+  /// In fr, this message translates to:
+  /// **'Concerne'**
+  String get messagesConcerns;
+
+  /// No description provided for @messagesWholeFamily.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toute la famille'**
+  String get messagesWholeFamily;
+
+  /// No description provided for @messagesMemoSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot envoyé.'**
+  String get messagesMemoSent;
+
+  /// No description provided for @messagesReplySent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réponse envoyée.'**
+  String get messagesReplySent;
+
+  /// No description provided for @messagesFeedEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun mot pour le moment.'**
+  String get messagesFeedEmpty;
+
+  /// No description provided for @messagesArchivedEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun mot archivé.'**
+  String get messagesArchivedEmpty;
+
+  /// No description provided for @messagesToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd\'hui'**
+  String get messagesToday;
+
+  /// No description provided for @messagesYesterday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hier'**
+  String get messagesYesterday;
+
+  /// No description provided for @messagesNew.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau'**
+  String get messagesNew;
+
+  /// No description provided for @messagesUnreadSemantics.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non lu'**
+  String get messagesUnreadSemantics;
+
+  /// No description provided for @messagesReplies.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 réponse} other{{count} réponses}} · dernière de {name}'**
+  String messagesReplies(num count, String name);
+
+  /// No description provided for @messagesReply.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répondre'**
+  String get messagesReply;
+
+  /// No description provided for @messagesReplyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre réponse…'**
+  String get messagesReplyHint;
+
+  /// No description provided for @messagesAcknowledge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bien noté'**
+  String get messagesAcknowledge;
+
+  /// No description provided for @messagesAcknowledged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bien noté par {names}'**
+  String messagesAcknowledged(String names);
+
+  /// No description provided for @messagesYou.
+  ///
+  /// In fr, this message translates to:
+  /// **'vous'**
+  String get messagesYou;
+
+  /// No description provided for @messagesMore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'actions'**
+  String get messagesMore;
+
+  /// No description provided for @messagesMenuFollow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivre jusqu\'à une date'**
+  String get messagesMenuFollow;
+
+  /// No description provided for @messagesMenuCopy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier le texte'**
+  String get messagesMenuCopy;
+
+  /// No description provided for @messagesCopied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Texte copié.'**
+  String get messagesCopied;
+
+  /// No description provided for @messagesPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente d\'envoi'**
+  String get messagesPending;
+
+  /// No description provided for @messagesShowArchived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les mots archivés'**
+  String get messagesShowArchived;
+
+  /// No description provided for @messagesHideArchived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir aux mots récents'**
+  String get messagesHideArchived;
+
+  /// No description provided for @messagesArchivedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mots archivés'**
+  String get messagesArchivedTitle;
+
+  /// No description provided for @messagesNextTopic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochain sujet'**
+  String get messagesNextTopic;
+
+  /// No description provided for @messagesTopicsEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à suivre pour le moment.'**
+  String get messagesTopicsEmpty;
+
+  /// No description provided for @messagesTopicsIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui engage les mois à venir, rangé par date — pas par dernier message.'**
+  String get messagesTopicsIntro;
+
+  /// No description provided for @messagesNewTopic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau sujet à suivre'**
+  String get messagesNewTopic;
+
+  /// No description provided for @messagesSettledRecently.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglés récemment'**
+  String get messagesSettledRecently;
+
+  /// No description provided for @messagesHorizonOverdue.
+  ///
+  /// In fr, this message translates to:
+  /// **'En retard'**
+  String get messagesHorizonOverdue;
+
+  /// No description provided for @messagesHorizonThisWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette semaine'**
+  String get messagesHorizonThisWeek;
+
+  /// No description provided for @messagesHorizonNext3Months.
+  ///
+  /// In fr, this message translates to:
+  /// **'D\'ici 3 mois'**
+  String get messagesHorizonNext3Months;
+
+  /// No description provided for @messagesHorizonLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get messagesHorizonLater;
+
+  /// No description provided for @messagesHorizonUndated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans date'**
+  String get messagesHorizonUndated;
+
+  /// No description provided for @messagesTypeDiscussion.
+  ///
+  /// In fr, this message translates to:
+  /// **'À discuter'**
+  String get messagesTypeDiscussion;
+
+  /// No description provided for @messagesTypeDecision.
+  ///
+  /// In fr, this message translates to:
+  /// **'À décider'**
+  String get messagesTypeDecision;
+
+  /// No description provided for @messagesTypeTodo.
+  ///
+  /// In fr, this message translates to:
+  /// **'À faire'**
+  String get messagesTypeTodo;
+
+  /// No description provided for @messagesTypeAppointment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendez-vous'**
+  String get messagesTypeAppointment;
+
+  /// No description provided for @messagesStateAwaitingMe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre réponse est attendue'**
+  String get messagesStateAwaitingMe;
+
+  /// No description provided for @messagesStateAwaitingOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de {name}'**
+  String messagesStateAwaitingOther(String name);
+
+  /// No description provided for @messagesStateAssignedTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pris en charge par {name}'**
+  String messagesStateAssignedTo(String name);
+
+  /// No description provided for @messagesStateUnassigned.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personne n\'est désigné'**
+  String get messagesStateUnassigned;
+
+  /// No description provided for @messagesStateOptionsNoChoice.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} option} other{{count} options}} · aucun choix'**
+  String messagesStateOptionsNoChoice(num count);
+
+  /// No description provided for @messagesStateMessages.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucun message} one{1 message} other{{count} messages}}'**
+  String messagesStateMessages(num count);
+
+  /// No description provided for @messagesInDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{demain} other{dans {count} jours}}'**
+  String messagesInDays(num count);
+
+  /// No description provided for @messagesInMonths.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{dans 1 mois} other{dans {count} mois}}'**
+  String messagesInMonths(num count);
+
+  /// No description provided for @messagesDeadlineShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'avant le {date}'**
+  String messagesDeadlineShort(String date);
+
+  /// No description provided for @messagesDateSemantics.
+  ///
+  /// In fr, this message translates to:
+  /// **'{date}, {relative}'**
+  String messagesDateSemantics(String date, String relative);
+
+  /// No description provided for @messagesSettled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglé'**
+  String get messagesSettled;
+
+  /// No description provided for @messagesDecided.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décidé'**
+  String get messagesDecided;
+
+  /// No description provided for @messagesTopicSheetTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau sujet à suivre'**
+  String get messagesTopicSheetTitle;
+
+  /// No description provided for @messagesPromoteTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivre ce mot jusqu\'à une date'**
+  String get messagesPromoteTitle;
+
+  /// No description provided for @messagesPromoteHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le texte du mot devient la description du sujet.'**
+  String get messagesPromoteHint;
+
+  /// No description provided for @messagesFieldTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Titre du sujet'**
+  String get messagesFieldTitle;
+
+  /// No description provided for @messagesFieldType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type'**
+  String get messagesFieldType;
+
+  /// No description provided for @messagesFieldConcerned.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date concernée'**
+  String get messagesFieldConcerned;
+
+  /// No description provided for @messagesFieldDeadline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réponse avant'**
+  String get messagesFieldDeadline;
+
+  /// No description provided for @messagesFieldOptions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Options · au moins deux'**
+  String get messagesFieldOptions;
+
+  /// No description provided for @messagesOptionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Option {index}'**
+  String messagesOptionLabel(num index);
+
+  /// No description provided for @messagesAddOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une option'**
+  String get messagesAddOption;
+
+  /// No description provided for @messagesNoDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune'**
+  String get messagesNoDate;
+
+  /// No description provided for @messagesClearDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la date'**
+  String get messagesClearDate;
+
+  /// No description provided for @messagesOpenTopic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le sujet'**
+  String get messagesOpenTopic;
+
+  /// No description provided for @messagesPromoteSubmit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer à suivre'**
+  String get messagesPromoteSubmit;
+
+  /// No description provided for @messagesTopicCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sujet ouvert.'**
+  String get messagesTopicCreated;
+
+  /// No description provided for @messagesPromoted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot est passé à suivre.'**
+  String get messagesPromoted;
+
+  /// No description provided for @messagesMarkDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Marquer réglé'**
+  String get messagesMarkDone;
+
+  /// No description provided for @messagesMarkedDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sujet réglé.'**
+  String get messagesMarkedDone;
+
+  /// No description provided for @messagesReopen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rouvrir'**
+  String get messagesReopen;
+
+  /// No description provided for @messagesReopened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sujet rouvert.'**
+  String get messagesReopened;
+
+  /// No description provided for @messagesConcernedLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date concernée : {date}'**
+  String messagesConcernedLabel(String date);
+
+  /// No description provided for @messagesNothingAwaits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien ne vous attend.'**
+  String get messagesNothingAwaits;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

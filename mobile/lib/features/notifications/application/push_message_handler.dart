@@ -12,9 +12,9 @@ import '../../../core/session/session_scope.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routing/app_router.dart';
 import '../../../routing/routes.dart';
-import '../../exchanges/application/visible_exchange.dart';
-import '../../exchanges/presentation/exchange_detail_screen.dart';
-import '../../exchanges/presentation/exchanges_screen.dart';
+import '../../messages/application/visible_exchange.dart';
+import '../../messages/presentation/exchange_detail_screen.dart';
+import '../../messages/presentation/messages_screen.dart';
 import '../../family/application/family_context.dart';
 import '../../family/data/family_repository.dart';
 
@@ -117,12 +117,19 @@ class PushMessageHandler {
     if (destination.target == PushTarget.exchanges) {
       await WidgetsBinding.instance.endOfFrame;
       final navigator = router.routerDelegate.navigatorKey.currentState;
+      final exchangeId = destination.exchangeId;
+      // Un mot s'ouvre dans le flux ; un sujet, dans son détail, au-dessus de « À suivre ».
       unawaited(
         navigator?.push(
-          MaterialPageRoute<void>(builder: (_) => const ExchangesScreen()),
+          MaterialPageRoute<void>(
+            builder: (_) => MessagesScreen(
+              initialSegment: exchangeId == null
+                  ? MessagesSegment.daily
+                  : MessagesSegment.topics,
+            ),
+          ),
         ),
       );
-      final exchangeId = destination.exchangeId;
       if (exchangeId != null) {
         // L'écran relit l'échange : supprimé ou devenu interdit entre-temps,
         // il affiche l'erreur localisée de l'API, sans rien exposer.

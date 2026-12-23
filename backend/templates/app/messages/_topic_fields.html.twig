@@ -1,0 +1,44 @@
+{# Champs d'un sujet à suivre, partagés par le composeur et la boîte « Passer à suivre ».
+   `prefix` rend les identifiants uniques sur la page. Le responsable et les options ne
+   s'affichent que pour les types qui en ont (CSS `:has()`, aucun JS). #}
+<div class="topic-fields">
+    <div class="field topic-fields__title">
+        <label for="{{ prefix }}-title">{{ 'messages.composer.topic_title'|trans }}</label>
+        <input id="{{ prefix }}-title" name="title" maxlength="200" data-topic-required>
+    </div>
+    <div class="field">
+        <label for="{{ prefix }}-type">{{ 'messages.composer.topic_type'|trans }}</label>
+        <select id="{{ prefix }}-type" name="type" class="topic-fields__type">
+            {% for t in ['discussion', 'decision', 'todo', 'appointment'] %}
+                <option value="{{ t }}">{{ ('messages.topic.type.' ~ t)|trans }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label for="{{ prefix }}-concerned">{{ 'messages.topic.concerned_date'|trans }}</label>
+        <input id="{{ prefix }}-concerned" name="concernedStart" type="date">
+    </div>
+    <div class="field">
+        <label for="{{ prefix }}-deadline">{{ 'messages.topic.answer_before'|trans }}</label>
+        <input id="{{ prefix }}-deadline" name="deadline" type="date">
+    </div>
+    <div class="field topic-fields__assignee">
+        <label for="{{ prefix }}-assignee">{{ 'messages.topic.assignee'|trans }}</label>
+        <select id="{{ prefix }}-assignee" name="assigneeMembershipId">
+            <option value="">{{ 'messages.topic.nobody'|trans }}</option>
+            {% for a in adults %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <fieldset class="topic-fields__options">
+        <legend>{{ 'messages.topic.options_title'|trans }} <span>· {{ 'messages.topic.options_hint'|trans }}</span></legend>
+        <div class="topic-fields__option-rows">
+            {% for i in 1..2 %}
+            <div class="topic-fields__option">
+                <input name="optionLabel[]" maxlength="200" placeholder="{{ 'messages.topic.option_placeholder'|trans }}" aria-label="{{ 'messages.topic.option_placeholder'|trans }}">
+                <input name="optionSub[]" maxlength="255" placeholder="{{ 'messages.topic.option_sub_placeholder'|trans }}" aria-label="{{ 'messages.topic.option_sub_placeholder'|trans }}">
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn btn--ghost" type="button" data-action="messages#addOption">{{ 'messages.topic.add_option'|trans }}</button>
+    </fieldset>
+</div>

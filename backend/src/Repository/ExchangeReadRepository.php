@@ -85,4 +85,35 @@ class ExchangeReadRepository extends ServiceEntityRepository
 
         return $read;
     }
+
+    /**
+     * Accusés « Bien noté » (M-2) par échange, du plus ancien au plus récent.
+     *
+     * @param list<Exchange> $exchanges
+     *
+     * @return array<string, list<ExchangeRead>>
+     */
+    public function acknowledgementsFor(array $exchanges): array
+    {
+        if ([] === $exchanges) {
+            return [];
+        }
+
+        /** @var list<ExchangeRead> $rows */
+        $rows = $this->createQueryBuilder('r')
+            ->addSelect('m', 'u')
+            ->join('r.membership', 'm')
+            ->join('m.user', 'u')
+            ->andWhere('r.exchange IN (:exchanges)')->setParameter('exchanges', $exchanges)
+            ->andWhere('r.acknowledgedAt IS NOT NULL')
+            ->orderBy('r.acknowledgedAt', 'ASC')
+            ->getQuery()->getResult();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(string) $row->getExchange()->getId()][] = $row;
+        }
+
+        return $map;
+    }
 }

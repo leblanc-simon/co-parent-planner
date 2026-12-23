@@ -35,6 +35,34 @@ class MessageRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * Fils de plusieurs échanges en **une** requête (flux des mots, §8.2 : les réponses s'affichent
+     * repliées sous chaque mot), dans l'ordre du fil.
+     *
+     * @param list<Exchange> $exchanges
+     *
+     * @return array<string, list<Message>> par identifiant d'échange
+     */
+    public function findForExchanges(array $exchanges): array
+    {
+        if ([] === $exchanges) {
+            return [];
+        }
+        /** @var list<Message> $messages */
+        $messages = $this->createQueryBuilder('m')
+            ->andWhere('m.exchange IN (:exchanges)')->setParameter('exchanges', $exchanges)
+            ->orderBy('m.sentAt', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->getQuery()->getResult();
+
+        $byExchange = [];
+        foreach ($messages as $message) {
+            $byExchange[(string) $message->getExchange()->getId()][] = $message;
+        }
+
+        return $byExchange;
+    }
+
     /** Rejeu scopé à l'**auteur** du message, jamais au seul échange (revue 2026-08 C10). */
     public function findOneByIdempotencyKey(Exchange $exchange, Membership $author, string $key): ?Message
     {
@@ -123,6 +151,46 @@ class MessageRepository extends ServiceEntityRepository
     }
 
     /**
+     * Nombre de réponses **non lues** par [$viewer], par échange (refonte messagerie §8.2 : le fil
+     * d'un mot se déplie de lui-même s'il en porte).
+     *
+     * Même repère que le marqueur de non-lu (X5) : l'identifiant du dernier message lu, pas une date.
+     * Jamais lu ⇒ tous les messages comptent ; ses propres messages ne comptent jamais.
+     *
+     * @param list<Exchange> $exchanges
+     *
+     * @return array<string, int> identifiant d'échange => nombre de réponses non lues (absent = 0)
+     */
+    public function unreadCountsFor(Membership $viewer, array $exchanges): array
+    {
+        if ([] === $exchanges) {
+            return [];
+        }
+
+        /** @var list<array{exchange_id: string, cnt: int|string}> $rows */
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            <<<'SQL'
+                SELECT m.exchange_id, COUNT(*) AS cnt
+                  FROM messages m
+                  LEFT JOIN exchange_reads r ON r.exchange_id = m.exchange_id AND r.membership_id = :viewer
+                 WHERE m.exchange_id IN (:ids)
+                   AND m.author_membership_id IS DISTINCT FROM :viewer
+                   AND (r.last_read_message_id IS NULL OR m.id > r.last_read_message_id)
+                 GROUP BY m.exchange_id
+                SQL,
+            ['viewer' => (string) $viewer->getId(), 'ids' => array_map(static fn (Exchange $e): string => (string) $e->getId(), $exchanges)],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[$row['exchange_id']] = (int) $row['cnt'];
+        }
+
+        return $counts;
+    }
+
+    /**
      * Dernier message d'un échange, ou `null` si le fil est vide.
      *
      * Trié par identifiant : les `Uuid::v7` sont ordonnés dans le temps, là où `sentAt` est stocké à
@@ -138,5 +206,19 @@ class MessageRepository extends ServiceEntityRepository
             ->getQuery()->getOneOrNullResult();
 
         return $message;
+    }
+
+    /**
+     * Une autre réponse du même auteur dans ce mot depuis `$since` (anti-rafale, §7).
+     */
+    public function hasReplyByAuthorSince(Exchange $exchange, Membership $author, Message $except, \DateTimeImmutable $since): bool
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->andWhere('m.exchange = :exchange')->setParameter('exchange', $exchange)
+            ->andWhere('m.authorMembership = :author')->setParameter('author', $author)
+            ->andWhere('m.sentAt >= :since')->setParameter('since', $since)
+            ->andWhere('m.id <> :except')->setParameter('except', $except->getId(), 'uuid')
+            ->getQuery()->getSingleScalarResult() > 0;
     }
 }

@@ -4,9 +4,8 @@ import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/session/session_scope.dart';
 import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/features/children/data/children_repository.dart';
-import 'package:coparentplanner/features/exchanges/data/exchanges_repository.dart';
-import 'package:coparentplanner/features/exchanges/presentation/exchange_detail_screen.dart';
-import 'package:coparentplanner/features/exchanges/presentation/exchanges_screen.dart';
+import 'package:coparentplanner/features/messages/data/exchanges_repository.dart';
+import 'package:coparentplanner/features/messages/presentation/exchange_detail_screen.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
 import 'package:coparentplanner/features/members/data/members_repository.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,66 +51,6 @@ void main() {
     currentUserIdProvider.overrideWithValue('u-test'),
     familyContextProvider.overrideWith(_FixedFamilyContext.new),
   ];
-
-  testWidgets('liste vide → état vide + FAB', (tester) async {
-    when(() => repo.list('u-test', 'fam-1')).thenAnswer((_) async => const []);
-
-    await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Aucun échange pour le moment.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('exchange-new')), findsOneWidget);
-  });
-
-  testWidgets('carte de décision en retard : marqueur + type', (tester) async {
-    when(() => repo.list('u-test', 'fam-1')).thenAnswer(
-      (_) async => const [
-        api.Exchange(
-          id: 'x1',
-          type: 'decision',
-          title: 'Choix école',
-          status: 'open',
-          overdue: true,
-          deadline: '2026-06-01',
-          messageCount: 3,
-          authorName: 'Alice',
-          authorColor: '#C2643D',
-          createdAt: '2026-05-01T00:00:00Z',
-        ),
-      ],
-    );
-
-    await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Choix école'), findsOneWidget);
-    expect(find.text('Décision'), findsOneWidget);
-    expect(find.text('En retard'), findsOneWidget);
-    expect(find.text('Alice'), findsOneWidget);
-    expect(find.byKey(const ValueKey('exchange-card-x1')), findsOneWidget);
-  });
-
-  testWidgets('filtre Décidés masque les échanges ouverts', (tester) async {
-    when(() => repo.list('u-test', 'fam-1')).thenAnswer(
-      (_) async => const [
-        api.Exchange(id: 'open', title: 'Ouvert A', status: 'open'),
-        api.Exchange(id: 'done', title: 'Décidé B', status: 'decided'),
-      ],
-    );
-
-    await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-    await tester.pumpAndSettle();
-
-    // Par défaut : ouverts.
-    expect(find.text('Ouvert A'), findsOneWidget);
-    expect(find.text('Décidé B'), findsNothing);
-
-    await tester.tap(find.text('Décidés'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Ouvert A'), findsNothing);
-    expect(find.text('Décidé B'), findsOneWidget);
-  });
 
   testWidgets('détail : options, bandeau tranché et fil de messages', (
     tester,
@@ -216,12 +155,49 @@ void main() {
       status: 'open',
     );
 
-    testWidgets('clôture : confirmation demandée, annulation sans effet', (
-      tester,
-    ) async {
-      // Le bouton siège dans la barre de titre, à portée du retour, et la clôture
-      // est irréversible côté serveur (§4.5) : elle partait au premier effleurement.
-      when(() => repo.detail('x3')).thenAnswer((_) async => discussion);
+    testWidgets(
+      'marquer réglé : sans confirmation, un seul PATCH même en tapant deux fois',
+      (tester) async {
+        // Depuis la refonte, « réglé » (`done`) se rouvre : la confirmation du C46, qui protégeait
+        // une clôture définitive, n'a plus d'objet. La garde du double appui, elle, demeure (C23).
+        when(() => repo.detail('x3')).thenAnswer((_) async => discussion);
+        final closed = Completer<api.Exchange>();
+        when(() => repo.patch('x3', status: 'done'))
+            .thenAnswer((_) => closed.future);
+
+        await pumpScreen(
+          tester,
+          const ExchangeDetailScreen(exchangeId: 'x3'),
+          overrides: overrides(),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Marquer réglé'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('exchange-close')));
+        await tester.pump();
+        await tester.tap(
+          find.byKey(const ValueKey('exchange-close')),
+          warnIfMissed: false,
+        );
+        await tester.pump();
+        closed.complete(const api.Exchange(id: 'x3', status: 'done'));
+        await tester.pumpAndSettle();
+
+        verify(() => repo.patch('x3', status: 'done')).called(1);
+        expect(find.text('Sujet réglé.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('un sujet réglé se rouvre', (tester) async {
+      when(() => repo.detail('x3')).thenAnswer(
+        (_) async => const api.Exchange(
+          id: 'x3',
+          type: 'todo',
+          title: 'Renouveler le passeport',
+          status: 'done',
+        ),
+      );
+      when(() => repo.patch('x3', status: 'open'))
+          .thenAnswer((_) async => discussion);
 
       await pumpScreen(
         tester,
@@ -229,45 +205,12 @@ void main() {
         overrides: overrides(),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('exchange-close')));
+      expect(find.byKey(const ValueKey('exchange-done')), findsOneWidget);
+      expect(find.text('À faire'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('exchange-reopen')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Vacances de la Toussaint'), findsWidgets);
-      await tester.tap(find.text('Annuler'));
-      await tester.pumpAndSettle();
-
-      verifyNever(() => repo.patch(any(), status: any(named: 'status')));
-    });
-
-    testWidgets('clôture confirmée : un seul PATCH, même en tapant deux fois', (
-      tester,
-    ) async {
-      when(() => repo.detail('x3')).thenAnswer((_) async => discussion);
-      final closed = Completer<api.Exchange>();
-      when(() => repo.patch('x3', status: 'decided'))
-          .thenAnswer((_) => closed.future);
-
-      await pumpScreen(
-        tester,
-        const ExchangeDetailScreen(exchangeId: 'x3'),
-        overrides: overrides(),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('exchange-close')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('exchange-close-confirm')));
-      await tester.pump();
-
-      // Second appui pendant que la requête est en vol : le bouton est inerte.
-      await tester.tap(
-        find.byKey(const ValueKey('exchange-close')),
-        warnIfMissed: false,
-      );
-      await tester.pump();
-      closed.complete(const api.Exchange(id: 'x3', status: 'decided'));
-      await tester.pumpAndSettle();
-
-      verify(() => repo.patch('x3', status: 'decided')).called(1);
+      verify(() => repo.patch('x3', status: 'open')).called(1);
     });
 
     testWidgets('validation d\'option : le double tap n\'envoie qu\'un vote', (
@@ -443,120 +386,6 @@ void main() {
         'Bonjour',
       );
     });
-
-    testWidgets('création d\'une discussion : titre transmis', (tester) async {
-      when(() => repo.list('u-test', 'fam-1'))
-          .thenAnswer((_) async => const []);
-      when(
-        () => repo.create(
-          any(),
-          type: any(named: 'type'),
-          title: any(named: 'title'),
-          body: any(named: 'body'),
-          childId: any(named: 'childId'),
-          deadline: any(named: 'deadline'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer((_) async => open);
-
-      await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('exchange-new')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('exchange-title')),
-        'Vacances de la Toussaint',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('exchange-submit')));
-      await tester.pumpAndSettle();
-
-      verify(
-        () => repo.create(
-          'fam-1',
-          type: 'discussion',
-          title: 'Vacances de la Toussaint',
-          body: null,
-          childId: null,
-          deadline: null,
-          options: null,
-        ),
-      ).called(1);
-    });
-
-    testWidgets(
-      'décision : deux options requises, puis transmises dans l\'ordre',
-      (tester) async {
-        when(() => repo.list('u-test', 'fam-1'))
-            .thenAnswer((_) async => const []);
-        when(
-          () => repo.create(
-            any(),
-            type: any(named: 'type'),
-            title: any(named: 'title'),
-            body: any(named: 'body'),
-            childId: any(named: 'childId'),
-            deadline: any(named: 'deadline'),
-            options: any(named: 'options'),
-          ),
-        ).thenAnswer((_) async => open);
-
-        await pumpScreen(
-          tester,
-          const ExchangesScreen(),
-          overrides: overrides(),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('exchange-new')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Décision'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const ValueKey('exchange-title')),
-          'Colonie',
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('exchange-option-0')),
-          'Montagne',
-        );
-        await tester.pumpAndSettle();
-
-        // Une seule option remplie : le serveur en exige deux (§3.3), le bouton
-        // reste inerte plutôt que de mener à un 422.
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.byKey(const ValueKey('exchange-submit')),
-              )
-              .onPressed,
-          isNull,
-        );
-
-        await tester.enterText(
-          find.byKey(const ValueKey('exchange-option-1')),
-          'Mer',
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('exchange-submit')));
-        await tester.pumpAndSettle();
-
-        final options =
-            verify(
-                  () => repo.create(
-                    'fam-1',
-                    type: 'decision',
-                    title: 'Colonie',
-                    body: any(named: 'body'),
-                    childId: any(named: 'childId'),
-                    deadline: any(named: 'deadline'),
-                    options: captureAny(named: 'options'),
-                  ),
-                ).captured.single
-                as List<({String label, String? sub})>;
-
-        expect(options.map((o) => o.label), ['Montagne', 'Mer']);
-      },
-    );
   });
 
   group('vote en deux temps et état du tour (X1/X2)', () {
@@ -794,90 +623,9 @@ void main() {
         expect(find.textContaining('Alice ·'), findsNothing);
       },
     );
-
-    testWidgets(
-      'la carte nomme l\'enfant concerné, même sans liste d\'enfants',
-      (tester) async {
-        // Le prénom était résolu depuis la liste des enfants, pas toujours chargée : un échange
-        // concernant Léa s'annonçait alors « Toute la famille » (X4).
-        when(() => repo.list('u-test', 'fam-1')).thenAnswer(
-          (_) async => const [
-            api.Exchange(
-              id: 'x7',
-              type: 'discussion',
-              title: 'Inscription piscine',
-              status: 'open',
-              childId: 'c1',
-              childName: 'Léa',
-              authorName: 'Marc Durand',
-            ),
-          ],
-        );
-        when(() => childrenRepo.listChildren('u-test', 'fam-1'))
-            .thenThrow(ApiException(statusCode: 403));
-
-        await pumpScreen(
-          tester,
-          const ExchangesScreen(),
-          overrides: overrides(),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Léa'), findsOneWidget);
-        expect(find.text('Toute la famille'), findsNothing);
-        expect(find.text('Marc Durand'), findsOneWidget);
-      },
-    );
   });
 
   group('non-lus (X5)', () {
-    testWidgets('la carte non lue porte une pastille ; la carte lue, aucune', (
-      tester,
-    ) async {
-      // L'arbre sémantique n'est pas construit par défaut en test : sans lui, on ne
-      // pourrait pas vérifier ce qu'un lecteur d'écran annonce.
-      final semantics = tester.ensureSemantics();
-      // Rien ne distinguait un fil qui venait de recevoir trois messages d'un fil
-      // dormant depuis un mois : il fallait ouvrir chacun pour le savoir.
-      when(() => repo.list('u-test', 'fam-1')).thenAnswer(
-        (_) async => const [
-          api.Exchange(
-            id: 'neuf',
-            type: 'discussion',
-            title: 'Du nouveau',
-            status: 'open',
-            hasUnread: true,
-          ),
-          api.Exchange(
-            id: 'vu',
-            type: 'discussion',
-            title: 'Déjà lu',
-            status: 'open',
-          ),
-        ],
-      );
-
-      await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey('exchange-unread-neuf')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('exchange-unread-vu')), findsNothing);
-
-      // Le marqueur ne tient pas qu'à la couleur (§8.1) : le titre est plus gras,
-      // et un lecteur d'écran entend « Non lu ».
-      final neuf = tester.widget<Text>(find.text('Du nouveau'));
-      final vu = tester.widget<Text>(find.text('Déjà lu'));
-      expect(neuf.style?.fontWeight, FontWeight.w700);
-      expect(vu.style?.fontWeight, FontWeight.w600);
-      // Le libellé se fond dans l'annonce de la carte (c'est le but : une carte, une
-      // phrase) — d'où la recherche par motif et non par égalité.
-      expect(find.bySemanticsLabel(RegExp('Non lu')), findsOneWidget);
-      semantics.dispose();
-    });
-
     testWidgets('ouvrir un échange le marque lu, une seule fois', (
       tester,
     ) async {
@@ -968,45 +716,6 @@ void main() {
         find.byKey(const ValueKey('exchange-edit-deadline')),
         findsNothing,
       );
-    });
-
-    testWidgets('le formulaire ne demande que le nécessaire, et se déplie', (
-      tester,
-    ) async {
-      // Type, titre, message, enfant, échéance et deux options d'un bloc : à froid, la friction
-      // était réelle pour l'action la plus fréquente — poser une question simple (point 8).
-      when(() => repo.list('u-test', 'fam-1'))
-          .thenAnswer((_) async => const []);
-
-      await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('exchange-new')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const ValueKey('exchange-title')), findsOneWidget);
-      expect(find.text('Toute la famille'), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('exchange-more-options')));
-      await tester.pumpAndSettle();
-      expect(find.text('Toute la famille'), findsOneWidget);
-    });
-
-    testWidgets('choisir « Décision » déplie les champs secondaires', (
-      tester,
-    ) async {
-      // Une décision a presque toujours une échéance : la lui faire chercher serait absurde.
-      when(() => repo.list('u-test', 'fam-1'))
-          .thenAnswer((_) async => const []);
-
-      await pumpScreen(tester, const ExchangesScreen(), overrides: overrides());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('exchange-new')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Toute la famille'), findsNothing);
-      await tester.tap(find.text('Décision'));
-      await tester.pumpAndSettle();
-      expect(find.text('Toute la famille'), findsOneWidget);
     });
   });
 }

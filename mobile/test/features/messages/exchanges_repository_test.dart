@@ -4,9 +4,10 @@ import 'package:coparentplanner/api/generated/exports.dart' as api;
 import 'package:coparentplanner/core/error/api_exception.dart';
 import 'package:coparentplanner/core/network/api_clients.dart';
 import 'package:coparentplanner/core/storage/drift/database.dart';
+import 'package:coparentplanner/core/sync/outbox_service.dart';
 import 'package:coparentplanner/core/sync/read_cache.dart';
-import 'package:coparentplanner/features/exchanges/data/exchanges_repository.dart';
-import 'package:coparentplanner/features/exchanges/presentation/exchanges_screen.dart'
+import 'package:coparentplanner/features/messages/data/exchanges_repository.dart';
+import 'package:coparentplanner/features/messages/presentation/messages_format.dart'
     show exchangeDate;
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -126,7 +127,11 @@ void _httpContract() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
-    return ExchangesRepository(ApiClients(dio), ReadCache(db.cacheDao));
+    return ExchangesRepository(
+      ApiClients(dio),
+      ReadCache(db.cacheDao),
+      OutboxService(dao: db.outboxDao, dio: dio),
+    );
   }
 
   test('create : les options sont numérotées dans l\'ordre saisi', () async {

@@ -30,6 +30,7 @@ import 'exports.dart'
         MeExportClient,
         MemberClient,
         MessageClient,
+        MessagesAttentionClient,
         NoteClient,
         NotificationPrefsClient,
         OverlayPreferenceClient,
@@ -104,6 +105,8 @@ final class Api {
   late final clients.MeExportClient meExport = clients.MeExportClient(_client);
   late final clients.MemberClient member = clients.MemberClient(_client);
   late final clients.MessageClient message = clients.MessageClient(_client);
+  late final clients.MessagesAttentionClient messagesAttention =
+      clients.MessagesAttentionClient(_client);
   late final clients.NoteClient note = clients.NoteClient(_client);
   late final clients.NotificationPrefsClient notificationPrefs =
       clients.NotificationPrefsClient(_client);

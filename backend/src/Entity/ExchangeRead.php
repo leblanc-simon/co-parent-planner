@@ -65,6 +65,21 @@ class ExchangeRead
     #[ORM\JoinColumn(name: 'last_read_message_id', nullable: true, onDelete: 'SET NULL')]
     private ?Message $lastReadMessage = null;
 
+    /**
+     * Accusé de réception **explicite** d'un mot (« Bien noté », arbitrage M-2). Contrairement à
+     * `lastReadAt`, il est **montré aux autres membres** : c'est un geste volontaire, pas une trace
+     * d'ouverture. Idempotent, non réversible.
+     */
+    #[PersonalData(
+        category: DataCategory::Technical,
+        purpose: "Accuser réception d'un mot du quotidien (« Bien noté »), à la demande du membre.",
+        legalBasis: 'Exécution du contrat (coordination parentale).',
+        retention: "Durée de vie de l'échange ou du membership (CASCADE) ; purge RGPD (Lot 8).",
+        recipients: 'Membres habilités de la famille (exchanges ≥ view), hors rôle enfant.',
+    )]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $acknowledgedAt = null;
+
     public function __construct(Membership $membership, Exchange $exchange, \DateTimeImmutable $lastReadAt)
     {
         $this->id = Uuid::v7();
@@ -103,6 +118,24 @@ class ExchangeRead
     public function setLastReadMessage(?Message $message): self
     {
         $this->lastReadMessage = $message;
+
+        return $this;
+    }
+
+    public function getMembership(): Membership
+    {
+        return $this->membership;
+    }
+
+    public function getAcknowledgedAt(): ?\DateTimeImmutable
+    {
+        return $this->acknowledgedAt;
+    }
+
+    /** Idempotent : le premier accusé fait foi. */
+    public function acknowledge(\DateTimeImmutable $at): self
+    {
+        $this->acknowledgedAt ??= $at;
 
         return $this;
     }

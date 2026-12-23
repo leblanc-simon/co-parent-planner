@@ -16,13 +16,17 @@ import 'package:retrofit/retrofit.dart'
         Headers,
         Path;
 
-import 'models/api_families_family_idexchanges_get_collection_status.dart'
+import 'models/api_families_family_idexchanges_get_collection_archived.dart'
     as models
-    show ApiFamiliesFamilyIdexchangesGetCollectionStatus;
+    show ApiFamiliesFamilyIdexchangesGetCollectionArchived;
+import 'models/api_families_family_idexchanges_get_collection_nature.dart'
+    as models
+    show ApiFamiliesFamilyIdexchangesGetCollectionNature;
 import 'models/exchange.dart' show Exchange;
 import 'models/exchange_create_exchange_request.dart'
     show ExchangeCreateExchangeRequest;
 import 'models/exchange_decide_request.dart' show ExchangeDecideRequest;
+import 'models/exchange_promote_request.dart' show ExchangePromoteRequest;
 import 'models/exchange_update_exchange_request_json_merge_patch.dart'
     as models
     show ExchangeUpdateExchangeRequestJsonMergePatch;
@@ -122,6 +126,47 @@ abstract class ExchangeClient {
     return Exchange.fromJson(response.data as Map<String, Object?>);
   }
 
+  Future<Exchange> _apiExchangesIdacknowledgePostWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/exchanges/" + id.toString() + "/acknowledge",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return Exchange.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Creates a Exchange resource.
+  ///
+  /// Creates a Exchange resource.
+  @POST('/api/exchanges/{id}/acknowledge')
+  Future<Exchange> apiExchangesIdacknowledgePost({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// Exchange identifier
+    @Path('id') required String id,
+  });
   Future<Exchange> _apiExchangesIddecidePostWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -174,6 +219,59 @@ abstract class ExchangeClient {
 
     /// The new Exchange resource
     @Body() required ExchangeDecideRequest body,
+  });
+  Future<Exchange> _apiExchangesIdpromotePostWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required ExchangePromoteRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/exchanges/" + id.toString() + "/promote",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return Exchange.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Creates a Exchange resource.
+  ///
+  /// Creates a Exchange resource.
+  @POST('/api/exchanges/{id}/promote')
+  @Headers({'Content-Type': 'application/json'})
+  Future<Exchange> apiExchangesIdpromotePost({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// Exchange identifier
+    @Path('id') required String id,
+
+    /// The new Exchange resource
+    @Body() required ExchangePromoteRequest body,
   });
   Future<Exchange> _apiExchangesIdreadPostWithOptions({
     Map<String, Object?> extra = const {
@@ -232,8 +330,23 @@ abstract class ExchangeClient {
     /// FamilyResource identifier
     required String familyId,
 
-    /// Filtre de statut : `open` ou `decided`. Absent = tous les échanges de la famille.
-    models.ApiFamiliesFamilyIdexchangesGetCollectionStatus? status,
+    /// Nature : `topic` (sujets à suivre, défaut — seule nature connue des clients antérieurs à la refonte) ou `memo` (flux des mots, paginé par curseur).
+    models.ApiFamiliesFamilyIdexchangesGetCollectionNature? nature,
+
+    /// Sujets : statut(s) séparés par des virgules parmi `open`, `decided`, `done`. Absent = tous.
+    String? status,
+
+    /// Identifiant d'enfant : ses échanges **et** ceux de toute la famille.
+    String? child,
+
+    /// Mots : `1` = mots archivés (sans activité depuis 30 jours). Défaut : le flux courant.
+    models.ApiFamiliesFamilyIdexchangesGetCollectionArchived? archived,
+
+    /// Mots : curseur — `lastActivityAt` (ATOM) du dernier mot reçu.
+    String? before,
+
+    /// Mots : curseur — `id` du dernier mot reçu (départage à horodatage égal).
+    String? beforeId,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(familyId))) {
       throw ArgumentError('Invalid path segment.');
@@ -249,7 +362,12 @@ abstract class ExchangeClient {
       "/api/families/" + Uri.encodeComponent(familyId) + "/exchanges",
       options: _options,
       queryParameters: <String, Object?>{
-        if (status != null) "status": status.toJson(),
+        if (nature != null) "nature": nature.toJson(),
+        if (status != null) "status": status,
+        if (child != null) "child": child,
+        if (archived != null) "archived": archived.toJson(),
+        if (before != null) "before": before,
+        if (beforeId != null) "beforeId": beforeId,
       },
       cancelToken: cancelToken,
     );
@@ -343,6 +461,32 @@ class _ExchangeClientWithOptions extends _ExchangeClient {
   }
 
   @override
+  Future<Exchange> apiExchangesIdacknowledgePost({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) {
+    return options == null
+        ? super.apiExchangesIdacknowledgePost(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          )
+        : _apiExchangesIdacknowledgePostWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          );
+  }
+
+  @override
   Future<Exchange> apiExchangesIddecidePost({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -363,6 +507,35 @@ class _ExchangeClientWithOptions extends _ExchangeClient {
             body: body,
           )
         : _apiExchangesIddecidePostWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          );
+  }
+
+  @override
+  Future<Exchange> apiExchangesIdpromotePost({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": ""},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required ExchangePromoteRequest body,
+  }) {
+    return options == null
+        ? super.apiExchangesIdpromotePost(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          )
+        : _apiExchangesIdpromotePostWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

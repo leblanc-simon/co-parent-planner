@@ -1,0 +1,46 @@
+{# Composeur (refonte §8.3). Par défaut il écrit un **mot** ; « Suivre jusqu'à une date… » déplie
+   titre, type et dates et en fait un **sujet** — le texte devient alors sa description.
+   `topicOnly` : pour qui ne voit pas les mots (rôle enfant, M-3), le composeur n'ouvre que des
+   sujets. Le choix de l'enfant est un groupe de boutons radio : utilisable sans JS. Le texte n'est
+   pas `required` : obligatoire pour un mot, facultatif pour un sujet — le contrôleur le vérifie. #}
+{% set me = activeMembership.user.fullName ?: activeMembership.user.email %}
+<form class="memo-composer {{ topicOnly ? 'memo-composer--topic' }}" id="memo-composer"
+      data-messages-target="composer" data-action="submit->messages#compose" aria-label="{{ 'messages.composer.label'|trans }}">
+    <div class="memo-composer__main">
+        <span class="avatar avatar--30" style="background: {{ activeMembership.displayColor ?: '#C2643D' }}" aria-hidden="true">{{ me|first|upper }}</span>
+        <label class="memo-composer__text">
+            <span class="sr-only">{{ 'messages.composer.label'|trans }}</span>
+            <textarea name="body" rows="2" maxlength="5000"
+                      placeholder="{{ topicOnly ? 'messages.composer.topic_placeholder'|trans : (recipients ? 'messages.composer.placeholder'|trans({ name: recipients }) : 'messages.composer.placeholder_family'|trans) }}"
+                      ></textarea>
+        </label>
+    </div>
+    <div class="memo-composer__bar">
+        {% if children|length %}
+        <fieldset class="memo-composer__concerns">
+            <legend>{{ 'messages.composer.concerns'|trans }}</legend>
+            <label class="chip-radio"><input type="radio" name="childId" value="" {{ childFilter is null ? 'checked' }}><span>{{ 'messages.composer.whole_family'|trans }}</span></label>
+            {% for c in children %}
+                <label class="chip-radio"><input type="radio" name="childId" value="{{ c.id }}" {{ childFilter == c.id ~ '' ? 'checked' }}><span>{{ c.firstName }}</span></label>
+            {% endfor %}
+        </fieldset>
+        {% endif %}
+        <span class="memo-composer__spacer"></span>
+        {% if topicOnly %}
+            <input type="hidden" name="follow" value="1">
+        {% else %}
+            <label class="memo-composer__follow">
+                <input type="checkbox" name="follow" value="1" data-messages-target="follow">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+                {{ 'messages.composer.follow_until'|trans }}
+            </label>
+        {% endif %}
+        <button class="btn btn--primary memo-composer__send" type="submit">
+            <span class="memo-composer__send-memo">{{ 'messages.composer.send'|trans }}</span>
+            <span class="memo-composer__send-topic">{{ 'messages.composer.send_topic'|trans }}</span>
+        </button>
+    </div>
+    <div class="memo-composer__topic">
+        {% include 'app/messages/_topic_fields.html.twig' with { prefix: topicOnly ? 'topic-new' : 'composer' } %}
+    </div>
+</form>

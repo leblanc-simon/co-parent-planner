@@ -690,10 +690,14 @@ final class WebPagesTest extends WebTestCase
         $client->request('GET', '/');
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        // Encart « À décider ensemble » câblé (US-HOME-1) : la décision ouverte figure en carte.
-        self::assertStringContainsString('À décider ensemble', $html);
+        // Encart « À suivre » (refonte messagerie §13.5, ex-« À décider ensemble ») : le sujet
+        // ouvert figure avec la carte de Messages, sous son horizon, et mène à son détail.
+        self::assertStringContainsString('À suivre', $html);
         self::assertStringContainsString('Choix école 2026', $html);
-        self::assertStringContainsString('exchange-card', $html);
+        self::assertStringContainsString('topic-card', $html);
+        self::assertStringContainsString('Sans date', $html);
+        self::assertStringContainsString('/messages/sujets/'.$exchange->getId(), $html);
+        self::assertStringNotContainsString('À décider ensemble', $html);
     }
 
     public function testHomeShowsRecentNote(): void
@@ -958,25 +962,35 @@ final class WebPagesTest extends WebTestCase
         self::assertStringContainsString('<span class="home-custody__parent" aria-hidden="true">S</span>', $home);
     }
 
-    public function testExchangesPageRendersEmpty(): void
+    public function testMessagesPageRendersEmpty(): void
     {
         $client = static::createClient();
         $client->disableReboot();
         $this->createUser($client, withFamily: true);
         $this->login($client);
 
-        $client->request('GET', '/echanges');
+        $client->request('GET', '/messages');
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('Échanges', $html);
-        self::assertStringContainsString('Aucun échange pour le moment', $html);
-        self::assertStringContainsString('Nouvel échange', $html); // parent admin → exchanges:edit
+        self::assertStringContainsString('Au quotidien', $html);
+        self::assertStringContainsString('Aucun mot pour le moment', $html);
+        self::assertStringContainsString('Rien à suivre pour le moment', $html);
+        self::assertStringContainsString('id="memo-composer"', $html); // parent → exchanges:edit
         // Élément de UX Turbo, seul à honorer `private` (abonnement authentifié — revue 2026-08 C2).
         self::assertStringContainsString('turbo-mercure-stream-source private', $html);
-        self::assertStringContainsString('href="/echanges"', $html); // onglet dans la barre latérale
+        self::assertStringContainsString('href="/messages"', $html); // onglet dans la barre latérale
+
+        // L'ancien écran du Lot 6 redirige ici.
+        $client->request('GET', '/echanges');
+        self::assertResponseRedirects('/messages', 301);
+
+        // La famille portée par les liens d'e-mail survit à la redirection.
+        $familyId = '01a2673d-9100-7755-887f-7900cb46c7b6';
+        $client->request('GET', '/echanges?family='.$familyId.'&exchange='.$familyId);
+        self::assertResponseRedirects('/messages/sujets/'.$familyId.'?family='.$familyId, 301);
     }
 
-    public function testExchangesListAndDetailWithBadge(): void
+    public function testTopicListAndDetailWithBadge(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -998,18 +1012,18 @@ final class WebPagesTest extends WebTestCase
         $em->persist($exchange);
         $em->flush();
 
-        // Liste : l'échange figure ; le badge de navigation affiche le nombre d'ouverts.
-        $client->request('GET', '/echanges');
+        // Colonne « À suivre » : le sujet y figure ; le badge de navigation est rendu.
+        $client->request('GET', '/messages');
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Organisation des vacances', $html);
-        self::assertStringContainsString('id="exchanges-badge"', $html);
+        self::assertStringContainsString('id="messages-badge"', $html);
 
-        // Détail : sélection via ?exchange= → fil (état vide localisé) + formulaire de message.
-        $client->request('GET', '/echanges?exchange='.$exchange->getId());
+        // Détail : page dédiée → fil (état vide localisé) + formulaire de message.
+        $client->request('GET', '/messages/sujets/'.$exchange->getId());
         self::assertResponseIsSuccessful();
         $detail = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Aucun message pour le moment', $detail);
-        self::assertStringContainsString('Écrire un message', $detail);
+        self::assertStringContainsString('Ajouter au fil', $detail);
     }
 }

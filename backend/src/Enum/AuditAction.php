@@ -70,6 +70,11 @@ enum AuditAction: string
     case ExchangeOpened = 'exchange.opened';
     case ExchangeDecided = 'exchange.decided';
     case ExchangeClosed = 'exchange.closed';
+    // Refonte messagerie (2026-12) : promotion d'un mot, accusé de réception, sujet réglé/rouvert.
+    case ExchangePromoted = 'exchange.promoted';
+    case ExchangeAcknowledged = 'exchange.acknowledged';
+    case ExchangeDone = 'exchange.done';
+    case ExchangeReopened = 'exchange.reopened';
 
     // Notifications (Lot 7)
     case NotificationPrefsUpdated = 'notification.prefs.updated';

@@ -19,6 +19,11 @@ class ExchangeUpdateExchangeRequestJsonMergePatch {
     this.status,
     this.decidedOptionId,
     this.deadline,
+    this.concernedStart,
+    this.concernedEnd,
+    this.assigneeMembershipId,
+    this.remindOn,
+    this.body,
     this.expectedVersion,
     this.additionalProperties = const {},
   });
@@ -36,6 +41,21 @@ class ExchangeUpdateExchangeRequestJsonMergePatch {
   @JsonKey(includeIfNull: false)
   final String? deadline;
 
+  @JsonKey(includeIfNull: false)
+  final String? concernedStart;
+
+  @JsonKey(includeIfNull: false)
+  final String? concernedEnd;
+
+  @JsonKey(includeIfNull: false)
+  final String? assigneeMembershipId;
+
+  @JsonKey(includeIfNull: false)
+  final String? remindOn;
+
+  @JsonKey(includeIfNull: false)
+  final String? body;
+
   @JsonKey(
     includeIfNull: false,
     fromJson: ExchangeUpdateExchangeRequestJsonMergePatch._read_expectedVersion,
@@ -47,6 +67,11 @@ class ExchangeUpdateExchangeRequestJsonMergePatch {
     "status",
     "decidedOptionId",
     "deadline",
+    "concernedStart",
+    "concernedEnd",
+    "assigneeMembershipId",
+    "remindOn",
+    "body",
     "expectedVersion",
   };
 

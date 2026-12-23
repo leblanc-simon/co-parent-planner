@@ -371,8 +371,10 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
             'date' => '2026-09-12',
         ], $custody->data);
 
-        self::assertSame('Nouveau message', $exchange->title);
-        self::assertSame('Dans l\'échange « Vacances de Noël »', $exchange->body);
+        // M-4 (refonte messagerie) : l'écran verrouillé ne montre plus le titre du sujet.
+        self::assertSame('Nouvelle réponse', $exchange->title);
+        self::assertSame('Dans un sujet à suivre', $exchange->body);
+        self::assertStringNotContainsString('Vacances', $exchange->title.$exchange->body);
         self::assertSame('ex-42', $exchange->data['exchangeId']);
         self::assertArrayNotHasKey('title', $exchange->data);
     }

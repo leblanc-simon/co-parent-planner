@@ -7,10 +7,11 @@ import 'package:coparentplanner/core/storage/storage_providers.dart';
 import 'package:coparentplanner/core/sync/sync_providers.dart';
 import 'package:coparentplanner/features/auth/application/auth_controller.dart';
 import 'package:coparentplanner/features/auth/application/auth_state.dart';
-import 'package:coparentplanner/features/exchanges/application/exchanges_realtime.dart';
-import 'package:coparentplanner/features/exchanges/application/visible_exchange.dart';
-import 'package:coparentplanner/features/exchanges/data/exchanges_repository.dart';
-import 'package:coparentplanner/features/exchanges/presentation/exchange_detail_screen.dart';
+import 'package:coparentplanner/features/messages/application/exchanges_realtime.dart';
+import 'package:coparentplanner/features/messages/application/visible_exchange.dart';
+import 'package:coparentplanner/features/messages/data/exchanges_repository.dart';
+import 'package:coparentplanner/features/messages/presentation/exchange_detail_screen.dart';
+import 'package:coparentplanner/features/messages/presentation/messages_screen.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
 import 'package:coparentplanner/features/family/data/family_repository.dart';
 import 'package:coparentplanner/features/members/data/members_repository.dart';
@@ -74,6 +75,8 @@ void main() {
   late FakePushGateway gateway;
   late MockExchangesRepository exchanges;
 
+  setUpAll(registerMessagesFallbacks);
+
   setUp(() {
     gateway = FakePushGateway(current: PushPermission.granted);
     exchanges = MockExchangesRepository();
@@ -82,6 +85,15 @@ void main() {
     ).thenThrow(ApiException(statusCode: 404, detail: 'Échange introuvable.'));
     when(() => exchanges.markRead(any())).thenAnswer((_) async {});
     when(() => exchanges.list(any(), any())).thenAnswer((_) async => const []);
+    when(
+      () => exchanges.memos(
+        any(),
+        any(),
+        archived: any(named: 'archived'),
+        me: any(named: 'me'),
+      ),
+    ).thenAnswer((_) async => const []);
+    when(() => exchanges.attention(any())).thenAnswer((_) async => 0);
     visibleExchangeId.value = null;
   });
 
@@ -128,6 +140,9 @@ void main() {
           ),
           exchangeDetailSignalProvider.overrideWith(
             (ref, id) => const Stream.empty(),
+          ),
+          memosSignalProvider.overrideWith(
+            (ref, watch) => const Stream.empty(),
           ),
           pushGatewayProvider.overrideWithValue(gateway),
           myFamiliesProvider.overrideWith(
@@ -200,8 +215,28 @@ void main() {
       expect(find.byType(ExchangeDetailScreen), findsOneWidget);
       expect(find.text('Échange introuvable.'), findsOneWidget);
       verify(() => exchanges.detail('x-disparu')).called(greaterThan(0));
+      // Sous le détail d'un sujet : « À suivre ».
+      final below = tester.widget<MessagesScreen>(
+        find.byType(MessagesScreen, skipOffstage: false),
+      );
+      expect(below.initialSegment, MessagesSegment.topics);
     },
   );
+
+  testWidgets('tap sur un nouveau mot : le flux « Au quotidien » s\'ouvre', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    gateway.opened.add(_push('exchanges'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExchangeDetailScreen), findsNothing);
+    expect(
+      tester.widget<MessagesScreen>(find.byType(MessagesScreen)).initialSegment,
+      MessagesSegment.daily,
+    );
+  });
 
   testWidgets('famille quittée entre-temps : accueil, et on le dit', (
     tester,

@@ -1,0 +1,70 @@
+{# Un mot du quotidien (refonte §3.1, §8.2) : il se lit comme une note, pas comme un SMS.
+   Ses réponses sont repliées dans un `<details>` que le **serveur** ouvre s'il y a des réponses non
+   lues : ni le repli par défaut ni le dépliage des nouveautés ne demandent de JavaScript. #}
+{% set mine = memo.authorMembershipId and memo.authorMembershipId == activeMembership.id ~ '' %}
+{% set unread = memo.hasUnread and not mine %}
+{% set replies = memo.messages %}
+<article class="memo-card {{ unread ? 'memo-card--unread' }}" id="memo-{{ memo.id }}">
+    <span class="avatar avatar--30" style="background: {{ memo.authorColor ?: '#857E71' }}" aria-hidden="true">{{ memo.authorName ? memo.authorName|first|upper : '?' }}</span>
+    <div class="memo-card__body">
+        <div class="memo-card__head">
+            <strong>{{ mine ? 'messages.memo.you'|trans : (memo.authorName ?: 'messages.memo.deleted_member'|trans) }}</strong>
+            <time datetime="{{ memo.createdAt }}">{{ messages_stamp(memo.createdAt, memo.lastActivityAt, timezone) }}</time>
+            <span class="chip">{{ memo.childName ?: 'messages.composer.whole_family'|trans }}</span>
+            {% if unread and replies is empty %}<span class="chip chip--new">{{ 'messages.memo.new'|trans }}</span>{% endif %}
+        </div>
+        <p class="memo-card__text">{{ memo.body }}</p>
+
+        {% if replies|length or canEdit %}
+        {% set last = replies|last %}
+        <details class="memo-card__replies" {{ memo.unreadReplyCount > 0 ? 'open' }}>
+            <summary>
+                {% if replies|length %}
+                    {{ 'messages.memo.replies_summary'|trans({ count: replies|length, name: last.authorMembershipId == activeMembership.id ~ '' ? 'messages.memo.you'|trans|lower : (last.authorName ?: 'messages.memo.deleted_member'|trans) }) }}
+                {% else %}
+                    {{ 'messages.memo.reply'|trans }}
+                {% endif %}
+            </summary>
+            {% if replies|length %}
+            <ol class="memo-card__thread">
+                {% for r in replies %}
+                <li>
+                    <span class="avatar avatar--24" style="background: {{ r.authorColor ?: '#857E71' }}" aria-hidden="true">{{ r.authorName ? r.authorName|first|upper : '?' }}</span>
+                    <div>
+                        <strong>{{ r.authorMembershipId == activeMembership.id ~ '' ? 'messages.memo.you'|trans : (r.authorName ?: 'messages.memo.deleted_member'|trans) }}</strong>
+                        <time datetime="{{ r.sentAt }}">{{ messages_stamp(r.sentAt, memo.lastActivityAt, timezone) }}</time>
+                        <p>{{ r.text }}</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% endif %}
+            {% if canEdit %}
+            <form class="memo-card__reply" data-action="submit->messages#reply" data-exchange-id="{{ memo.id }}">
+                <label class="sr-only" for="reply-{{ memo.id }}">{{ 'messages.memo.reply'|trans }}</label>
+                <input id="reply-{{ memo.id }}" name="text" required maxlength="5000" placeholder="{{ 'messages.memo.reply_placeholder'|trans }}" autocomplete="off">
+                <button class="btn btn--ghost" type="submit">{{ 'messages.memo.reply_send'|trans }}</button>
+            </form>
+            {% endif %}
+        </details>
+        {% endif %}
+
+        <div class="memo-card__actions">
+            {% if memo.canAcknowledge %}
+                <button class="memo-card__ack" type="button" data-action="messages#acknowledge" data-exchange-id="{{ memo.id }}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    {{ 'messages.memo.acknowledge'|trans }}
+                </button>
+            {% endif %}
+            {% if memo.myAcknowledgedAt %}
+                <span class="memo-card__acked">{{ 'messages.memo.acknowledged_by_me'|trans }}</span>
+            {% elseif memo.acknowledgedBy|length %}
+                <span class="memo-card__acked">{{ 'messages.memo.acknowledged_by'|trans({ name: memo.acknowledgedBy|map(a => a.name ~ ' · ' ~ messages_time(a.at, timezone))|join(', ') }) }}</span>
+            {% endif %}
+            <span class="memo-card__spacer"></span>
+            {% if canEdit %}
+                <button class="memo-card__promote" type="button" data-action="messages#openPromote" data-exchange-id="{{ memo.id }}">{{ 'messages.memo.promote'|trans }}</button>
+            {% endif %}
+        </div>
+    </div>
+</article>

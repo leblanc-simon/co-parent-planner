@@ -97,7 +97,11 @@ test('Garde avancée : rythme custom 14 jours, vacances manuelle + règle, excep
   await waitForSaved(page); // succès → rechargement de /settings
 
   // ---- Le calendrier généré se consulte sur l'écran Garde ----
-  await page.goto('/garde');
+  // Le mois suivant, entièrement généré : le moteur fige le passé, si bien qu'en fin de mois le mois
+  // courant ne compte plus assez de jours pour montrer les deux parents.
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  await page.goto(`/garde?month=${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`);
   await expect(page.locator('.garde-cal')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.garde-day--a').first()).toBeVisible();
   await expect(page.locator('.garde-day--b').first()).toBeVisible();

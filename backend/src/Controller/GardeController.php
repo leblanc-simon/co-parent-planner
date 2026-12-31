@@ -127,8 +127,11 @@ final class GardeController extends AbstractController
             static fn ($m) => 'parent' === $m->getRole()->value,
         ));
 
+        // Toute la grille affichée, jours des mois voisins compris : le gabarit leur donne aussi leur
+        // parent (teinte atténuée, initiale, nom pour les lecteurs d'écran).
+        [$gridStart, $gridEnd] = self::gridBounds($monthStart, $monthEnd);
         $daysByDate = [];
-        foreach ($this->days->findRange($family, $monthStart, $monthEnd) as $d) {
+        foreach ($this->days->findRange($family, $gridStart, $gridEnd) as $d) {
             $daysByDate[$d->getDate()->format('Y-m-d')] = $d;
         }
 
@@ -325,10 +328,7 @@ final class GardeController extends AbstractController
         // le moteur (CustodyDateMath) pour éviter tout décalage de fuseau.
         $todayKey = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
 
-        // Démarre au lundi de la semaine du 1er, finit au dimanche de la semaine du dernier jour
-        // (N : 1 = lundi … 7 = dimanche).
-        $gridStart = $monthStart->modify('-'.((int) $monthStart->format('N') - 1).' days');
-        $gridEnd = $monthEnd->modify('+'.(7 - (int) $monthEnd->format('N')).' days');
+        [$gridStart, $gridEnd] = self::gridBounds($monthStart, $monthEnd);
 
         $weeks = [];
         $week = [];
@@ -340,7 +340,8 @@ final class GardeController extends AbstractController
             $slot = self::slotIdOf($parentId, $parentAId);
             $inMonth = $cursor->format('Y-m') === $monthStart->format('Y-m');
 
-            // Les cases de complément de semaine ne sont pas colorées : les découper non plus.
+            // Les cases de complément de semaine ne portent que la teinte du parent majoritaire :
+            // le découpage horaire se lit sur leur propre mois.
             $segments = $inMonth && null !== $cd
                 ? array_map(
                     static fn (DaySegment $seg) => [
@@ -371,6 +372,20 @@ final class GardeController extends AbstractController
         }
 
         return $weeks;
+    }
+
+    /**
+     * Bornes de la grille : du lundi de la semaine du 1er au dimanche de la semaine du dernier jour
+     * (N : 1 = lundi … 7 = dimanche).
+     *
+     * @return array{\DateTimeImmutable, \DateTimeImmutable}
+     */
+    private static function gridBounds(\DateTimeImmutable $monthStart, \DateTimeImmutable $monthEnd): array
+    {
+        return [
+            $monthStart->modify('-'.((int) $monthStart->format('N') - 1).' days'),
+            $monthEnd->modify('+'.(7 - (int) $monthEnd->format('N')).' days'),
+        ];
     }
 
     /**

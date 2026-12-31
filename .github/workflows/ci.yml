@@ -46,7 +46,7 @@ jobs:
       DATABASE_URL: 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8'
     steps:
       - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: pdo_pgsql, pgsql, sodium, intl, redis, apcu, mbstring, zip
@@ -132,7 +132,7 @@ jobs:
       MAILPIT_API: 'http://127.0.0.1:8025'
     steps:
       - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: pdo_pgsql, pgsql, sodium, intl, redis, apcu, mbstring, zip

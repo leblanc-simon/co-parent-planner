@@ -1,0 +1,90 @@
+{% extends 'app/shell.html.twig' %}
+{% block title %}{{ 'holiday_plan.title'|trans }} · CoParentPlanner{% endblock %}
+{% set nav_active = 'garde' %}
+
+{% block main %}
+<header class="main__header">
+    <div>
+        <div class="eyebrow">{{ 'holiday_plan.eyebrow'|trans }}</div>
+        <h1>{{ 'holiday_plan.title'|trans }}</h1>
+    </div>
+    {% if canView %}
+    <div class="main__header-actions">
+        <a class="btn btn--ghost" href="{{ path('app_garde') }}">{{ 'holiday_plan.back_to_custody'|trans }}</a>
+    </div>
+    {% endif %}
+</header>
+
+{% if intact %}
+    <section class="card"><p class="empty-state">{{ 'holiday_plan.intact'|trans }}</p></section>
+{% elseif not canView %}
+    <section class="card"><p class="empty-state">{{ 'holiday_plan.no_access'|trans }}</p></section>
+{% else %}
+    <section class="card holiday-plans">
+        <p class="holiday-plans__intro">{{ 'holiday_plan.list.intro'|trans }}</p>
+        {% if upcoming is empty %}
+            <p class="empty-state">{{ 'holiday_plan.list.empty'|trans }}</p>
+        {% else %}
+        <ul class="holiday-plans__list">
+            {% for row in upcoming %}
+            {% set h = row.holiday %}
+            <li class="holiday-plans__row">
+                <div class="holiday-plans__main">
+                    <a class="holiday-plans__name" href="{{ path('app_holiday_plan', { id: h.id }) }}">{{ h.label }}</a>
+                    <div class="holiday-plans__meta">
+                        {{ 'holiday_plan.range'|trans({ start: messages_short_date(h.startDate|date('Y-m-d'), family.timezone), end: messages_short_date(h.endDate|date('Y-m-d'), family.timezone) }) }}
+                        ·
+                        {% if h.rule %}
+                            {{ ('holiday_plan.rule.' ~ h.rule.kind.value)|trans }}
+                            {% if row.preview %}
+                                · {{ 'holiday_plan.counts'|trans({ nameA: parentNames.A, countA: row.preview.countA, nameB: parentNames.B, countB: row.preview.countB }) }}
+                            {% endif %}
+                        {% else %}
+                            {{ 'holiday_plan.list.default_rhythm'|trans }}
+                        {% endif %}
+                    </div>
+                </div>
+                {% set pending = row.state in ['awaiting_me', 'awaiting_other'] %}
+                <span class="holiday-plan__state {{ pending ? 'holiday-plan__state--pending' : (h.rule ? 'holiday-plan__state--planned') }}">{{ ('holiday_plan.state.' ~ row.state)|trans({ name: otherName }) }}</span>
+                {% if row.state == 'awaiting_me' %}
+                <a class="btn btn--primary" href="{{ path('app_holiday_plan', { id: h.id }) }}">{{ 'holiday_plan.list.answer'|trans }}</a>
+                {% else %}
+                <a class="btn {{ h.rule or pending or not canEdit ? 'btn--ghost' : 'btn--primary' }}" href="{{ path('app_holiday_plan', { id: h.id }) }}">
+                    {{ (h.rule or pending or not canEdit ? 'holiday_plan.list.view' : 'holiday_plan.list.plan')|trans }}
+                </a>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if canEdit %}
+        <p class="holiday-plans__hint">
+            {{ 'holiday_plan.list.import_hint'|trans }}
+            <a href="{{ path('app_settings') }}#sec-holidays">{{ 'holiday_plan.list.settings_link'|trans }}</a>
+        </p>
+        {% endif %}
+
+        {% if past is not empty %}
+        <details class="holiday-plans__past">
+            <summary>{{ 'holiday_plan.list.past'|trans({ count: past|length }) }}</summary>
+            <ul class="holiday-plans__list">
+                {% for row in past %}
+                {% set h = row.holiday %}
+                <li class="holiday-plans__row">
+                    <div class="holiday-plans__main">
+                        <a class="holiday-plans__name" href="{{ path('app_holiday_plan', { id: h.id }) }}">{{ h.label }}</a>
+                        <div class="holiday-plans__meta">
+                            {{ 'holiday_plan.range'|trans({ start: h.startDate|date('d/m/Y'), end: h.endDate|date('d/m/Y') }) }}
+                            · {{ h.rule ? ('holiday_plan.rule.' ~ h.rule.kind.value)|trans : 'holiday_plan.list.default_rhythm'|trans }}
+                        </div>
+                    </div>
+                    <span class="holiday-plan__state">{{ 'holiday_plan.state.past'|trans }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </details>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

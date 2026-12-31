@@ -4,16 +4,8 @@
    Déclarés ICI, dans le layout, et non dans un fichier inclus : un `{% include %}` évalue ses
    `{% set %}` dans son propre contexte, les variables ne remontent donc pas au gabarit appelant.
    Les `set` de niveau racine d'un parent, eux, sont visibles des blocs rendus par les enfants.
-   Objectif : aucune valeur d'enum ni nom technique à l'écran (`alternating_weeks`, `step_parent`,
+   Objectif : aucune valeur d'enum ni nom technique à l'écran (`step_parent`,
    `children_notes`, `none`/`view`/`edit`). #}
-{% set holidayRuleLabel = {
-    'alternating_weeks': 'Une semaine sur deux',
-    'split_50_50':       'Moitié / moitié',
-    'fixed_parent':      'Toujours chez le même parent',
-    'eve_alternating':   'Réveillons en alternance',
-    'custom':            'Répartition personnalisée',
-} %}
-
 {% set roleLabel = {
     'parent':      'Parent',
     'step_parent': 'Beau-parent',

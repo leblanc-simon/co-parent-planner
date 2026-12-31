@@ -1119,6 +1119,12 @@ abstract class AppL10n {
   /// **'Répartition personnalisée'**
   String get holidayRuleCustom;
 
+  /// No description provided for @holidayRulePlanned.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning personnalisé'**
+  String get holidayRulePlanned;
+
   /// No description provided for @custodyMidweekTitle.
   ///
   /// In fr, this message translates to:
@@ -3068,6 +3074,635 @@ abstract class AppL10n {
   /// In fr, this message translates to:
   /// **'Rien ne vous attend.'**
   String get messagesNothingAwaits;
+
+  /// No description provided for @holidayPlanStateToPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'À planifier'**
+  String get holidayPlanStateToPlan;
+
+  /// No description provided for @holidayPlanStateDraft.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brouillon'**
+  String get holidayPlanStateDraft;
+
+  /// No description provided for @holidayPlanStatePlanned.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifié'**
+  String get holidayPlanStatePlanned;
+
+  /// No description provided for @holidayPlanStatePast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé'**
+  String get holidayPlanStatePast;
+
+  /// No description provided for @holidayPlanStateAwaitingMe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre réponse est attendue'**
+  String get holidayPlanStateAwaitingMe;
+
+  /// No description provided for @holidayPlanStateAwaitingOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de {name}'**
+  String holidayPlanStateAwaitingOther(String name);
+
+  /// No description provided for @holidayPlanStale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors ligne — dernier état connu de ce planning.'**
+  String get holidayPlanStale;
+
+  /// No description provided for @holidayPlanUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce planning n\'est pas disponible hors ligne.'**
+  String get holidayPlanUnavailable;
+
+  /// No description provided for @holidayPlanInForce.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning en vigueur'**
+  String get holidayPlanInForce;
+
+  /// No description provided for @holidayPlanNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun planning pour cette période : le rythme habituel s\'applique.'**
+  String get holidayPlanNone;
+
+  /// No description provided for @holidayPlanPast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette période est terminée : son planning ne peut plus être modifié.'**
+  String get holidayPlanPast;
+
+  /// No description provided for @holidayPlanNoPattern.
+  ///
+  /// In fr, this message translates to:
+  /// **'Définissez d\'abord le rythme de garde : il fixe les deux parents et l\'heure habituelle de passage.'**
+  String get holidayPlanNoPattern;
+
+  /// No description provided for @holidayPlanEdit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le planning'**
+  String get holidayPlanEdit;
+
+  /// No description provided for @holidayPlanPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifier cette période'**
+  String get holidayPlanPlan;
+
+  /// No description provided for @holidayPlanSegment.
+  ///
+  /// In fr, this message translates to:
+  /// **'{start} → {end} · {name}'**
+  String holidayPlanSegment(String start, String end, String name);
+
+  /// No description provided for @holidayPlanHandoverAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passage le {date} à {time}'**
+  String holidayPlanHandoverAt(String date, String time);
+
+  /// No description provided for @holidayPlanHandoverUsual.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passage le {date}, à l\'heure habituelle'**
+  String holidayPlanHandoverUsual(String date);
+
+  /// No description provided for @holidayPlanNoHandover.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun passage : toute la période chez {name}.'**
+  String holidayPlanNoHandover(String name);
+
+  /// No description provided for @holidayPlanCounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'{nameA} {countA, plural, one{{countA} jour} other{{countA} jours}} · {nameB} {countB, plural, one{{countB} jour} other{{countB} jours}}'**
+  String holidayPlanCounts(String nameA, num countA, String nameB, num countB);
+
+  /// No description provided for @holidayPlanDraftTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brouillon en cours'**
+  String get holidayPlanDraftTitle;
+
+  /// No description provided for @holidayPlanDraftSavedAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistré le {date}. Vous seul le voyez.'**
+  String holidayPlanDraftSavedAt(String date);
+
+  /// No description provided for @holidayPlanDraftResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre le brouillon'**
+  String get holidayPlanDraftResume;
+
+  /// No description provided for @holidayPlanDraftDiscardTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abandonner le brouillon ?'**
+  String get holidayPlanDraftDiscardTitle;
+
+  /// No description provided for @holidayPlanDraftDiscardConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le brouillon sera supprimé. Le planning en vigueur ne change pas.'**
+  String get holidayPlanDraftDiscardConfirm;
+
+  /// No description provided for @holidayPlanDraftDiscarded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brouillon abandonné.'**
+  String get holidayPlanDraftDiscarded;
+
+  /// No description provided for @holidayPlanDraftSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le brouillon'**
+  String get holidayPlanDraftSave;
+
+  /// No description provided for @holidayPlanDraftSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brouillon enregistré.'**
+  String get holidayPlanDraftSaved;
+
+  /// No description provided for @holidayPlanProposalTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposition en cours'**
+  String get holidayPlanProposalTitle;
+
+  /// No description provided for @holidayPlanProposalIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n\'est appliqué tant que la proposition n\'est pas acceptée : le planning en vigueur reste celui du calendrier.'**
+  String get holidayPlanProposalIntro;
+
+  /// No description provided for @holidayPlanProposalVersion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version {number}'**
+  String holidayPlanProposalVersion(num number);
+
+  /// No description provided for @holidayPlanProposalBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'envoyée par {name}'**
+  String holidayPlanProposalBy(String name);
+
+  /// No description provided for @holidayPlanProposalByMe.
+  ///
+  /// In fr, this message translates to:
+  /// **'envoyée par vous'**
+  String get holidayPlanProposalByMe;
+
+  /// No description provided for @holidayPlanProposalByFormer.
+  ///
+  /// In fr, this message translates to:
+  /// **'envoyée par un ancien membre'**
+  String get holidayPlanProposalByFormer;
+
+  /// No description provided for @holidayPlanProposalChangesSince.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui change par rapport à la version précédente'**
+  String get holidayPlanProposalChangesSince;
+
+  /// No description provided for @holidayPlanProposalChangesCurrent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui change par rapport au planning actuel'**
+  String get holidayPlanProposalChangesCurrent;
+
+  /// No description provided for @holidayPlanProposalSame.
+  ///
+  /// In fr, this message translates to:
+  /// **'Même répartition qu\'avant.'**
+  String get holidayPlanProposalSame;
+
+  /// No description provided for @holidayPlanProposalAccept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter ce planning'**
+  String get holidayPlanProposalAccept;
+
+  /// No description provided for @holidayPlanProposalAcceptConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter ce planning pour {label} ? Il sera appliqué au calendrier de garde.'**
+  String holidayPlanProposalAcceptConfirm(String label);
+
+  /// No description provided for @holidayPlanProposalAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning accepté — le calendrier de la période est recalculé.'**
+  String get holidayPlanProposalAccepted;
+
+  /// No description provided for @holidayPlanProposalReply.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier et répondre'**
+  String get holidayPlanProposalReply;
+
+  /// No description provided for @holidayPlanProposalAmend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Corriger ma proposition'**
+  String get holidayPlanProposalAmend;
+
+  /// No description provided for @holidayPlanProposalClose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clore sans accord'**
+  String get holidayPlanProposalClose;
+
+  /// No description provided for @holidayPlanProposalCloseConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clore la discussion sans accord ? Le planning en vigueur ne changera pas.'**
+  String get holidayPlanProposalCloseConfirm;
+
+  /// No description provided for @holidayPlanProposalClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Discussion close. Le planning en vigueur n\'a pas changé.'**
+  String get holidayPlanProposalClosed;
+
+  /// No description provided for @holidayPlanProposalPropose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposer à {name}'**
+  String holidayPlanProposalPropose(String name);
+
+  /// No description provided for @holidayPlanProposalSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer à {name}'**
+  String holidayPlanProposalSend(String name);
+
+  /// No description provided for @holidayPlanProposalSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposition envoyée à {name}.'**
+  String holidayPlanProposalSent(String name);
+
+  /// No description provided for @holidayPlanProposalNoteLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un mot pour {name} (facultatif)'**
+  String holidayPlanProposalNoteLabel(String name);
+
+  /// No description provided for @holidayPlanProposalNoteHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pourquoi ce planning, ce qui reste ouvert…'**
+  String get holidayPlanProposalNoteHint;
+
+  /// No description provided for @holidayPlanEditorTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifier · {label}'**
+  String holidayPlanEditorTitle(String label);
+
+  /// No description provided for @holidayPlanEditorTemplates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modèle de départ'**
+  String get holidayPlanEditorTemplates;
+
+  /// No description provided for @holidayPlanTemplateSplit5050.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moitié-moitié'**
+  String get holidayPlanTemplateSplit5050;
+
+  /// No description provided for @holidayPlanTemplateFortnights.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quinzaines'**
+  String get holidayPlanTemplateFortnights;
+
+  /// No description provided for @holidayPlanTemplateAlternatingWeeks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Semaines alternées'**
+  String get holidayPlanTemplateAlternatingWeeks;
+
+  /// No description provided for @holidayPlanTemplateByMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois par mois'**
+  String get holidayPlanTemplateByMonth;
+
+  /// No description provided for @holidayPlanTemplateFixedParent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un seul parent'**
+  String get holidayPlanTemplateFixedParent;
+
+  /// No description provided for @holidayPlanTemplateBespoke.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur mesure'**
+  String get holidayPlanTemplateBespoke;
+
+  /// No description provided for @holidayPlanEditorStartsWith.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commence chez'**
+  String get holidayPlanEditorStartsWith;
+
+  /// No description provided for @holidayPlanEditorChooseTemplate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un modèle pour pré-remplir le planning. Vous pourrez ensuite déplacer, ajouter ou retirer des passages.'**
+  String get holidayPlanEditorChooseTemplate;
+
+  /// No description provided for @holidayPlanEditorUnsaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu · rien n\'est appliqué tant que vous ne validez pas'**
+  String get holidayPlanEditorUnsaved;
+
+  /// No description provided for @holidayPlanEditorHandovers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passages'**
+  String get holidayPlanEditorHandovers;
+
+  /// No description provided for @holidayPlanEditorHandoverTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passage'**
+  String get holidayPlanEditorHandoverTitle;
+
+  /// No description provided for @holidayPlanEditorHandoverDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date du passage'**
+  String get holidayPlanEditorHandoverDate;
+
+  /// No description provided for @holidayPlanEditorHandoverTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure du passage'**
+  String get holidayPlanEditorHandoverTime;
+
+  /// No description provided for @holidayPlanEditorUsualTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure habituelle de la famille'**
+  String get holidayPlanEditorUsualTime;
+
+  /// No description provided for @holidayPlanEditorDirection.
+  ///
+  /// In fr, this message translates to:
+  /// **'{from} → {to}'**
+  String holidayPlanEditorDirection(String from, String to);
+
+  /// No description provided for @holidayPlanEditorRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ce passage'**
+  String get holidayPlanEditorRemove;
+
+  /// No description provided for @holidayPlanEditorAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un passage'**
+  String get holidayPlanEditorAdd;
+
+  /// No description provided for @holidayPlanEditorNoFreeDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque jour de la période porte déjà un passage.'**
+  String get holidayPlanEditorNoFreeDate;
+
+  /// No description provided for @holidayPlanEditorDuplicate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un passage existe déjà à cette date.'**
+  String get holidayPlanEditorDuplicate;
+
+  /// No description provided for @holidayPlanEditorChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'{start} → {end} : chez {to} au lieu de {from}'**
+  String holidayPlanEditorChange(
+    String start,
+    String end,
+    String to,
+    String from,
+  );
+
+  /// No description provided for @holidayPlanEditorChangeDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'{start} : chez {to} au lieu de {from}'**
+  String holidayPlanEditorChangeDay(String start, String to, String from);
+
+  /// No description provided for @holidayPlanEditorNoChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identique au planning actuel.'**
+  String get holidayPlanEditorNoChange;
+
+  /// No description provided for @holidayPlanEditorConflict.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conflit avec « {label} » : du {start} au {end}, les enfants sont chez l\'autre parent.'**
+  String holidayPlanEditorConflict(String label, String start, String end);
+
+  /// No description provided for @holidayPlanEditorApplyDirect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliquer sans proposition'**
+  String get holidayPlanEditorApplyDirect;
+
+  /// No description provided for @holidayPlanEditorApplyConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliquer ce planning pour {label} ? Le calendrier de la période sera recalculé.'**
+  String holidayPlanEditorApplyConfirm(String label);
+
+  /// No description provided for @holidayPlanEditorApplied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning appliqué — le calendrier de la période est recalculé.'**
+  String get holidayPlanEditorApplied;
+
+  /// No description provided for @holidayPlanEditorDayLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{date} · chez {name}'**
+  String holidayPlanEditorDayLabel(String date, String name);
+
+  /// No description provided for @holidayConstraintTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contraintes à prendre en compte'**
+  String get holidayConstraintTitle;
+
+  /// No description provided for @holidayConstraintIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un camp, un mariage, un séjour : notez-les ici pour les avoir sous les yeux en planifiant. Une contrainte ne modifie pas la garde.'**
+  String get holidayConstraintIntro;
+
+  /// No description provided for @holidayConstraintEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune contrainte notée pour cette période.'**
+  String get holidayConstraintEmpty;
+
+  /// No description provided for @holidayConstraintWholeFamily.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toute la famille'**
+  String get holidayConstraintWholeFamily;
+
+  /// No description provided for @holidayConstraintKindStay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Séjour ou camp'**
+  String get holidayConstraintKindStay;
+
+  /// No description provided for @holidayConstraintKindEvent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Événement'**
+  String get holidayConstraintKindEvent;
+
+  /// No description provided for @holidayConstraintKindOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get holidayConstraintKindOther;
+
+  /// No description provided for @holidayConstraintNeedsCustody.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} souhaite avoir les enfants à ces dates'**
+  String holidayConstraintNeedsCustody(String name);
+
+  /// No description provided for @holidayConstraintNeedsCustodyFormer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garde souhaitée à ces dates'**
+  String get holidayConstraintNeedsCustodyFormer;
+
+  /// No description provided for @holidayConstraintAddTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter une contrainte'**
+  String get holidayConstraintAddTitle;
+
+  /// No description provided for @holidayConstraintLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libellé'**
+  String get holidayConstraintLabel;
+
+  /// No description provided for @holidayConstraintLabelHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mariage, camp d\'été…'**
+  String get holidayConstraintLabelHint;
+
+  /// No description provided for @holidayConstraintKindLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nature'**
+  String get holidayConstraintKindLabel;
+
+  /// No description provided for @holidayConstraintWho.
+  ///
+  /// In fr, this message translates to:
+  /// **'Concerne'**
+  String get holidayConstraintWho;
+
+  /// No description provided for @holidayConstraintStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du'**
+  String get holidayConstraintStart;
+
+  /// No description provided for @holidayConstraintEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au'**
+  String get holidayConstraintEnd;
+
+  /// No description provided for @holidayConstraintNeedsCustodyLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je souhaite avoir les enfants à ces dates'**
+  String get holidayConstraintNeedsCustodyLabel;
+
+  /// No description provided for @holidayConstraintHealthWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne saisissez aucune information de santé (allergies, traitements, diagnostics…).'**
+  String get holidayConstraintHealthWarning;
+
+  /// No description provided for @holidayConstraintAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter la contrainte'**
+  String get holidayConstraintAdd;
+
+  /// No description provided for @holidayConstraintRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la contrainte « {label} »'**
+  String holidayConstraintRemove(String label);
+
+  /// No description provided for @holidayConstraintRemoveTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer cette contrainte ?'**
+  String get holidayConstraintRemoveTitle;
+
+  /// No description provided for @holidayConstraintRemoveConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle disparaîtra pour les deux parents.'**
+  String get holidayConstraintRemoveConfirm;
+
+  /// No description provided for @holidayConstraintRemoveAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer'**
+  String get holidayConstraintRemoveAction;
+
+  /// No description provided for @holidayConstraintAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contrainte ajoutée.'**
+  String get holidayConstraintAdded;
+
+  /// No description provided for @holidayConstraintRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contrainte retirée.'**
+  String get holidayConstraintRemoved;
+
+  /// No description provided for @holidayConstraintLabelRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnez un libellé à la contrainte.'**
+  String get holidayConstraintLabelRequired;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

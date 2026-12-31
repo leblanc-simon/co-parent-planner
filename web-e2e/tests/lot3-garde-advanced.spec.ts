@@ -74,7 +74,8 @@ test('Garde avancée : rythme custom 14 jours, vacances manuelle + règle, excep
   // Les actions destructives demandent désormais confirmation (window.confirm) ; Playwright
   // rejette les dialogues par défaut, on les accepte donc explicitement.
   page.on('dialog', (d) => d.accept());
-  await setupTwoParentFamily(page, request, browser, Date.now());
+  const stamp = Date.now();
+  await setupTwoParentFamily(page, request, browser, stamp);
   // L'édition du rythme, des vacances et des exceptions vit désormais dans Paramètres.
   await page.goto('/settings?tab=garde');
 
@@ -159,4 +160,97 @@ test('Garde avancée : rythme custom 14 jours, vacances manuelle + règle, excep
   await expect(
     page.locator('.garde-list li', { hasText: 'Rendez-vous' }),
   ).toHaveCount(0, { timeout: 15_000 });
+
+  // ---- Planning de vacances personnalisé (spec planning-vacances, étape 2) ----
+  // La période porte déjà une règle « fixed_parent » : sa page s'ouvre donc en lecture.
+  await page.goto('/garde/vacances');
+  await expect(page.locator('.holiday-plans__row', { hasText: 'Vacances test' })).toContainText('Planifié');
+  await page.locator('.holiday-plans__name', { hasText: 'Vacances test' }).click();
+  await expect(page.locator('.holiday-plan')).toContainText('Planning en vigueur');
+  await expect(page.locator('.holiday-plan__segment')).toHaveCount(1);
+
+  // L'éditeur repart du planning en vigueur ; le modèle « Moitié-moitié » pose un passage.
+  await page.locator('.holiday-plan__actions a', { hasText: 'Modifier le planning' }).click();
+  await page.locator('.holiday-plan__templates button', { hasText: 'Moitié-moitié' }).click();
+  await expect(page.locator('.holiday-plan__segment')).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator('input[name="d[]"]')).toHaveCount(1);
+  await expect(page.locator('.holiday-plan__changes')).toBeVisible();
+
+  // Une heure propre au passage : le champ soumet le formulaire, le serveur redessine le cadre.
+  await page.locator('input[name="t[]"]').fill('14:00');
+  await page.locator('input[name="t[]"]').dispatchEvent('change');
+  await expect(page.locator('.holiday-plan__templates button[aria-pressed="true"]')).toContainText('Sur mesure', {
+    timeout: 15_000,
+  });
+
+  // Application (confirmation acceptée par le gestionnaire de dialogues) : retour en lecture.
+  // Deux parents actifs : l'éditeur offre de proposer, ou d'appliquer sans proposition.
+  await page.locator('button', { hasText: 'Appliquer sans proposition' }).click();
+  await waitForSaved(page);
+  await expect(page.locator('.holiday-plan')).toContainText('Planning personnalisé');
+  await expect(page.locator('.holiday-plan__segment')).toHaveCount(2);
+  await expect(page.locator('.holiday-plan__row')).toContainText('14:00');
+
+  // ---- Contraintes (étape 3) : noter un mariage, lire le conflit, le retirer ----
+  // Moitié-moitié en partant d'Alice : la fin de période est chez Bob. Alice y souhaite les enfants.
+  const constraintForm = page.locator('.holiday-constraints__form');
+  await constraintForm.locator('[name="label"]').fill('Mariage de Léa');
+  await constraintForm.locator('[name="startDate"]').fill(isoDay(16));
+  await constraintForm.locator('[name="endDate"]').fill(isoDay(16));
+  await constraintForm.locator('[name="needsCustody"]').check();
+  await constraintForm.locator('button[type="submit"]').click();
+  await waitForSaved(page);
+  const constraintItem = page.locator('.holiday-constraints__item', { hasText: 'Mariage de Léa' });
+  await expect(constraintItem).toContainText('noté par Alice Adv');
+  await expect(constraintItem.locator('.holiday-constraints__conflict')).toContainText('chez Bob Adv');
+  await expect(page.locator('.holiday-plan__constraint--conflict')).toHaveCount(1);
+
+  await constraintItem.locator('button', { hasText: 'Retirer' }).click();
+  await waitForSaved(page);
+  await expect(page.locator('.holiday-constraints__item')).toHaveCount(0);
+  await expect(page.locator('.holiday-plan__constraint')).toHaveCount(0);
+
+  // ---- Proposition à l'autre parent (étape 4) : Alice propose, Bob accepte ----
+  await page.locator('.holiday-plan__actions a', { hasText: 'Modifier le planning' }).click();
+  await page.locator('select[name="first"]').selectOption({ label: 'Bob Adv' });
+  await expect(page.locator('.holiday-plan__changes')).toBeVisible({ timeout: 15_000 });
+  await page.locator('[data-holiday-plan-target="note"]').fill('On inverse cette année ?');
+  await page.locator('button', { hasText: 'Proposer à Bob Adv' }).click();
+  await waitForSaved(page);
+  await expect(page.locator('.holiday-proposal')).toContainText('En attente de Bob Adv');
+  await expect(page.locator('.holiday-proposal__note')).toHaveText('On inverse cette année ?');
+  // Rien n'est appliqué : le planning en vigueur commence toujours chez Alice.
+  await expect(page.locator('.holiday-proposal ~ .card .holiday-plan__segment').first()).toContainText('Alice Adv');
+  // On n'accepte pas sa propre proposition.
+  await expect(page.locator('button', { hasText: 'Accepter ce planning' })).toHaveCount(0);
+
+  const contextB = await browser.newContext();
+  const pageB = await contextB.newPage();
+  pageB.on('dialog', (d) => d.accept());
+  await pageB.goto('/login');
+  await pageB.fill('#email', `e2e-adv-b-${stamp}@example.test`);
+  await pageB.fill('#password', PASSWORD);
+  await pageB.click('button[type="submit"]');
+  await pageB.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 15_000 });
+  await pageB.goto('/garde/vacances');
+  const pendingRow = pageB.locator('.holiday-plans__row', { hasText: 'Vacances test' });
+  await expect(pendingRow).toContainText('Votre réponse est attendue');
+  await pendingRow.locator('a', { hasText: 'Répondre' }).click();
+  await expect(pageB.locator('.holiday-proposal__note')).toHaveText('On inverse cette année ?');
+  await pageB.locator('button', { hasText: 'Accepter ce planning' }).click();
+  await waitForSaved(pageB);
+  await expect(pageB.locator('.holiday-proposal')).toHaveCount(0);
+  await expect(pageB.locator('.holiday-plan__segment').first()).toContainText('Bob Adv');
+  await contextB.close();
+
+  // Chez Alice, la discussion est terminée et le planning accepté est en vigueur.
+  await page.reload();
+  await expect(page.locator('.holiday-proposal')).toHaveCount(0);
+  await expect(page.locator('.holiday-plan__segment').first()).toContainText('Bob Adv');
+
+  // Sur le calendrier, la période reste une période de vacances : aucune case n'est une exception.
+  const holidayMonth = isoDay(13).slice(0, 7);
+  await page.goto(`/garde?month=${holidayMonth}`);
+  await expect(page.locator('.garde-cal')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.garde-day--exception')).toHaveCount(0);
 });

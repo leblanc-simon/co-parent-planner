@@ -5,6 +5,8 @@ import 'package:coparentplanner/features/agenda/data/agenda_repository.dart';
 import 'package:coparentplanner/features/agenda/data/overlay_repository.dart';
 import 'package:coparentplanner/features/custody/application/day_detail.dart';
 import 'package:coparentplanner/features/custody/data/custody_repository.dart';
+import 'package:coparentplanner/features/custody/data/holiday_plan_repository.dart';
+import 'package:coparentplanner/features/custody/presentation/holiday_plan_screen.dart';
 import 'package:coparentplanner/features/custody/presentation/custody_screen.dart';
 import 'package:coparentplanner/features/custody/presentation/custody_settings_screen.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
@@ -103,11 +105,18 @@ const _stats = api.CustodyStats(
 
 void main() {
   late MockCustodyRepository repo;
+  late MockHolidayPlanRepository planRepo;
   late MockMembersRepository membersRepo;
   late MockAgendaRepository agendaRepo;
 
   setUp(() {
     repo = MockCustodyRepository();
+    planRepo = MockHolidayPlanRepository();
+    when(() => planRepo.getPlan(any(), any(), any()))
+        .thenAnswer((_) async => null);
+    when(() => planRepo.listConstraints(any(), any(), any())).thenAnswer(
+      (_) async => const CachedResult<api.HolidayConstraint>.unavailable(),
+    );
     membersRepo = MockMembersRepository();
     agendaRepo = MockAgendaRepository();
     when(() => membersRepo.listMembers(any()))
@@ -127,6 +136,7 @@ void main() {
 
   List<Override> overrides({bool intact = false, DateTime? today}) => [
     custodyRepositoryProvider.overrideWithValue(repo),
+    holidayPlanRepositoryProvider.overrideWithValue(planRepo),
     overlayRepositoryProvider.overrideWithValue(emptyOverlayRepository()),
     membersRepositoryProvider.overrideWithValue(membersRepo),
     agendaRepositoryProvider.overrideWithValue(agendaRepo),
@@ -187,6 +197,48 @@ void main() {
     when(() => repo.listExceptions('fam-1')).thenAnswer((_) async => const []);
     when(() => repo.listHolidays('fam-1')).thenAnswer((_) async => const []);
   }
+
+  // Spec planning-vacances §9 : la liste dit où en est chaque période, et y mène.
+  testWidgets('vacances : état de la période, puis son écran de planning', (
+    tester,
+  ) async {
+    stubReads();
+    stubMembers();
+    when(() => repo.listHolidays('fam-1')).thenAnswer(
+      (_) async => const [
+        api.SchoolHoliday(
+          id: 'h1',
+          label: 'Vacances de la Toussaint',
+          startDate: '2999-10-17',
+          endDate: '2999-11-02',
+          planState: 'awaiting_other',
+        ),
+        api.SchoolHoliday(
+          id: 'h2',
+          label: 'Vacances de Noël',
+          startDate: '2999-12-19',
+          endDate: '2999-12-31',
+          ruleKind: 'planned',
+          planState: 'planned',
+        ),
+      ],
+    );
+
+    await pumpScreen(tester, const CustodyScreen(), overrides: overrides());
+    await tester.pumpAndSettle();
+
+    expect(find.text('En attente de Marc Durand'), findsOneWidget);
+    // Une période planifiée se lit à sa règle : pas de pastille redondante.
+    expect(find.text('Planifié'), findsNothing);
+
+    final card = find.byKey(const ValueKey('custody-holiday-h1'));
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HolidayPlanScreen), findsOneWidget);
+    verify(() => planRepo.getPlan('u-test', 'fam-1', 'h1')).called(1);
+  });
 
   testWidgets('famille unie : message de masquage', (tester) async {
     await pumpScreen(

@@ -27,6 +27,10 @@ class SchoolHolidayJsonld {
     this.source = "",
     this.ruleKind,
     this.ruleParams,
+
+    /// État du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,
+    /// `planned`, `past`). Renseigné par la liste seulement.
+    this.planState,
     this.additionalProperties = const {},
   });
 
@@ -103,6 +107,11 @@ class SchoolHolidayJsonld {
   @JsonKey(includeIfNull: false)
   final Map<String, Object?>? ruleParams;
 
+  /// État du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,
+  /// `planned`, `past`). Renseigné par la liste seulement.
+  @JsonKey(includeIfNull: false)
+  final String? planState;
+
   static const _knownKeys = <String>{
     "@context",
     "@id",
@@ -117,6 +126,7 @@ class SchoolHolidayJsonld {
     "source",
     "ruleKind",
     "ruleParams",
+    "planState",
   };
 
   @JsonKey(

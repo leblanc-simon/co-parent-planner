@@ -73,6 +73,12 @@ class SchoolHolidayResource
     /** @var array<string, mixed>|null */
     public ?array $ruleParams = null;
 
+    /**
+     * État du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,
+     * `planned`, `past`). Renseigné par la liste seulement.
+     */
+    public ?string $planState = null;
+
     public static function fromHoliday(SchoolHoliday $h): self
     {
         $dto = new self();

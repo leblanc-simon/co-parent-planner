@@ -652,34 +652,37 @@
 
     {# ───────── Vacances ───────── #}
     <section class="card" id="sec-holidays" style="margin-bottom:1.25rem">
-        <h2 class="settings-section__title">Vacances scolaires</h2>
-        <p class="settings-section__sub">Importez le calendrier officiel ou saisissez une période, puis appliquez-lui une règle de partage.</p>
+        <h2 class="settings-section__title">{{ 'holiday_plan.school_holidays'|trans }}</h2>
+        <p class="settings-section__sub">{{ 'holiday_plan.settings.intro'|trans }}</p>
         <div class="garde-holidays-actions">
-            <button class="btn btn--ghost" type="button" data-action="garde#importHolidays">Importer les vacances officielles</button>
+            <button class="btn btn--ghost" type="button" data-action="garde#importHolidays">{{ 'holiday_plan.settings.import'|trans }}</button>
+            <a class="btn btn--ghost" href="{{ path('app_holiday_plans') }}">{{ 'holiday_plan.title'|trans }}</a>
         </div>
         <form data-action="submit->garde#addHoliday" class="garde-exc-form">
-            <input name="label" placeholder="Libellé" required maxlength="160" aria-label="Libellé de la période">
-            <input name="startDate" type="date" required aria-label="Date de début">
-            <input name="endDate" type="date" required aria-label="Date de fin">
-            <button class="btn btn--ghost" type="submit">Ajouter une période</button>
+            <input name="label" placeholder="{{ 'holiday_plan.settings.label_placeholder'|trans }}" required maxlength="160" aria-label="{{ 'holiday_plan.settings.label'|trans }}">
+            <input name="startDate" type="date" required aria-label="{{ 'holiday_plan.settings.start'|trans }}">
+            <input name="endDate" type="date" required aria-label="{{ 'holiday_plan.settings.end'|trans }}">
+            <button class="btn btn--ghost" type="submit">{{ 'holiday_plan.settings.add'|trans }}</button>
         </form>
         {% if holidays|length %}
         <ul class="garde-list">
             {% for h in holidays %}
             <li>
-                <span>{{ h.label }} · {{ h.startDate|date('d/m/Y') }}→{{ h.endDate|date('d/m/Y') }}{% if h.rule %} · {{ holidayRuleLabel[h.rule.kind.value] ?? h.rule.kind.value }}, à partir de {{ h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent == 'B' ? pBName : pAName }}{% endif %}</span>
+                <span>{{ h.label }} · {{ h.startDate|date('d/m/Y') }}→{{ h.endDate|date('d/m/Y') }}{% if h.rule %} · {{ ('holiday_plan.rule.' ~ h.rule.kind.value)|trans }}, {{ 'holiday_plan.settings.starting_with'|trans }} {{ h.rule.params.firstSlot ?? h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent == 'B' ? pBName : pAName }}{% endif %}</span>
                 <form data-action="submit->garde#saveRule" data-holiday-id="{{ h.id }}" class="garde-rule-form">
-                    <select name="kind" aria-label="Règle de partage">
+                    <select name="kind" aria-label="{{ 'holiday_plan.settings.rule'|trans }}">
                         {% for k in ['alternating_weeks','split_50_50','fixed_parent','eve_alternating'] %}
-                            <option value="{{ k }}" {{ h.rule and h.rule.kind.value == k ? 'selected' }}>{{ holidayRuleLabel[k] ?? k }}</option>
+                            <option value="{{ k }}" {{ h.rule and h.rule.kind.value == k ? 'selected' }}>{{ ('holiday_plan.rule.' ~ k)|trans }}</option>
                         {% endfor %}
                     </select>
-                    {% set ruleParent = h.rule ? (h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent ?? 'A') : 'A' %}
-                    <select name="parent" aria-label="Parent chez qui la règle commence">
+                    {% set ruleParent = h.rule ? (h.rule.params.firstSlot ?? h.rule.params.startParent ?? h.rule.params.parent ?? h.rule.params.firstHalf ?? h.rule.params.evenParent ?? 'A') : 'A' %}
+                    <select name="parent" aria-label="{{ 'holiday_plan.settings.rule_parent'|trans }}">
                         <option value="A" {{ ruleParent == 'A' ? 'selected' }}>{{ pAName }}</option>
                         <option value="B" {{ ruleParent == 'B' ? 'selected' }}>{{ pBName }}</option>
                     </select>
-                    <button class="btn btn--ghost" type="submit">Appliquer</button>
+                    <button class="btn btn--ghost" type="submit">{{ 'holiday_plan.settings.apply'|trans }}</button>
+                    {# L'éditeur complet (modèles, passages datés, heure propre) vit sur sa page. #}
+                    <a class="btn btn--ghost" href="{{ path('app_holiday_plan', { id: h.id, edit: 1 }) }}">{{ 'holiday_plan.settings.customize'|trans }}</a>
                 </form>
             </li>
             {% endfor %}

@@ -299,6 +299,7 @@
   "holidayRuleFixedParent": "Toujours chez le même parent",
   "holidayRuleEveAlternating": "Réveillons en alternance",
   "holidayRuleCustom": "Répartition personnalisée",
+  "holidayRulePlanned": "Planning personnalisé",
   "custodyMidweekTitle": "Jours de la semaine",
   "custodyMidweekHint": "Chaque jour de semaine reste chez le même parent. Touchez un jour pour basculer parent A → parent B → week-end alterné.",
   "custodyWeekend": "Week-end",
@@ -942,5 +943,315 @@
       }
     }
   },
-  "messagesNothingAwaits": "Rien ne vous attend."
+  "messagesNothingAwaits": "Rien ne vous attend.",
+  "holidayPlanStateToPlan": "À planifier",
+  "holidayPlanStateDraft": "Brouillon",
+  "holidayPlanStatePlanned": "Planifié",
+  "holidayPlanStatePast": "Terminé",
+  "holidayPlanStateAwaitingMe": "Votre réponse est attendue",
+  "holidayPlanStateAwaitingOther": "En attente de {name}",
+  "@holidayPlanStateAwaitingOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanStale": "Hors ligne — dernier état connu de ce planning.",
+  "holidayPlanUnavailable": "Ce planning n'est pas disponible hors ligne.",
+  "holidayPlanInForce": "Planning en vigueur",
+  "holidayPlanNone": "Aucun planning pour cette période : le rythme habituel s'applique.",
+  "holidayPlanPast": "Cette période est terminée : son planning ne peut plus être modifié.",
+  "holidayPlanNoPattern": "Définissez d'abord le rythme de garde : il fixe les deux parents et l'heure habituelle de passage.",
+  "holidayPlanEdit": "Modifier le planning",
+  "holidayPlanPlan": "Planifier cette période",
+  "holidayPlanSegment": "{start} → {end} · {name}",
+  "@holidayPlanSegment": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanHandoverAt": "Passage le {date} à {time}",
+  "@holidayPlanHandoverAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanHandoverUsual": "Passage le {date}, à l'heure habituelle",
+  "@holidayPlanHandoverUsual": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanNoHandover": "Aucun passage : toute la période chez {name}.",
+  "@holidayPlanNoHandover": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanCounts": "{nameA} {countA, plural, one{{countA} jour} other{{countA} jours}} · {nameB} {countB, plural, one{{countB} jour} other{{countB} jours}}",
+  "@holidayPlanCounts": {
+    "placeholders": {
+      "nameA": {
+        "type": "String"
+      },
+      "countA": {
+        "type": "num"
+      },
+      "nameB": {
+        "type": "String"
+      },
+      "countB": {
+        "type": "num"
+      }
+    }
+  },
+  "holidayPlanDraftTitle": "Brouillon en cours",
+  "holidayPlanDraftSavedAt": "Enregistré le {date}. Vous seul le voyez.",
+  "@holidayPlanDraftSavedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanDraftResume": "Reprendre le brouillon",
+  "holidayPlanDraftDiscardTitle": "Abandonner le brouillon ?",
+  "holidayPlanDraftDiscardConfirm": "Le brouillon sera supprimé. Le planning en vigueur ne change pas.",
+  "holidayPlanDraftDiscarded": "Brouillon abandonné.",
+  "holidayPlanDraftSave": "Enregistrer le brouillon",
+  "holidayPlanDraftSaved": "Brouillon enregistré.",
+  "holidayPlanProposalTitle": "Proposition en cours",
+  "holidayPlanProposalIntro": "Rien n'est appliqué tant que la proposition n'est pas acceptée : le planning en vigueur reste celui du calendrier.",
+  "holidayPlanProposalVersion": "Version {number}",
+  "@holidayPlanProposalVersion": {
+    "placeholders": {
+      "number": {
+        "type": "num"
+      }
+    }
+  },
+  "holidayPlanProposalBy": "envoyée par {name}",
+  "@holidayPlanProposalBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanProposalByMe": "envoyée par vous",
+  "holidayPlanProposalByFormer": "envoyée par un ancien membre",
+  "holidayPlanProposalChangesSince": "Ce qui change par rapport à la version précédente",
+  "holidayPlanProposalChangesCurrent": "Ce qui change par rapport au planning actuel",
+  "holidayPlanProposalSame": "Même répartition qu'avant.",
+  "holidayPlanProposalAccept": "Accepter ce planning",
+  "holidayPlanProposalAcceptConfirm": "Accepter ce planning pour {label} ? Il sera appliqué au calendrier de garde.",
+  "@holidayPlanProposalAcceptConfirm": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanProposalAccepted": "Planning accepté — le calendrier de la période est recalculé.",
+  "holidayPlanProposalReply": "Modifier et répondre",
+  "holidayPlanProposalAmend": "Corriger ma proposition",
+  "holidayPlanProposalClose": "Clore sans accord",
+  "holidayPlanProposalCloseConfirm": "Clore la discussion sans accord ? Le planning en vigueur ne changera pas.",
+  "holidayPlanProposalClosed": "Discussion close. Le planning en vigueur n'a pas changé.",
+  "holidayPlanProposalPropose": "Proposer à {name}",
+  "@holidayPlanProposalPropose": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanProposalSend": "Envoyer à {name}",
+  "@holidayPlanProposalSend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanProposalSent": "Proposition envoyée à {name}.",
+  "@holidayPlanProposalSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanProposalNoteLabel": "Un mot pour {name} (facultatif)",
+  "@holidayPlanProposalNoteLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanProposalNoteHint": "Pourquoi ce planning, ce qui reste ouvert…",
+  "holidayPlanEditorTitle": "Planifier · {label}",
+  "@holidayPlanEditorTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanEditorTemplates": "Modèle de départ",
+  "holidayPlanTemplateSplit5050": "Moitié-moitié",
+  "holidayPlanTemplateFortnights": "Quinzaines",
+  "holidayPlanTemplateAlternatingWeeks": "Semaines alternées",
+  "holidayPlanTemplateByMonth": "Mois par mois",
+  "holidayPlanTemplateFixedParent": "Un seul parent",
+  "holidayPlanTemplateBespoke": "Sur mesure",
+  "holidayPlanEditorStartsWith": "Commence chez",
+  "holidayPlanEditorChooseTemplate": "Choisissez un modèle pour pré-remplir le planning. Vous pourrez ensuite déplacer, ajouter ou retirer des passages.",
+  "holidayPlanEditorUnsaved": "Aperçu · rien n'est appliqué tant que vous ne validez pas",
+  "holidayPlanEditorHandovers": "Passages",
+  "holidayPlanEditorHandoverTitle": "Passage",
+  "holidayPlanEditorHandoverDate": "Date du passage",
+  "holidayPlanEditorHandoverTime": "Heure du passage",
+  "holidayPlanEditorUsualTime": "Heure habituelle de la famille",
+  "holidayPlanEditorDirection": "{from} → {to}",
+  "@holidayPlanEditorDirection": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanEditorRemove": "Retirer ce passage",
+  "holidayPlanEditorAdd": "Ajouter un passage",
+  "holidayPlanEditorNoFreeDate": "Chaque jour de la période porte déjà un passage.",
+  "holidayPlanEditorDuplicate": "Un passage existe déjà à cette date.",
+  "holidayPlanEditorChange": "{start} → {end} : chez {to} au lieu de {from}",
+  "@holidayPlanEditorChange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanEditorChangeDay": "{start} : chez {to} au lieu de {from}",
+  "@holidayPlanEditorChangeDay": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanEditorNoChange": "Identique au planning actuel.",
+  "holidayPlanEditorConflict": "Conflit avec « {label} » : du {start} au {end}, les enfants sont chez l'autre parent.",
+  "@holidayPlanEditorConflict": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanEditorApplyDirect": "Appliquer sans proposition",
+  "holidayPlanEditorApplyConfirm": "Appliquer ce planning pour {label} ? Le calendrier de la période sera recalculé.",
+  "@holidayPlanEditorApplyConfirm": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayPlanEditorApplied": "Planning appliqué — le calendrier de la période est recalculé.",
+  "holidayPlanEditorDayLabel": "{date} · chez {name}",
+  "@holidayPlanEditorDayLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayConstraintTitle": "Contraintes à prendre en compte",
+  "holidayConstraintIntro": "Un camp, un mariage, un séjour : notez-les ici pour les avoir sous les yeux en planifiant. Une contrainte ne modifie pas la garde.",
+  "holidayConstraintEmpty": "Aucune contrainte notée pour cette période.",
+  "holidayConstraintWholeFamily": "Toute la famille",
+  "holidayConstraintKindStay": "Séjour ou camp",
+  "holidayConstraintKindEvent": "Événement",
+  "holidayConstraintKindOther": "Autre",
+  "holidayConstraintNeedsCustody": "{name} souhaite avoir les enfants à ces dates",
+  "@holidayConstraintNeedsCustody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayConstraintNeedsCustodyFormer": "Garde souhaitée à ces dates",
+  "holidayConstraintAddTitle": "Noter une contrainte",
+  "holidayConstraintLabel": "Libellé",
+  "holidayConstraintLabelHint": "Mariage, camp d'été…",
+  "holidayConstraintKindLabel": "Nature",
+  "holidayConstraintWho": "Concerne",
+  "holidayConstraintStart": "Du",
+  "holidayConstraintEnd": "Au",
+  "holidayConstraintNeedsCustodyLabel": "Je souhaite avoir les enfants à ces dates",
+  "holidayConstraintHealthWarning": "Ne saisissez aucune information de santé (allergies, traitements, diagnostics…).",
+  "holidayConstraintAdd": "Ajouter la contrainte",
+  "holidayConstraintRemove": "Retirer la contrainte « {label} »",
+  "@holidayConstraintRemove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayConstraintRemoveTitle": "Retirer cette contrainte ?",
+  "holidayConstraintRemoveConfirm": "Elle disparaîtra pour les deux parents.",
+  "holidayConstraintRemoveAction": "Retirer",
+  "holidayConstraintAdded": "Contrainte ajoutée.",
+  "holidayConstraintRemoved": "Contrainte retirée.",
+  "holidayConstraintLabelRequired": "Donnez un libellé à la contrainte."
 }

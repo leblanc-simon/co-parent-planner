@@ -9,6 +9,7 @@ use App\Entity\SchoolHoliday;
 use App\Enum\HolidaySource;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<SchoolHoliday>
@@ -128,5 +129,16 @@ class SchoolHolidayRepository extends ServiceEntityRepository
             'label' => $label,
             'startDate' => $startDate,
         ]);
+    }
+
+    /** Période `$id` de la famille, ou `null` (identifiant invalide, inconnu, ou d'une autre famille). */
+    public function findInFamily(mixed $id, Family $family): ?SchoolHoliday
+    {
+        if (!\is_string($id) || !Uuid::isValid($id)) {
+            return null;
+        }
+        $holiday = $this->find(Uuid::fromString($id));
+
+        return $holiday instanceof SchoolHoliday && $holiday->getFamily()->getId()->equals($family->getId()) ? $holiday : null;
     }
 }

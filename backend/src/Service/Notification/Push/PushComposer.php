@@ -24,7 +24,7 @@ final class PushComposer
     private const int BODY_MAX = 180;
 
     /** Identifiants de ressource relayés à l'app pour le deep-link. */
-    private const array ROUTED_REFS = ['exchangeId', 'date'];
+    private const array ROUTED_REFS = ['exchangeId', 'date', 'holidayId'];
 
     public function __construct(private readonly TranslatorInterface $translator)
     {

@@ -106,7 +106,8 @@ final class CustodyGenerator
                 $segments = DaySegments::nominal(
                     $day['parent'],
                     $next['parent'] ?? null,
-                    $handover,
+                    // Un passage de planning de vacances porte sa propre heure ; à défaut, celle du rythme.
+                    $day['handover'] ?? $handover,
                     $day['source'],
                     $next['source'] ?? CustodyDaySource::Base,
                 );
@@ -135,7 +136,7 @@ final class CustodyGenerator
     /**
      * Attribution **nominale** (rythme, puis règles de vacances) de chaque jour de la fenêtre.
      *
-     * @return array<string, array{parent: ?string, source: CustodyDaySource}>
+     * @return array<string, array{parent: ?string, source: CustodyDaySource, handover?: int}>
      */
     private function nominalDays(Family $family, CustodyPattern $pattern, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
@@ -174,6 +175,17 @@ final class CustodyGenerator
                     continue;
                 }
                 $nominal[$dateStr] = ['parent' => $parentOf($slot), 'source' => CustodyDaySource::Holiday];
+            }
+            $handovers = $this->rules->handoverMinutes(
+                $rule->getKind(),
+                $rule->getParams(),
+                $this->cal($holiday->getStartDate()),
+                $this->cal($holiday->getEndDate()),
+            );
+            foreach ($handovers as $dateStr => $minutes) {
+                if (isset($nominal[$dateStr]) && $dateStr >= $fromKey && $dateStr <= $toKey) {
+                    $nominal[$dateStr]['handover'] = $minutes;
+                }
             }
         }
 

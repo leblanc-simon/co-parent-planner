@@ -31,6 +31,10 @@ enum NotificationType: string
 
     // Garde (Lot 3)
     case CustodyChanged = 'custody_changed';
+    // Planning des vacances (spec planning-vacances §7) : adressées à l'autre parent du rythme.
+    case HolidayPlanProposed = 'holiday_plan_proposed';
+    case HolidayPlanAccepted = 'holiday_plan_accepted';
+    case HolidayPlanClosed = 'holiday_plan_closed';
 
     // Dépenses (Lot 10, v2)
     case ExpenseAdded = 'expense_added';
@@ -45,7 +49,8 @@ enum NotificationType: string
             self::MemoPosted, self::MemoReplied, self::TopicReminder => NotificationCategory::Exchanges,
             self::AgendaEventCreated, self::AgendaEventUpdated,
             self::AgendaEventDeleted, self::AgendaReminder => NotificationCategory::Agenda,
-            self::CustodyChanged => NotificationCategory::Custody,
+            self::CustodyChanged, self::HolidayPlanProposed,
+            self::HolidayPlanAccepted, self::HolidayPlanClosed => NotificationCategory::Custody,
             self::ExpenseAdded, self::ExpenseSettled, self::ExpenseReminder => NotificationCategory::Expenses,
         };
     }
@@ -54,10 +59,14 @@ enum NotificationType: string
     /**
      * Réservée aux adultes, quel que soit le droit déclaré : les mots ne sont jamais visibles du
      * rôle enfant (M-3), ni leur existence ; le rappel d'un sujet s'adresse aux parents (§2.1).
+     * Même règle pour les propositions de planning de vacances (V-8).
      */
     public function adultsOnly(): bool
     {
-        return \in_array($this, [self::MemoPosted, self::MemoReplied, self::TopicReminder], true);
+        return \in_array($this, [
+            self::MemoPosted, self::MemoReplied, self::TopicReminder,
+            self::HolidayPlanProposed, self::HolidayPlanAccepted, self::HolidayPlanClosed,
+        ], true);
     }
 
     public function rightDomain(): RightDomain

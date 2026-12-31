@@ -222,6 +222,28 @@ les références (`SET NULL`) sans casser les liens/audits :
 | `Exchange.body` | Contenu | 🔒 Chiffré (AES-256-GCM) | Exécution du contrat (coordination parentale) | Texte d'un mot du quotidien ou description d'un sujet | Durée de vie de l'échange ; purge RGPD (Lot 8) | Membres habilités de la famille (exchanges ≥ view) ; mots : jamais le rôle enfant |
 | `ExchangeRead.acknowledgedAt` | Technique (horodatage d'un geste volontaire) | Standard | Exécution du contrat (coordination parentale) | Accuser réception d'un mot (« Bien noté ») | Durée de vie de l'échange ou du membership (`CASCADE`) ; purge RGPD (Lot 8) | Membres habilités de la famille (exchanges ≥ view), hors rôle enfant |
 
+## Champs (planning des vacances — décembre 2026)
+
+> Une contrainte de vacances (camp, mariage, séjour) se note à côté du planning d'une période ; elle
+> n'attribue pas la garde. Son libellé est un **texte libre chiffré au repos** 🔒 ; le formulaire
+> rappelle de ne pas y saisir d'information de santé et `kind` (`stay`, `event`, `other`) ne porte
+> aucune valeur médicale. Les dates, la nature et l'indicateur « je souhaite avoir les enfants »
+> restent en clair (tri par date, calcul des conflits) et ne sont pas personnels pris isolément.
+> L'auteur est en `ON DELETE SET NULL` (anonymisation « membre supprimé »), l'enfant concerné aussi.
+> Le rôle enfant ne lit jamais ces contraintes, quel que soit son droit `custody`.
+>
+> Une **proposition de planning** (`HolidayProposal`, `HolidayProposalVersion`) ne porte qu'un champ
+> personnel : le mot d'accompagnement d'une version, **chiffré au repos** 🔒 et lu par les deux
+> parents du rythme seulement. Le planning lui-même (dates et créneaux A/B) n'est pas personnel.
+> Auteur, ouvreur et « clos par » sont en `ON DELETE SET NULL`. Les notifications ne transportent
+> que des identifiants et le nom de la période : jamais ce mot.
+
+| Champ | Catégorie | Sensibilité | Base légale | Finalité | Conservation | Destinataires |
+|---|---|---|---|---|---|---|
+| `HolidayPlanDraft.note` | Contenu | 🔒 Chiffré (AES-256-GCM) | Exécution du contrat (coordination parentale) | Préparer le mot qui accompagnera une proposition de planning de vacances | Jusqu'à l'envoi ou l'abandon ; purge après 30 jours sans modification | L'auteur du brouillon uniquement |
+| `HolidayProposalVersion.note` | Contenu | 🔒 Chiffré (AES-256-GCM) | Exécution du contrat (coordination parentale) | Accompagner une proposition de planning de vacances | Durée de vie de la période de vacances ; purge RGPD (Lot 8) | Les deux parents du rythme de garde |
+| `HolidayConstraint.label` | Contenu | 🔒 Chiffré (AES-256-GCM) | Exécution du contrat (coordination parentale) | Noter une contrainte à prendre en compte dans le planning des vacances | Durée de vie de la période de vacances ; purge RGPD (Lot 8) | Membres habilités de la famille (custody ≥ view), jamais le rôle enfant |
+
 ## Champs (Lot 10 — dépenses partagées, v2)
 
 > Une dépense dit **ce qui a été acheté pour un enfant, par qui et pour quel montant**. Prise isolément

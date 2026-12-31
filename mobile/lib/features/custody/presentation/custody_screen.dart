@@ -19,6 +19,7 @@ import '../../agenda/data/overlay_repository.dart';
 import '../../agenda/presentation/agenda_screen.dart'
     show CategoryPill, agendaCategoryColor;
 import '../../family/application/family_context.dart';
+import '../../members/data/members_repository.dart';
 import '../application/custody_palette.dart';
 import '../application/day_segments.dart';
 import '../application/swap_defaults.dart';
@@ -26,6 +27,8 @@ import '../application/day_detail.dart';
 import '../data/custody_repository.dart';
 import 'custody_activities.dart';
 import 'custody_settings_screen.dart';
+import 'holiday_plan_screen.dart';
+import 'holiday_plan_widgets.dart';
 import 'parent_initials.dart';
 
 /// US-CUST-5/6 — écran Garde mobile : calendrier mensuel coloré par parent
@@ -1297,7 +1300,7 @@ class _HolidaysList extends StatelessWidget {
   }
 }
 
-class _HolidayCard extends StatelessWidget {
+class _HolidayCard extends ConsumerWidget {
   const _HolidayCard({required this.holiday});
 
   final api.SchoolHoliday holiday;
@@ -1311,48 +1314,84 @@ class _HolidayCard extends StatelessWidget {
     'fixed_parent' => l.holidayRuleFixedParent,
     'eve_alternating' => l.holidayRuleEveAlternating,
     'custom' => l.holidayRuleCustom,
+    'planned' => l.holidayRulePlanned,
     _ => null,
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final rule = ruleLabel(l, holiday.ruleKind);
+    // « En attente de … » nomme l'autre parent du rythme, vu du membre courant.
+    final pattern = ref
+        .watch(familyCustodyPatternProvider)
+        .maybeWhen(data: (p) => p, orElse: () => null);
+    final mine = ref.watch(currentMembershipIdProvider);
+    final otherSlot = mine != null && mine == pattern?.parentBMembershipId
+        ? 'A'
+        : 'B';
+    final state = holiday.planState;
+    final stateLabel = planStateLabel(
+      l,
+      state,
+      planParentName(l, ref.watch(parentMarkersProvider), otherSlot),
+    );
 
-    return AppCard(
-      radius: 16,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  holiday.label,
-                  style: AppTypography.textTheme.bodyLarge,
+    return InkWell(
+      key: ValueKey('custody-holiday-${holiday.id}'),
+      borderRadius: BorderRadius.circular(16),
+      // Une période se planifie sur son propre écran (spec planning-vacances §9).
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => HolidayPlanScreen(holiday: holiday),
+        ),
+      ),
+      child: AppCard(
+        radius: 16,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    holiday.label,
+                    style: AppTypography.textTheme.bodyLarge,
+                  ),
                 ),
-              ),
-              Text(
-                DateLabels.isoRange(
-                  l.localeName,
-                  holiday.startDate,
-                  holiday.endDate,
+                Text(
+                  DateLabels.isoRange(
+                    l.localeName,
+                    holiday.startDate,
+                    holiday.endDate,
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.muted,
+                  ),
                 ),
-                style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
-              ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            // La barre A/B décorative a été retirée : deux `Expanded` donnaient
+            // TOUJOURS un 50/50, ce qui laissait croire à un partage défini là où
+            // aucune règle n'existe, et contredisait une période attribuée en entier à
+            // un seul parent (`fixed_parent`). Même décision que côté web (constat C30).
+            Text(
+              rule ?? l.custodyHolidayNoRule,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.muted2),
+            ),
+            // « Planifié » et « Terminé » ne disent rien que la règle et la date ne disent déjà.
+            if (state != null &&
+                stateLabel != null &&
+                state != 'planned' &&
+                state != 'past') ...[
+              const SizedBox(height: 8),
+              HolidayPlanStatePill(state: state, label: stateLabel),
             ],
-          ),
-          const SizedBox(height: 4),
-          // La barre A/B décorative a été retirée : deux `Expanded` donnaient
-          // TOUJOURS un 50/50, ce qui laissait croire à un partage défini là où
-          // aucune règle n'existe, et contredisait une période attribuée en entier à
-          // un seul parent (`fixed_parent`). Même décision que côté web (constat C30).
-          Text(
-            rule ?? l.custodyHolidayNoRule,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted2),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

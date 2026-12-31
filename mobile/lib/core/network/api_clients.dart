@@ -30,6 +30,9 @@ class ApiClients {
       custodyStats = api.CustodyStatsClient(dio),
       custodyColors = api.CustodyColorClient(dio),
       holidays = api.SchoolHolidayClient(dio),
+      holidayPlans = api.HolidayPlanClient(dio),
+      holidayPlanPreviews = api.HolidayPlanPreviewClient(dio),
+      holidayConstraints = api.HolidayConstraintClient(dio),
       events = api.EventClient(dio),
       overlayPreferences = api.OverlayPreferenceClient(dio),
       exchanges = api.ExchangeClient(dio),
@@ -62,6 +65,9 @@ class ApiClients {
   final api.CustodyStatsClient custodyStats;
   final api.CustodyColorClient custodyColors;
   final api.SchoolHolidayClient holidays;
+  final api.HolidayPlanClient holidayPlans;
+  final api.HolidayPlanPreviewClient holidayPlanPreviews;
+  final api.HolidayConstraintClient holidayConstraints;
   final api.EventClient events;
   final api.OverlayPreferenceClient overlayPreferences;
   final api.ExchangeClient exchanges;

@@ -23,13 +23,6 @@
    enum ne devant jamais s'écrire de deux façons selon l'écran. #}
 {% set catClass = {'sport':'sport','musique':'music','ecole':'school','sante':'health','autre':'other'} %}
 {% set catLabel = {'sport':'Sport','musique':'Musique','ecole':'École','sante':'Santé','autre':'Autre'} %}
-{% set holidayRuleLabel = {
-    'alternating_weeks': 'Une semaine sur deux',
-    'split_50_50':       'Moitié / moitié',
-    'fixed_parent':      'Toujours chez le même parent',
-    'eve_alternating':   'Réveillons en alternance',
-    'custom':            'Répartition personnalisée',
-} %}
 {% set parentName = slot ? parentNames[slot] : null %}
 
 <div class="day-sheet">
@@ -44,7 +37,7 @@
                 {% elseif detail.source.value == 'exception' %}
                     Exception{% if detail.exception and detail.exception.reason %} · {{ detail.exception.reason }}{% endif %}
                 {% elseif detail.source.value == 'holiday' %}
-                    {{ detail.holiday ? detail.holiday.label : 'Vacances scolaires' }}{% if detail.holiday and detail.holiday.rule %} · {{ holidayRuleLabel[detail.holiday.rule.kind.value] ?? detail.holiday.rule.kind.value }}{% endif %}
+                    {{ detail.holiday ? detail.holiday.label : 'holiday_plan.school_holidays'|trans }}{% if detail.holiday and detail.holiday.rule %} · {{ ('holiday_plan.rule.' ~ detail.holiday.rule.kind.value)|trans }}{% endif %}
                 {% else %}
                     Rythme habituel
                     {# Une période de vacances sans règle laisse le rythme s'appliquer : le dire ici

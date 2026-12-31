@@ -42,6 +42,7 @@ SchoolHoliday _$SchoolHolidayFromJson(Map<String, dynamic> json) {
           ),
     ruleKind: json['ruleKind'] as String?,
     ruleParams: json['ruleParams'] as Map<String, dynamic>?,
+    planState: json['planState'] as String?,
     additionalProperties:
         SchoolHoliday._extras(json, 'additionalProperties') == null
         ? const {}
@@ -63,4 +64,5 @@ Map<String, dynamic> _$SchoolHolidayToJson(SchoolHoliday instance) =>
       'source': ?SchoolHoliday._write_source(instance.source),
       'ruleKind': ?instance.ruleKind,
       'ruleParams': ?instance.ruleParams,
+      'planState': ?instance.planState,
     };

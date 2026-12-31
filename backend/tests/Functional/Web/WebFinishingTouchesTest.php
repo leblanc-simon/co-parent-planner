@@ -350,7 +350,8 @@ final class WebFinishingTouchesTest extends WebTestCase
     private function markRead(Exchange $exchange): void
     {
         $family = $this->family();
-        $me = $this->em()->getRepository(Membership::class)->findOneBy(['family' => $family]);
+        // La famille compte aussi un beau-parent : sans ce critère, la base peut renvoyer l'un ou l'autre.
+        $me = $this->em()->getRepository(Membership::class)->findOneBy(['family' => $family, 'role' => MembershipRole::Parent]);
         self::assertInstanceOf(Membership::class, $me);
         $reads = self::getContainer()->get(ExchangeReadRepository::class);
         self::assertInstanceOf(ExchangeReadRepository::class, $reads);

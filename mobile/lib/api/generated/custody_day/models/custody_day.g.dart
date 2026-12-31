@@ -21,7 +21,7 @@ CustodyDay _$CustodyDayFromJson(Map<String, dynamic> json) {
             CustodyDay._presentValue(json, 'source') as Object,
           ),
     segments: (json['segments'] as List<dynamic>?)
-        ?.map((e) => Map<String, String?>.from(e as Map))
+        ?.map((e) => CustodyDaySegmentsItem.fromJson(e as Map<String, dynamic>))
         .toList(),
     additionalProperties:
         CustodyDay._extras(json, 'additionalProperties') == null
@@ -37,5 +37,5 @@ Map<String, dynamic> _$CustodyDayToJson(CustodyDay instance) =>
       'date': ?CustodyDay._write_date(instance.date),
       'parentMembershipId': ?instance.parentMembershipId,
       'source': ?CustodyDay._write_source(instance.source),
-      'segments': ?instance.segments,
+      'segments': ?instance.segments?.map((e) => e.toJson()).toList(),
     };

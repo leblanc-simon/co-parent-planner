@@ -22,13 +22,6 @@
    pas, il redéclare donc ceux dont il a besoin — avec RIGOUREUSEMENT les mêmes valeurs, un même
    enum ne devant jamais s'écrire de deux façons selon l'écran. #}
 {% set catClass = {'sport':'sport','musique':'music','ecole':'school','sante':'health','autre':'other'} %}
-{% set holidayRuleKey = {
-    'alternating_weeks': 'web.garde.holiday_rule.alternating_weeks',
-    'split_50_50':       'web.garde.holiday_rule.split_50_50',
-    'fixed_parent':      'web.garde.holiday_rule.fixed_parent',
-    'eve_alternating':   'web.garde.holiday_rule.eve_alternating',
-    'custom':            'web.garde.holiday_rule.custom',
-} %}
 {% set parentName = slot ? parentNames[slot] : null %}
 
 <div class="day-sheet">
@@ -43,7 +36,7 @@
                 {% elseif detail.source.value == 'exception' %}
                     {{ detail.exception and detail.exception.reason ? 'web.garde.special.exception_with_reason'|trans({reason: detail.exception.reason}) : 'web.garde.special.exception'|trans }}
                 {% elseif detail.source.value == 'holiday' %}
-                    {% set holidayLabel = detail.holiday ? detail.holiday.label : 'web.garde.day.source.holiday_default'|trans %}{{ detail.holiday and detail.holiday.rule ? 'web.garde.day.source.holiday_with_rule'|trans({label: holidayLabel, rule: (holidayRuleKey[detail.holiday.rule.kind.value] is defined ? holidayRuleKey[detail.holiday.rule.kind.value]|trans : detail.holiday.rule.kind.value)}) : holidayLabel }}
+                    {% set holidayLabel = detail.holiday ? detail.holiday.label : 'holiday_plan.school_holidays'|trans %}{{ detail.holiday and detail.holiday.rule ? 'web.garde.day.source.holiday_with_rule'|trans({label: holidayLabel, rule: ('holiday_plan.rule.' ~ detail.holiday.rule.kind.value)|trans}) : holidayLabel }}
                 {% else %}
                     {# Une période de vacances sans règle laisse le rythme s'appliquer : le dire ici
                        évite de croire à une erreur en voyant « vac. » sur la case. #}

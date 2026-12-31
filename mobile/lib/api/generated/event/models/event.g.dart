@@ -67,7 +67,9 @@ Event _$EventFromJson(Map<String, dynamic> json) {
     version: Event._presentValue(json, 'version') == null
         ? 1
         : Event._read_version(Event._presentValue(json, 'version') as Object),
-    recurrence: Event._read_recurrence(json['recurrence']),
+    recurrence: json['recurrence'] == null
+        ? null
+        : EventRecurrence.fromJson(json['recurrence'] as Map<String, dynamic>),
     source: Event._presentValue(json, 'source') == null
         ? "own"
         : Event._read_source(Event._presentValue(json, 'source') as Object),
@@ -99,7 +101,7 @@ Map<String, dynamic> _$EventToJson(Event instance) => <String, dynamic>{
   'isRecurring': ?Event._write_isRecurring(instance.isRecurring),
   'isOverride': ?Event._write_isOverride(instance.isOverride),
   'version': ?Event._write_version(instance.version),
-  'recurrence': ?Event._write_recurrence(instance.recurrence),
+  'recurrence': ?instance.recurrence?.toJson(),
   'source': ?Event._write_source(instance.source),
   'color': ?instance.color,
   'editable': ?Event._write_editable(instance.editable),

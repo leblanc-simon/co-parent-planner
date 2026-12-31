@@ -188,8 +188,8 @@ class _ChildDetailScreenState extends ConsumerState<ChildDetailScreen> {
   static List<(String, String)> _infoRows(AppL10n l, api.Child child) => [
     if (child.schoolLabel != null && child.schoolLabel!.isNotEmpty)
       (l.childSchool, child.schoolLabel!),
-    for (final item in child.info ?? const <Map<String, String>>[])
-      (item['label'] ?? '', item['value'] ?? ''),
+    for (final item in child.info ?? const <api.ChildInfoItem>[])
+      (item.label, item.value),
   ];
 }
 

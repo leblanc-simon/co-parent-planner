@@ -22,6 +22,10 @@ class SchoolHoliday {
     this.source = "",
     this.ruleKind,
     this.ruleParams,
+
+    /// État du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,
+    /// `planned`, `past`). Renseigné par la liste seulement.
+    this.planState,
     this.additionalProperties = const {},
   });
 
@@ -83,6 +87,11 @@ class SchoolHoliday {
   @JsonKey(includeIfNull: false)
   final Map<String, Object?>? ruleParams;
 
+  /// État du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,
+  /// `planned`, `past`). Renseigné par la liste seulement.
+  @JsonKey(includeIfNull: false)
+  final String? planState;
+
   static const _knownKeys = <String>{
     "id",
     "label",
@@ -94,6 +103,7 @@ class SchoolHoliday {
     "source",
     "ruleKind",
     "ruleParams",
+    "planState",
   };
 
   @JsonKey(
@@ -138,10 +148,10 @@ class SchoolHoliday {
 
   static Object? _write_source(String value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

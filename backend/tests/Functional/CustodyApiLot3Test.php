@@ -10,11 +10,18 @@ use App\Entity\Membership;
 use App\Entity\User;
 use App\Enum\MembershipRole;
 use App\Enum\MembershipStatus;
+use App\Enum\UserStatus;
+use App\Message\PurgeStaleHolidayDrafts;
+use App\Message\SendNotification;
+use App\MessageHandler\PurgeStaleHolidayDraftsHandler;
 use App\Repository\FamilyRepository;
+use App\Rgpd\Export\UserDataExporter;
 use App\Service\Custody\CustodyGenerator;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -56,7 +63,8 @@ final class CustodyApiLot3Test extends ApiAuthTestCase
         $family = $families->find(Uuid::fromString($familyId));
         self::assertInstanceOf(Family::class, $family);
 
-        $u = (new User())->setEmail($email);
+        // Compte actif : certains tests se connectent ensuite avec ce membre.
+        $u = (new User())->setEmail($email)->setStatus(UserStatus::Active)->setEmailVerifiedAt(Clock::get()->now());
         $u->setPasswordHash($hasher->hashPassword($u, self::PASSWORD));
         $m = (new Membership())->setUser($u)->setFamily($family)->setRole(MembershipRole::Parent)->setStatus(MembershipStatus::Active);
         $this->em()->persist($u);
@@ -75,7 +83,8 @@ final class CustodyApiLot3Test extends ApiAuthTestCase
         $family = $families->find(Uuid::fromString($familyId));
         self::assertInstanceOf(Family::class, $family);
 
-        $u = (new User())->setEmail($email);
+        // Compte actif : certains tests se connectent ensuite avec ce membre.
+        $u = (new User())->setEmail($email)->setStatus(UserStatus::Active)->setEmailVerifiedAt(Clock::get()->now());
         $u->setPasswordHash($hasher->hashPassword($u, self::PASSWORD));
         $m = (new Membership())->setUser($u)->setFamily($family)->setRole(MembershipRole::Child)->setStatus(MembershipStatus::Active);
         $this->em()->persist($u);
@@ -512,5 +521,439 @@ final class CustodyApiLot3Test extends ApiAuthTestCase
         ]);
         self::assertSame(409, $put->getStatusCode());
         self::assertSame('/errors/custody-not-applicable', $put->toArray(false)['type']);
+    }
+
+    /** Spec planning-vacances §2.1/§2.2 : un planning `planned` s'applique en source `holiday`, à l'heure de chaque passage. */
+    public function testPlannedRuleAppliesWithItsOwnHandoverTime(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('plan1@example.com');
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $json = $h + ['Content-Type' => 'application/json'];
+
+        // Un passage le dernier jour est refusé : la sortie de vacances suit le rythme.
+        $late = $client->request('PUT', '/api/holidays/'.$holidayId.'/rule', [
+            'json' => ['kind' => 'planned', 'params' => ['firstSlot' => 'A', 'handovers' => [['date' => '2026-07-12', 'time' => '14:00']]]],
+            'headers' => $json,
+        ]);
+        self::assertSame(422, $late->getStatusCode());
+
+        $rule = $client->request('PUT', '/api/holidays/'.$holidayId.'/rule', [
+            'json' => ['kind' => 'planned', 'params' => ['template' => 'bespoke', 'firstSlot' => 'A', 'handovers' => [['date' => '2026-07-08', 'time' => '14:00']]]],
+            'headers' => $json,
+        ]);
+        self::assertSame(200, $rule->getStatusCode());
+        self::assertSame('planned', $rule->toArray()['ruleKind']);
+
+        $this->runGeneration($familyId);
+
+        $days = [];
+        foreach ($client->request('GET', '/api/families/'.$familyId.'/custody/days?from=2026-07-07&to=2026-07-09', ['headers' => $h])->toArray() as $day) {
+            $days[$day['date']] = $day;
+        }
+        // Veille du passage : journée entière chez A, en source vacances — pas une exception.
+        self::assertSame('holiday', $days['2026-07-07']['source']);
+        self::assertSame($pa, $days['2026-07-07']['parentMembershipId']);
+        self::assertCount(1, $days['2026-07-07']['segments']);
+        // Jour du passage : A jusqu'à 14:00 (et non 19:00, l'heure du rythme), B ensuite.
+        self::assertSame('holiday', $days['2026-07-08']['source']);
+        self::assertSame($pa, $days['2026-07-08']['parentMembershipId']);
+        self::assertCount(2, $days['2026-07-08']['segments']);
+        self::assertSame('14:00', $days['2026-07-08']['segments'][0]['to']);
+        self::assertSame($pa, $days['2026-07-08']['segments'][0]['parent']);
+        self::assertSame($pb, $days['2026-07-08']['segments'][1]['parent']);
+        self::assertSame($pb, $days['2026-07-09']['parentMembershipId']);
+    }
+
+    /** Spec planning-vacances §3.4/§4 : l'aperçu déroule un modèle et ne touche pas à la période. */
+    public function testPlanPreviewUnrollsATemplateWithoutWriting(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('plan2@example.com');
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $json = $h + ['Content-Type' => 'application/json'];
+
+        $preview = $client->request('POST', '/api/holidays/'.$holidayId.'/plan/preview', [
+            'json' => ['template' => 'split_50_50', 'firstSlot' => 'B', 'weekday' => 3],
+            'headers' => $json,
+        ]);
+        self::assertSame(200, $preview->getStatusCode());
+        $body = $preview->toArray();
+        self::assertSame($holidayId, $body['id']);
+        self::assertSame(['template' => 'split_50_50', 'firstSlot' => 'B', 'handovers' => [['date' => '2026-07-08', 'time' => null]]], $body['plan']);
+        self::assertNull($body['currentPlan']);
+        self::assertCount(7, $body['days']);
+        self::assertSame(3, $body['countB']);
+        self::assertSame(4, $body['countA']);
+        self::assertCount(2, $body['blocks']);
+
+        // Le plan renvoyé se représente tel quel, avec une heure propre au passage.
+        $body['plan']['handovers'][0]['time'] = '09:00';
+        $adjusted = $client->request('POST', '/api/holidays/'.$holidayId.'/plan/preview', ['json' => ['plan' => $body['plan']], 'headers' => $json]);
+        self::assertSame(200, $adjusted->getStatusCode());
+        self::assertSame(2, $adjusted->toArray()['countB'], 'passage à 09:00 : le jour du passage revient à A');
+
+        $invalid = $client->request('POST', '/api/holidays/'.$holidayId.'/plan/preview', ['json' => ['template' => 'nope', 'firstSlot' => 'A'], 'headers' => $json]);
+        self::assertSame(422, $invalid->getStatusCode());
+
+        // Rien n'a été écrit : la période n'a toujours pas de règle.
+        $list = $client->request('GET', '/api/families/'.$familyId.'/holidays', ['headers' => $h])->toArray();
+        self::assertNull($list[0]['ruleKind']);
+    }
+
+    /**
+     * Spec planning-vacances §2.4/§4 : les contraintes se notent à côté du planning, par les deux
+     * parents du rythme ; chacun ne retire que les siennes, et l'aperçu signale les conflits.
+     */
+    public function testHolidayConstraintsAreWrittenByRhythmParentsAndFlagConflicts(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('cons1@example.com');
+        $json = $h + ['Content-Type' => 'application/json'];
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $wedding = ['label' => '  Mariage de Léa ', 'kind' => 'event', 'startDate' => '2026-07-10', 'endDate' => '2026-07-11', 'needsCustody' => true];
+
+        // Sans rythme, personne n'est « parent du rythme » : pas de contrainte possible.
+        self::assertSame(403, $client->request('POST', '/api/holidays/'.$holidayId.'/constraints', ['json' => $wedding, 'headers' => $json])->getStatusCode());
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+
+        $created = $client->request('POST', '/api/holidays/'.$holidayId.'/constraints', ['json' => $wedding, 'headers' => $json]);
+        self::assertSame(201, $created->getStatusCode());
+        $constraint = $created->toArray();
+        self::assertSame('Mariage de Léa', $constraint['label']);
+        self::assertSame($pa, $constraint['authorMembershipId']);
+        self::assertNull($constraint['childId']);
+        self::assertTrue($constraint['needsCustody']);
+
+        // Le libellé est chiffré au repos : un dump SQL brut ne le révèle pas.
+        $raw = $this->em()->getConnection()->fetchOne('SELECT label FROM holiday_constraints WHERE id = ?', [$constraint['id']]);
+        self::assertIsString($raw);
+        self::assertStringNotContainsString('Mariage', $raw);
+
+        // Saisies refusées, chacune avec sa clé d'erreur.
+        foreach ([
+            ['label' => ''],
+            ['label' => str_repeat('x', 121)],
+            ['kind' => 'health'],
+            ['startDate' => '2026-07-20', 'endDate' => '2026-07-21'],
+            ['startDate' => '2026-07-11', 'endDate' => '2026-07-10'],
+            ['startDate' => '10/07/2026'],
+            ['childId' => $familyId],
+        ] as $override) {
+            $bad = $client->request('POST', '/api/holidays/'.$holidayId.'/constraints', ['json' => $override + $wedding, 'headers' => $json]);
+            self::assertSame(422, $bad->getStatusCode(), json_encode($override, \JSON_THROW_ON_ERROR));
+        }
+
+        // Aperçu : A d'abord, passage le mercredi 8 → les 10 et 11 sont chez B, le mariage de A est contrarié.
+        $plan = ['template' => 'bespoke', 'firstSlot' => 'A', 'handovers' => [['date' => '2026-07-08', 'time' => null]]];
+        $preview = $client->request('POST', '/api/holidays/'.$holidayId.'/plan/preview', ['json' => ['plan' => $plan], 'headers' => $json])->toArray();
+        self::assertSame([['constraintId' => $constraint['id'], 'startDate' => '2026-07-10', 'endDate' => '2026-07-11']], $preview['conflicts']);
+        // B d'abord : A a les enfants en fin de période, plus de conflit.
+        $plan['firstSlot'] = 'B';
+        self::assertSame([], $client->request('POST', '/api/holidays/'.$holidayId.'/plan/preview', ['json' => ['plan' => $plan], 'headers' => $json])->toArray()['conflicts']);
+
+        // Parent B lit la contrainte de A, ne peut ni la remplacer ni la retirer, et pose la sienne.
+        $hb = $this->bearer($this->login($client, 'b-cons1@example.com')) + ['X-Family-Id' => $familyId];
+        $jsonB = $hb + ['Content-Type' => 'application/json'];
+        self::assertCount(1, $client->request('GET', '/api/holidays/'.$holidayId.'/constraints', ['headers' => $hb])->toArray());
+        self::assertSame(403, $client->request('PUT', '/api/holiday-constraints/'.$constraint['id'], ['json' => $wedding, 'headers' => $jsonB])->getStatusCode());
+        self::assertSame(403, $client->request('DELETE', '/api/holiday-constraints/'.$constraint['id'], ['headers' => $hb])->getStatusCode());
+        $camp = $client->request('POST', '/api/holidays/'.$holidayId.'/constraints', [
+            'json' => ['label' => 'Camp', 'kind' => 'stay', 'startDate' => '2026-07-01', 'endDate' => '2026-07-07'],
+            'headers' => $jsonB,
+        ]);
+        self::assertSame(201, $camp->getStatusCode(), 'une plage qui recoupe la période suffit');
+        self::assertFalse($camp->toArray()['needsCustody']);
+
+        // L'auteur remplace puis retire sa contrainte ; la liste est triée par date de début.
+        $replaced = $client->request('PUT', '/api/holiday-constraints/'.$constraint['id'], ['json' => ['label' => 'Mariage', 'needsCustody' => false] + $wedding, 'headers' => $json]);
+        self::assertSame(200, $replaced->getStatusCode());
+        self::assertFalse($replaced->toArray()['needsCustody']);
+        $list = $client->request('GET', '/api/holidays/'.$holidayId.'/constraints', ['headers' => $h])->toArray();
+        self::assertSame(['Camp', 'Mariage'], array_column($list, 'label'));
+        self::assertSame(204, $client->request('DELETE', '/api/holiday-constraints/'.$constraint['id'], ['headers' => $h])->getStatusCode());
+        self::assertSame(404, $client->request('DELETE', '/api/holiday-constraints/'.$constraint['id'], ['headers' => $h])->getStatusCode());
+        self::assertCount(1, $client->request('GET', '/api/holidays/'.$holidayId.'/constraints', ['headers' => $h])->toArray());
+    }
+
+    /** Spec planning-vacances V-8 et §5 : ni le rôle enfant ni une autre famille ne lisent les contraintes. */
+    public function testHolidayConstraintsAreHiddenFromChildrenAndOtherFamilies(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('cons2@example.com');
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $constraintId = $client->request('POST', '/api/holidays/'.$holidayId.'/constraints', [
+            'json' => ['label' => 'Mariage', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10'],
+            'headers' => $h + ['Content-Type' => 'application/json'],
+        ])->toArray()['id'];
+
+        $this->addChild($familyId, 'kid-cons2@example.com');
+        // Export RGPD de l'auteur : sa contrainte y figure, libellé déchiffré.
+        $exporter = self::getContainer()->get(UserDataExporter::class);
+        self::assertInstanceOf(UserDataExporter::class, $exporter);
+        $author = $this->em()->getRepository(User::class)->findOneBy(['email' => 'cons2@example.com']);
+        self::assertInstanceOf(User::class, $author);
+        $export = $exporter->build($author)['holidayConstraints'];
+        self::assertSame([$constraintId], array_column($export, 'id'));
+        self::assertSame('Mariage', $export[0]['label']);
+
+        $hk = $this->bearer($this->login($client, 'kid-cons2@example.com')) + ['X-Family-Id' => $familyId];
+        self::assertSame(403, $client->request('GET', '/api/holidays/'.$holidayId.'/constraints', ['headers' => $hk])->getStatusCode());
+        self::assertSame(403, $client->request('DELETE', '/api/holiday-constraints/'.$constraintId, ['headers' => $hk])->getStatusCode());
+
+        // Autre famille : la période comme la contrainte sont introuvables.
+        [$other, $ho, $otherFamily, $oa, $ob] = $this->separatedFamilyWithTwoParents('cons3@example.com');
+        $this->putPattern($other, $ho, $otherFamily, $oa, $ob);
+        self::assertSame(404, $other->request('GET', '/api/holidays/'.$holidayId.'/constraints', ['headers' => $ho])->getStatusCode());
+        self::assertSame(404, $other->request('DELETE', '/api/holiday-constraints/'.$constraintId, ['headers' => $ho])->getStatusCode());
+        self::assertSame(404, $other->request('POST', '/api/holidays/'.$holidayId.'/constraints', [
+            'json' => ['label' => 'Intrus', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10'],
+            'headers' => $ho + ['Content-Type' => 'application/json'],
+        ])->getStatusCode());
+    }
+
+    /**
+     * Notifications de planning enfilées **par la dernière requête** (le transport en mémoire
+     * repart de zéro à chaque requête), sous la forme `type → destinataire`.
+     *
+     * @return list<string>
+     */
+    private function planNotifications(): array
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $out = [];
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+            if ($message instanceof SendNotification && str_starts_with($message->type, 'holiday_plan_')) {
+                $user = $this->em()->getRepository(User::class)->find($message->recipientUserId);
+                $out[] = $message->type.' → '.$user?->getEmail();
+                // La file vit en clair en base : ni le mot d'accompagnement ni un nom n'y voyagent.
+                self::assertSame(['authorId', 'title', 'holidayId'], array_keys($message->payloadRefs));
+            }
+        }
+
+        return $out;
+    }
+
+    /** Spec planning-vacances §3.2 : proposition, réponse, acceptation — seule l'acceptation applique. */
+    public function testHolidayPlanIsNegotiatedThenAccepted(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('prop1@example.com');
+        $json = $h + ['Content-Type' => 'application/json'];
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $base = '/api/holidays/'.$holidayId.'/plan';
+        $hb = $this->bearer($this->login($client, 'b-prop1@example.com')) + ['X-Family-Id' => $familyId];
+        $jsonB = $hb + ['Content-Type' => 'application/json'];
+        $plan = static fn (string $date, string $first = 'A'): array => ['template' => 'bespoke', 'firstSlot' => $first, 'handovers' => [['date' => $date, 'time' => null]]];
+
+        $initial = $client->request('GET', $base, ['headers' => $h])->toArray();
+        self::assertSame('to_plan', $initial['state']);
+        self::assertTrue($initial['canNegotiate']);
+        self::assertTrue($initial['canPropose']);
+        self::assertNull($initial['discussion']);
+
+        // Rien à accepter ni à clore tant que rien n'est proposé ; un planning invalide est refusé.
+        self::assertSame(409, $client->request('POST', $base.'/accept', ['json' => ['number' => 1], 'headers' => $json])->getStatusCode());
+        self::assertSame(409, $client->request('POST', $base.'/close', ['headers' => $json])->getStatusCode());
+        self::assertSame(422, $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan('2026-08-01')], 'headers' => $json])->getStatusCode());
+        self::assertSame(422, $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan('2026-07-08'), 'note' => str_repeat('x', 501)], 'headers' => $json])->getStatusCode());
+
+        // A propose.
+        $sent = $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan('2026-07-08'), 'note' => ' Qu\'en dis-tu ? '], 'headers' => $json]);
+        self::assertSame(201, $sent->getStatusCode());
+        self::assertSame(['holiday_plan_proposed → b-prop1@example.com'], $this->planNotifications());
+        $body = $sent->toArray();
+        self::assertSame('awaiting_other', $body['state']);
+        self::assertCount(1, $body['discussion']['versions']);
+        self::assertSame(1, $body['discussion']['versions'][0]['number']);
+        self::assertSame('A', $body['discussion']['versions'][0]['authorSlot']);
+        self::assertSame('Qu\'en dis-tu ?', $body['discussion']['versions'][0]['note']);
+        self::assertNull($body['ruleKind'], 'une proposition n\'applique rien');
+
+        // Le mot d'accompagnement est chiffré au repos.
+        $raw = $this->em()->getConnection()->fetchOne('SELECT note FROM holiday_proposal_versions LIMIT 1');
+        self::assertIsString($raw);
+        self::assertStringNotContainsString('dis-tu', $raw);
+
+        // Export RGPD de l'auteur : sa version y figure, mot déchiffré.
+        $exporter = self::getContainer()->get(UserDataExporter::class);
+        self::assertInstanceOf(UserDataExporter::class, $exporter);
+        $author = $this->em()->getRepository(User::class)->findOneBy(['email' => 'prop1@example.com']);
+        self::assertInstanceOf(User::class, $author);
+        $export = $exporter->build($author)['holidayPlanVersions'];
+        self::assertSame([1], array_column($export, 'number'));
+        self::assertSame('Qu\'en dis-tu ?', $export[0]['note']);
+
+        // A ne peut pas accepter sa propre version ; l'application directe est gelée (V-7).
+        self::assertSame(403, $client->request('POST', $base.'/accept', ['json' => ['number' => 1], 'headers' => $json])->getStatusCode());
+        $direct = $client->request('PUT', '/api/holidays/'.$holidayId.'/rule', ['json' => ['kind' => 'fixed_parent', 'params' => ['parent' => 'A']], 'headers' => $json]);
+        self::assertSame(409, $direct->getStatusCode());
+
+        // B lit la proposition, répond par une autre version.
+        $seenByB = $client->request('GET', $base, ['headers' => $hb])->toArray();
+        self::assertSame('awaiting_me', $seenByB['state']);
+        $reply = $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan('2026-07-09')], 'headers' => $jsonB])->toArray();
+        self::assertSame(['holiday_plan_proposed → prop1@example.com'], $this->planNotifications());
+        self::assertSame('awaiting_other', $reply['state']);
+        self::assertSame([1, 2], array_column($reply['discussion']['versions'], 'number'));
+        self::assertNull($reply['discussion']['versions'][1]['note']);
+        // La réponse se compare à la version précédente : le jeudi 9 repasse chez A.
+        self::assertSame([['startDate' => '2026-07-09', 'endDate' => '2026-07-09', 'fromSlot' => 'B', 'toSlot' => 'A']], $reply['discussion']['versions'][1]['changes']);
+
+        // A avait la version 1 sous les yeux : son acceptation arrive trop tard.
+        self::assertSame(409, $client->request('POST', $base.'/accept', ['json' => ['number' => 1], 'headers' => $json])->getStatusCode());
+        $accepted = $client->request('POST', $base.'/accept', ['json' => ['number' => 2], 'headers' => $json]);
+        self::assertSame(200, $accepted->getStatusCode());
+        self::assertSame(['holiday_plan_accepted → b-prop1@example.com'], $this->planNotifications());
+        $body = $accepted->toArray();
+        self::assertSame('planned', $body['state']);
+        self::assertSame('planned', $body['ruleKind']);
+        self::assertNull($body['discussion']);
+        self::assertSame('2026-07-09', $body['currentPlan']['handovers'][0]['date']);
+
+        // Le planning accepté est celui que le moteur génère ; la discussion terminée libère la période.
+        $this->runGeneration($familyId);
+        $days = $client->request('GET', '/api/families/'.$familyId.'/custody/days?from=2026-07-09&to=2026-07-10', ['headers' => $h])->toArray();
+        self::assertSame(['holiday', 'holiday'], array_column($days, 'source'));
+        self::assertSame([$pa, $pb], array_column($days, 'parentMembershipId'));
+        self::assertSame(200, $client->request('PUT', '/api/holidays/'.$holidayId.'/rule', ['json' => ['kind' => 'fixed_parent', 'params' => ['parent' => 'A']], 'headers' => $json])->getStatusCode());
+    }
+
+    /** Spec planning-vacances V-6 : un brouillon est privé, unique par parent, et disparaît à l'envoi. */
+    public function testHolidayPlanDraftIsPrivateAndConsumedBySending(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('draft1@example.com');
+        $json = $h + ['Content-Type' => 'application/json'];
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $base = '/api/holidays/'.$holidayId.'/plan';
+        $hb = $this->bearer($this->login($client, 'b-draft1@example.com')) + ['X-Family-Id' => $familyId];
+        $plan = static fn (string $date): array => ['template' => 'bespoke', 'firstSlot' => 'A', 'handovers' => [['date' => $date, 'time' => null]]];
+        $listState = static fn (array $headers): ?string => $client->request('GET', '/api/families/'.$familyId.'/holidays', ['headers' => $headers])->toArray()[0]['planState'];
+
+        self::assertSame('to_plan', $listState($h));
+        self::assertSame(422, $client->request('PUT', $base.'/draft', ['json' => ['plan' => $plan('2026-08-01')], 'headers' => $json])->getStatusCode());
+
+        // A enregistre un brouillon, puis le remplace : il n'y en a jamais qu'un.
+        $client->request('PUT', $base.'/draft', ['json' => ['plan' => $plan('2026-07-08'), 'note' => 'À relire'], 'headers' => $json]);
+        $saved = $client->request('PUT', $base.'/draft', ['json' => ['plan' => $plan('2026-07-09'), 'note' => ' Presque prêt '], 'headers' => $json]);
+        self::assertSame(200, $saved->getStatusCode());
+        $body = $saved->toArray();
+        self::assertSame('draft', $body['state']);
+        self::assertSame('2026-07-09', $body['draft']['plan']['handovers'][0]['date']);
+        self::assertSame('Presque prêt', $body['draft']['note']);
+        self::assertNull($body['discussion']);
+        self::assertSame(1, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM holiday_plan_drafts'));
+        $raw = $this->em()->getConnection()->fetchOne('SELECT note FROM holiday_plan_drafts LIMIT 1');
+        self::assertIsString($raw);
+        self::assertStringNotContainsString('Presque', $raw);
+        self::assertSame('draft', $listState($h));
+        self::assertSame([], $this->planNotifications(), 'un brouillon ne prévient personne');
+
+        // B n'en voit rien.
+        $seenByB = $client->request('GET', $base, ['headers' => $hb])->toArray();
+        self::assertSame('to_plan', $seenByB['state']);
+        self::assertNull($seenByB['draft']);
+        self::assertSame('to_plan', $listState($hb));
+
+        // Export RGPD de l'auteur.
+        $exporter = self::getContainer()->get(UserDataExporter::class);
+        self::assertInstanceOf(UserDataExporter::class, $exporter);
+        $author = $this->em()->getRepository(User::class)->findOneBy(['email' => 'draft1@example.com']);
+        self::assertInstanceOf(User::class, $author);
+        self::assertSame(['Presque prêt'], array_column($exporter->build($author)['holidayPlanDrafts'], 'note'));
+
+        // Abandon : rejouable sans erreur.
+        self::assertSame(204, $client->request('DELETE', $base.'/draft', ['headers' => $h])->getStatusCode());
+        $again = $client->request('DELETE', $base.'/draft', ['headers' => $h]);
+        self::assertSame(204, $again->getStatusCode());
+        self::assertSame('to_plan', $listState($h));
+
+        // Un brouillon envoyé ne réapparaît pas.
+        $client->request('PUT', $base.'/draft', ['json' => ['plan' => $plan('2026-07-08')], 'headers' => $json]);
+        $sent = $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan('2026-07-08')], 'headers' => $json])->toArray();
+        self::assertSame('awaiting_other', $sent['state']);
+        self::assertNull($sent['draft']);
+        self::assertSame('awaiting_other', $listState($h));
+        self::assertSame('awaiting_me', $listState($hb));
+
+        // Purge planifiée : seuls les brouillons de plus de trente jours partent.
+        $client->request('PUT', $base.'/draft', ['json' => ['plan' => $plan('2026-07-10')], 'headers' => $json]);
+        $purge = self::getContainer()->get(PurgeStaleHolidayDraftsHandler::class);
+        self::assertInstanceOf(PurgeStaleHolidayDraftsHandler::class, $purge);
+        $purge(new PurgeStaleHolidayDrafts());
+        self::assertSame(1, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM holiday_plan_drafts'));
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00 +31 days', new \DateTimeZone('Europe/Paris')));
+        $purge(new PurgeStaleHolidayDrafts());
+        self::assertSame(0, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM holiday_plan_drafts'));
+    }
+
+    /** Spec planning-vacances V-5, V-7, V-8 : clôture sans accord, et le fil reste entre les deux parents. */
+    public function testHolidayPlanDiscussionIsPrivateAndCanBeClosed(): void
+    {
+        static::mockTime(new \DateTimeImmutable('2026-06-23 10:00', new \DateTimeZone('Europe/Paris')));
+        [$client, $h, $familyId, $pa, $pb] = $this->separatedFamilyWithTwoParents('prop2@example.com');
+        $json = $h + ['Content-Type' => 'application/json'];
+        $this->putPattern($client, $h, $familyId, $pa, $pb);
+        $holidayId = $client->request('POST', '/api/families/'.$familyId.'/holidays', [
+            'json' => ['label' => 'Été', 'startDate' => '2026-07-06', 'endDate' => '2026-07-12'],
+            'headers' => $h,
+        ])->toArray()['id'];
+        $base = '/api/holidays/'.$holidayId.'/plan';
+        $plan = ['template' => 'bespoke', 'firstSlot' => 'A', 'handovers' => [['date' => '2026-07-08', 'time' => null]]];
+        self::assertSame(201, $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan, 'note' => 'Secret'], 'headers' => $json])->getStatusCode());
+
+        // Un enfant (sans droit `custody`) n'atteint ni le planning, ni la discussion.
+        $this->addChild($familyId, 'kid-prop2@example.com');
+        $hk = $this->bearer($this->login($client, 'kid-prop2@example.com')) + ['X-Family-Id' => $familyId];
+        self::assertSame(403, $client->request('GET', $base, ['headers' => $hk])->getStatusCode());
+        self::assertSame(403, $client->request('POST', $base.'/close', ['headers' => $hk + ['Content-Type' => 'application/json']])->getStatusCode());
+        self::assertSame(403, $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan], 'headers' => $hk + ['Content-Type' => 'application/json']])->getStatusCode());
+
+        // L'auteur corrige sa version (nouveau numéro), puis clôt : rien n'est appliqué.
+        $fixed = $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan], 'headers' => $json])->toArray();
+        self::assertSame([1, 2], array_column($fixed['discussion']['versions'], 'number'));
+        $closed = $client->request('POST', $base.'/close', ['headers' => $json]);
+        self::assertSame(200, $closed->getStatusCode());
+        self::assertSame(['holiday_plan_closed → b-prop2@example.com'], $this->planNotifications());
+        self::assertSame('to_plan', $closed->toArray()['state']);
+        self::assertNull($closed->toArray()['ruleKind']);
+        self::assertSame(409, $client->request('POST', $base.'/close', ['headers' => $json])->getStatusCode());
+
+        // Une nouvelle discussion peut s'ouvrir ensuite : elle repart à la version 1.
+        $again = $client->request('POST', $base.'/versions', ['json' => ['plan' => $plan], 'headers' => $json])->toArray();
+        self::assertSame([1], array_column($again['discussion']['versions'], 'number'));
+
+        // Une autre famille ne trouve pas la période (en dernier : un second client redémarre le
+        // noyau, et la file en mémoire lue plus haut avec lui).
+        [$other, $ho, $otherFamily, $oa, $ob] = $this->separatedFamilyWithTwoParents('prop3@example.com');
+        $this->putPattern($other, $ho, $otherFamily, $oa, $ob);
+        self::assertSame(404, $other->request('GET', $base, ['headers' => $ho])->getStatusCode());
+        self::assertSame(404, $other->request('POST', $base.'/close', ['headers' => $ho + ['Content-Type' => 'application/json']])->getStatusCode());
     }
 }

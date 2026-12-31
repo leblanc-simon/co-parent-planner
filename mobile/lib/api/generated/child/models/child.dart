@@ -2,6 +2,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'child_info_item.dart';
+
 part 'child.g.dart';
 
 /// Profil enfant exposé (US-CH-1/4/5). `age` est **calculé** (jamais stocké) au fuseau famille.
@@ -74,7 +76,7 @@ class Child {
   final String? schoolLabel;
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final List<Map<String, String>>? info;
+  final List<ChildInfoItem>? info;
 
   /// Version (verrou optimiste) : à renvoyer en `expectedVersion` pour une édition concurrente sûre.
   @JsonKey(
@@ -144,10 +146,10 @@ class Child {
 
   static Object? _write_version(int value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

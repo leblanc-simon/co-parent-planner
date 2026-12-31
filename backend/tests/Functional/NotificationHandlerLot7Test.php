@@ -115,6 +115,32 @@ final class NotificationHandlerLot7Test extends ApiAuthTestCase
     }
 
     /**
+     * Proposition de planning de vacances : l'e-mail nomme l'auteur et la période, et mène à la
+     * page de la période — pas au calendrier.
+     */
+    public function testHolidayPlanEmailNamesTheAuthorAndLinksToThePeriod(): void
+    {
+        self::createClient();
+        $recipient = $this->createActiveUser('plan-recipient@example.com');
+        [$family, $parent] = $this->seedCouple(withPartner: false);
+        $holidayId = '0193d5a0-0000-7000-8000-000000000001';
+
+        $handler = self::getContainer()->get(SendNotificationHandler::class);
+        self::assertInstanceOf(SendNotificationHandler::class, $handler);
+        $handler(new SendNotification(
+            'holiday_plan_proposed:fact-plan:'.$recipient->getId(),
+            (string) $recipient->getId(),
+            (string) $family->getId(),
+            'holiday_plan_proposed',
+            ['authorId' => (string) $parent->getId(), 'title' => 'Vacances d\'été', 'holidayId' => $holidayId],
+        ));
+
+        $body = $this->lastEmailBody();
+        self::assertStringContainsString('Sophie Durand vous a envoyé une proposition de planning pour « Vacances d\'été »', $body);
+        self::assertStringContainsString('/garde/vacances/'.$holidayId.'?family='.$family->getId(), $body);
+    }
+
+    /**
      * Sans conjoint, le foyer est le parent seul — la phrase reste juste, elle ne devient pas
      * « Sophie et  ».
      */

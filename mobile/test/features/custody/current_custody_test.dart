@@ -41,8 +41,18 @@ void main() {
       date: '2026-06-24',
       parentMembershipId: 'mB',
       segments: [
-        {'from': '00:00', 'to': '19:00', 'parent': 'mB', 'source': 'base'},
-        {'from': '19:00', 'to': '24:00', 'parent': 'mA', 'source': 'base'},
+        api.CustodyDaySegmentsItem(
+          from: '00:00',
+          to: '19:00',
+          parent: 'mB',
+          source: 'base',
+        ),
+        api.CustodyDaySegmentsItem(
+          from: '19:00',
+          to: '24:00',
+          parent: 'mA',
+          source: 'base',
+        ),
       ],
     ),
     api.CustodyDay(date: '2026-06-25', parentMembershipId: 'mA'),

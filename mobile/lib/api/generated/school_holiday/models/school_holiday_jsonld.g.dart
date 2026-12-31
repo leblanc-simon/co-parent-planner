@@ -56,6 +56,7 @@ SchoolHolidayJsonld _$SchoolHolidayJsonldFromJson(Map<String, dynamic> json) {
           ),
     ruleKind: json['ruleKind'] as String?,
     ruleParams: json['ruleParams'] as Map<String, dynamic>?,
+    planState: json['planState'] as String?,
     additionalProperties:
         SchoolHolidayJsonld._extras(json, 'additionalProperties') == null
         ? const {}
@@ -82,4 +83,5 @@ Map<String, dynamic> _$SchoolHolidayJsonldToJson(
   'source': ?SchoolHolidayJsonld._write_source(instance.source),
   'ruleKind': ?instance.ruleKind,
   'ruleParams': ?instance.ruleParams,
+  'planState': ?instance.planState,
 };

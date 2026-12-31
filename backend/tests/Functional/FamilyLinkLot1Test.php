@@ -114,7 +114,7 @@ final class FamilyLinkLot1Test extends ApiAuthTestCase
 
     /**
      * Lister les liens demande `family_settings ≥ view` ; un membre qui n'a que l'agenda ne voit
-     * que les liens actifs (ceux qui alimentent l'overlay), et un membre sans aucun des deux : 403.
+     * que les liens dont il peut afficher l'overlay (actifs, et lui dans l'autre famille), et un membre sans aucun des deux : 403.
      */
     public function testListingLinksRequiresRights(): void
     {
@@ -140,6 +140,15 @@ final class FamilyLinkLot1Test extends ApiAuthTestCase
         $this->em()->persist((new Membership())->setUser($agendaOnly)->setFamily($family)
             ->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active)
             ->addRight(new Right(RightDomain::Agenda, RightLevel::View)));
+        $agendaElsewhere = $this->createActiveUser('rights-one-family@example.com');
+        $this->em()->persist((new Membership())->setUser($agendaElsewhere)->setFamily($family)
+            ->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active)
+            ->addRight(new Right(RightDomain::Agenda, RightLevel::View)));
+        $linked = $this->em()->find(Family::class, Uuid::fromString($f2));
+        self::assertInstanceOf(Family::class, $linked);
+        $this->em()->persist((new Membership())->setUser($agendaOnly)->setFamily($linked)
+            ->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active)
+            ->addRight(new Right(RightDomain::Agenda, RightLevel::View)));
         $nothing = $this->createActiveUser('rights-none@example.com');
         $this->em()->persist((new Membership())->setUser($nothing)->setFamily($family)
             ->setRole(MembershipRole::StepParent)->setStatus(MembershipStatus::Active));
@@ -155,6 +164,10 @@ final class FamilyLinkLot1Test extends ApiAuthTestCase
         ])->toArray();
         self::assertCount(1, $agenda);
         self::assertSame('active', $agenda[0]['status']);
+
+        self::assertSame([], $clientA->request('GET', '/api/families/'.$f1.'/links', [
+            'headers' => $this->bearer($this->login($clientA, 'rights-one-family@example.com')) + ['X-Family-Id' => $f1],
+        ])->toArray(), 'absent de la famille liée : le lien n\'est pas annoncé');
 
         $denied = $clientA->request('GET', '/api/families/'.$f1.'/links', [
             'headers' => $this->bearer($this->login($clientA, 'rights-none@example.com')) + ['X-Family-Id' => $f1],

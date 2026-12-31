@@ -86,6 +86,14 @@ const Map<String, bool> expectedFamilyScoped = {
   '/api/exchanges/{id}/read': true,
   '/api/exchanges/{id}/promote': true,
   '/api/holidays/{id}/rule': true,
+  '/api/holidays/{id}/plan/preview': true,
+  '/api/holidays/{id}/plan': true,
+  '/api/holidays/{id}/plan/versions': true,
+  '/api/holidays/{id}/plan/accept': true,
+  '/api/holidays/{id}/plan/close': true,
+  '/api/holidays/{id}/plan/draft': true,
+  '/api/holidays/{id}/constraints': true,
+  '/api/holiday-constraints/{id}': true,
   // Dépenses (Lot 10, v2) : scopées comme toute ressource métier. Le module éteint, le serveur
   // répond 404 — mais l'en-tête part quand même, sans quoi la réponse serait un 400 de scope
   // manquant, qui dirait tout autre chose à l'utilisateur.

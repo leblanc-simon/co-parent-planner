@@ -37,7 +37,7 @@ Child _$ChildFromJson(Map<String, dynamic> json) {
     age: Child._read_age(json['age']),
     schoolLabel: json['schoolLabel'] as String?,
     info: (json['info'] as List<dynamic>?)
-        ?.map((e) => Map<String, String>.from(e as Map))
+        ?.map((e) => ChildInfoItem.fromJson(e as Map<String, dynamic>))
         .toList(),
     version: Child._presentValue(json, 'version') == null
         ? 1
@@ -56,6 +56,6 @@ Map<String, dynamic> _$ChildToJson(Child instance) => <String, dynamic>{
   'birthDate': ?instance.birthDate,
   'age': ?Child._write_age(instance.age),
   'schoolLabel': ?instance.schoolLabel,
-  'info': ?instance.info,
+  'info': ?instance.info?.map((e) => e.toJson()).toList(),
   'version': ?Child._write_version(instance.version),
 };

@@ -1,0 +1,424 @@
+{% extends 'app/shell.html.twig' %}
+{% block title %}{{ holiday.label }} · {{ 'holiday_plan.title'|trans }} · CoParentPlanner{% endblock %}
+{% set nav_active = 'garde' %}
+
+{# Date courte traduite (« 3 juil. ») — les dates de la frise et des passages passent toutes par ici. #}
+{% macro day(ymd, tz) %}{{ messages_short_date(ymd, tz) }}{% endmacro %}
+
+{% block main %}
+{% set tz = family.timezone %}
+{% set startYmd = holiday.startDate|date('Y-m-d') %}
+{% set endYmd = holiday.endDate|date('Y-m-d') %}
+<header class="main__header">
+    <div>
+        <div class="eyebrow">{{ 'holiday_plan.title'|trans }}</div>
+        <h1>{{ holiday.label }}</h1>
+        <p class="main__subtitle">{{ 'holiday_plan.editor.subtitle'|trans({ start: _self.day(startYmd, tz), end: _self.day(endYmd, tz), days: date(endYmd).diff(date(startYmd)).days + 1 }) }}</p>
+    </div>
+    <div class="main__header-actions">
+        <a class="btn btn--ghost" href="{{ path('app_holiday_plans') }}">{{ 'holiday_plan.back_to_list'|trans }}</a>
+    </div>
+</header>
+
+{# Le cadre porte tout l'éditeur : chaque geste recharge ce seul fragment, et l'URL suit
+   (`advance`) pour qu'un rechargement de page retrouve la saisie en cours. #}
+<turbo-frame id="holiday-plan" data-turbo-action="advance">
+<div class="holiday-plan" data-controller="holiday-plan"
+     data-holiday-plan-family-id-value="{{ family.id }}"
+     data-holiday-plan-rule-url-value="/api/holidays/{{ holiday.id }}/rule"
+     data-holiday-plan-done-url-value="{{ path('app_holiday_plan', { id: holiday.id }) }}"
+     data-holiday-plan-start-value="{{ startYmd }}"
+     data-holiday-plan-total-value="{{ frise.total|default(0) }}"
+     data-holiday-plan-plan-value="{{ (preview is defined and preview ? preview.plan : {})|json_encode }}"
+     data-holiday-plan-confirm-value="{{ 'holiday_plan.editor.apply_confirm'|trans({ label: holiday.label }) }}"
+     data-holiday-plan-applied-value="{{ 'holiday_plan.editor.applied'|trans }}"
+     data-holiday-plan-versions-url-value="/api/holidays/{{ holiday.id }}/plan/versions"
+     data-holiday-plan-accept-url-value="/api/holidays/{{ holiday.id }}/plan/accept"
+     data-holiday-plan-close-url-value="/api/holidays/{{ holiday.id }}/plan/close"
+     data-holiday-plan-sent-value="{{ 'holiday_plan.proposal.sent'|trans({ name: otherName|default('') }) }}"
+     data-holiday-plan-accept-confirm-value="{{ 'holiday_plan.proposal.accept_confirm'|trans({ label: holiday.label }) }}"
+     data-holiday-plan-accepted-value="{{ 'holiday_plan.proposal.accepted'|trans }}"
+     data-holiday-plan-close-confirm-value="{{ 'holiday_plan.proposal.close_confirm'|trans }}"
+     data-holiday-plan-closed-value="{{ 'holiday_plan.proposal.closed'|trans }}">
+    {% if mercureHub is defined %}
+    {# Suit en direct ce que fait l'autre parent : simple signal de rechargement, sans contenu. #}
+    <turbo-mercure-stream-source private data-controller="realtime" src="{{ mercureHub }}?match={{ custodyTopic|url_encode }}"></turbo-mercure-stream-source>
+    {% endif %}
+    <p class="form-error" data-holiday-plan-target="error" role="alert" hidden></p>
+    <p class="form-success" data-holiday-plan-target="notice" role="status" aria-live="polite" hidden></p>
+
+{% if mode == 'no_pattern' %}
+    <section class="card">
+        <p class="empty-state">{{ 'holiday_plan.read.no_pattern'|trans }}</p>
+        {% if canEdit %}<a class="btn btn--primary" href="{{ path('app_settings') }}#sec-custody">{{ 'holiday_plan.list.settings_link'|trans }}</a>{% endif %}
+    </section>
+{% else %}
+
+    {% set frise_block %}
+        {% if frise %}
+        <div class="holiday-plan__frise" data-holiday-plan-target="frise">
+            <span></span>
+            <div class="holiday-plan__months" aria-hidden="true">
+                {% for m in frise.months %}<span style="left: {{ m.left }}%">{{ loop.first ? _self.day(m.date, tz) : m.date|date('m/Y') }}</span>{% endfor %}
+            </div>
+
+            <span class="holiday-plan__label">{{ 'holiday_plan.editor.custody_row'|trans }}</span>
+            <div class="holiday-plan__bar" data-holiday-plan-target="bar">
+                {% for s in frise.segments %}
+                <div class="holiday-plan__segment holiday-plan__segment--{{ s.slot|lower }}" style="flex: {{ s.days }}"
+                     title="{{ 'holiday_plan.editor.segment'|trans({ name: parentNames[s.slot], start: _self.day(s.startDate, tz), end: _self.day(s.endDate, tz) }) }}">
+                    {# L'initiale porte l'information ; la couleur ne fait que la redoubler (cdc §8.1). #}
+                    <span class="holiday-plan__initial" aria-hidden="true">{{ initials[s.slot] }}</span>
+                    <span class="holiday-plan__segment-text">{{ 'holiday_plan.editor.segment'|trans({ name: parentNames[s.slot], start: _self.day(s.startDate, tz), end: _self.day(s.endDate, tz) }) }}</span>
+                </div>
+                {% endfor %}
+                {% if mode == 'edit' %}
+                    {% for hd in frise.handles %}
+                    <span class="holiday-plan__handle" style="left: {{ hd.left }}%" aria-hidden="true"
+                          data-index="{{ hd.index }}" data-action="pointerdown->holiday-plan#dragStart"></span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            {% if frise.exceptions is not empty %}
+            <span class="holiday-plan__label">{{ 'holiday_plan.editor.exceptions_row'|trans }}</span>
+            <div class="holiday-plan__track">
+                {% for e in frise.exceptions %}
+                <span class="holiday-plan__band" style="left: {{ e.left }}%; width: {{ e.width }}%"
+                      title="{{ 'holiday_plan.editor.exception'|trans({ start: _self.day(e.startDate, tz), end: _self.day(e.endDate, tz) }) }}">
+                    <span class="sr-only">{{ 'holiday_plan.editor.exception'|trans({ start: _self.day(e.startDate, tz), end: _self.day(e.endDate, tz) }) }}</span>
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {# Contraintes : un couloir par enfant concerné, puis « Toute la famille ». Un conflit se
+               lit au signe et au texte, jamais à la seule couleur. #}
+            {% for lane in (constraints.lanes ?? []) %}
+            <span class="holiday-plan__label">{{ lane.family ? 'holiday_plan.constraint.whole_family'|trans : (lane.childName ?? 'holiday_plan.constraint.a_child'|trans) }}</span>
+            <div class="holiday-plan__track holiday-plan__track--lane">
+                {% for b in lane.bands %}
+                {% set band_title = 'holiday_plan.constraint.band'|trans({ label: b.label, start: _self.day(b.startDate, tz), end: _self.day(b.endDate, tz), conflict: b.conflict ? 'yes' : 'no' }) %}
+                <span class="holiday-plan__constraint{{ b.conflict ? ' holiday-plan__constraint--conflict' }}" style="left: {{ b.left }}%; width: {{ b.width }}%" title="{{ band_title }}">
+                    {% if b.conflict %}<span class="holiday-plan__constraint-sign" aria-hidden="true">!</span>{% endif %}
+                    <span class="holiday-plan__constraint-text" aria-hidden="true">{{ b.label }}</span>
+                    <span class="sr-only">{{ band_title }}</span>
+                </span>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        {% if frise.exceptions is not empty %}<p class="holiday-plan__hint">{{ 'holiday_plan.editor.exceptions_hint'|trans }}</p>{% endif %}
+        {% endif %}
+    {% endset %}
+
+    {% set stats_block %}
+        {% if preview %}
+        <div class="holiday-plan__stats">
+            <div class="holiday-plan__tile"><div class="holiday-plan__tile-label">{{ parentNames.A }}</div><div class="holiday-plan__tile-value">{{ 'holiday_plan.editor.count_label'|trans({ count: preview.countA }) }}</div></div>
+            <div class="holiday-plan__tile"><div class="holiday-plan__tile-label">{{ parentNames.B }}</div><div class="holiday-plan__tile-value">{{ 'holiday_plan.editor.count_label'|trans({ count: preview.countB }) }}</div></div>
+            <div class="holiday-plan__tile"><div class="holiday-plan__tile-label">{{ 'holiday_plan.editor.handover_count'|trans }}</div><div class="holiday-plan__tile-value">{{ rows|length }}</div></div>
+        </div>
+        {% endif %}
+    {% endset %}
+
+    {% if mode == 'read' and discussion %}
+    <section class="card holiday-proposal">
+        <div class="holiday-plan__head">
+            <h2 class="holiday-plan__title">{{ 'holiday_plan.proposal.title'|trans }}</h2>
+            <span class="holiday-plan__state holiday-plan__state--pending">{{ (discussion.turnIsMine ? 'holiday_plan.state.awaiting_me' : 'holiday_plan.state.awaiting_other')|trans({ name: otherName }) }}</span>
+        </div>
+        <p class="holiday-plan__hint">{{ 'holiday_plan.proposal.intro'|trans }}</p>
+
+        <ol class="holiday-proposal__thread">
+            {% for v in discussion.entries %}
+            <li class="holiday-proposal__version{{ loop.last ? ' holiday-proposal__version--last' }}">
+                <div class="holiday-proposal__meta">
+                    <strong>{{ 'holiday_plan.proposal.version'|trans({ number: v.number }) }}</strong>
+                    · {{ v.mine ? 'holiday_plan.proposal.by_me'|trans : (v.authorSlot ? 'holiday_plan.proposal.by'|trans({ name: parentNames[v.authorSlot] }) : 'holiday_plan.proposal.by_former'|trans) }}
+                    · {{ _self.day(v.sentAt|date('Y-m-d', tz), tz) }} {{ v.sentAt|date('H:i', tz) }}
+                </div>
+                {% if v.note %}<blockquote class="holiday-proposal__note">{{ v.note }}</blockquote>{% endif %}
+                <div class="holiday-plan__bar holiday-plan__bar--static">
+                    {% for s in v.frise.segments %}
+                    <div class="holiday-plan__segment holiday-plan__segment--{{ s.slot|lower }}" style="flex: {{ s.days }}">
+                        <span class="holiday-plan__initial" aria-hidden="true">{{ initials[s.slot] }}</span>
+                        <span class="holiday-plan__segment-text">{{ 'holiday_plan.editor.segment'|trans({ name: parentNames[s.slot], start: _self.day(s.startDate, tz), end: _self.day(s.endDate, tz) }) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="holiday-proposal__counts">{{ 'holiday_plan.counts'|trans({ nameA: parentNames.A, countA: v.preview.countA, nameB: parentNames.B, countB: v.preview.countB }) }}</p>
+                {% if v.changes is not empty %}
+                <p class="holiday-proposal__changes-title">{{ (loop.first ? 'holiday_plan.editor.changes' : 'holiday_plan.proposal.changes_since')|trans }}</p>
+                <ul class="holiday-plan__changes">
+                    {% for c in v.changes %}
+                    <li class="holiday-plan__change holiday-plan__change--{{ c.toSlot|lower }}">{{ 'holiday_plan.editor.change'|trans({ start: _self.day(c.startDate, tz), end: _self.day(c.endDate, tz), to: parentNames[c.toSlot], from: parentNames[c.fromSlot] }) }}</li>
+                    {% endfor %}
+                </ul>
+                {% elseif not loop.first %}
+                <p class="holiday-plan__hint">{{ 'holiday_plan.proposal.same_as_previous'|trans }}</p>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+
+        {% if not isPast %}
+        <div class="holiday-plan__actions">
+            <button class="btn btn--ghost" type="button" data-action="holiday-plan#close">{{ 'holiday_plan.proposal.close'|trans }}</button>
+            <a class="btn btn--ghost" href="{{ path('app_holiday_plan', { id: holiday.id, edit: 1 }) }}">{{ (discussion.turnIsMine ? 'holiday_plan.proposal.reply' : 'holiday_plan.proposal.amend')|trans }}</a>
+            {% if discussion.turnIsMine %}
+            <button class="btn btn--primary" type="button" data-action="holiday-plan#accept" data-number="{{ discussion.lastNumber }}">{{ 'holiday_plan.proposal.accept'|trans }}</button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if mode == 'read' %}
+    <section class="card">
+        <div class="holiday-plan__head">
+            <h2 class="holiday-plan__title">{{ 'holiday_plan.read.in_force'|trans }}</h2>
+            {% if isPast %}
+                <span class="holiday-plan__state">{{ 'holiday_plan.state.past'|trans }}</span>
+            {% elseif plan %}
+                <span class="holiday-plan__state holiday-plan__state--planned">{{ 'holiday_plan.state.planned'|trans }} · {{ ('holiday_plan.rule.' ~ holiday.rule.kind.value)|trans }}</span>
+            {% else %}
+                <span class="holiday-plan__state">{{ 'holiday_plan.state.to_plan'|trans }}</span>
+            {% endif %}
+        </div>
+
+        {% if plan %}
+            {{ frise_block }}
+            {% if rows is empty %}
+                <p class="holiday-plan__hint">{{ 'holiday_plan.editor.no_handover'|trans({ name: parentNames[plan.firstSlot] }) }}</p>
+            {% else %}
+            <h3 class="holiday-plan__subtitle">{{ 'holiday_plan.editor.handovers'|trans }}</h3>
+            <ul class="holiday-plan__rows">
+                {% for r in rows %}
+                <li class="holiday-plan__row">
+                    <span>{{ _self.day(r.date, tz) }}</span>
+                    <span>{{ r.time ?? 'holiday_plan.editor.family_time'|trans({ time: pattern.handoverTime }) }}</span>
+                    <span class="holiday-plan__direction">{{ 'holiday_plan.editor.direction'|trans({ from: parentNames[r.from], to: parentNames[r.to] }) }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            {{ stats_block }}
+        {% else %}
+            <p class="empty-state">{{ 'holiday_plan.read.none'|trans }}</p>
+        {% endif %}
+
+        {% if isPast %}
+            <p class="holiday-plan__hint">{{ 'holiday_plan.read.past'|trans }}</p>
+        {% elseif canEdit and not discussion %}
+        <div class="holiday-plan__actions">
+            <a class="btn btn--primary" href="{{ path('app_holiday_plan', { id: holiday.id, edit: 1 }) }}">{{ (plan ? 'holiday_plan.read.edit' : 'holiday_plan.read.plan')|trans }}</a>
+        </div>
+        {% endif %}
+    </section>
+
+    {% else %}
+    <form class="card" method="get" action="{{ path('app_holiday_plan', { id: holiday.id }) }}" data-holiday-plan-target="form">
+        <input type="hidden" name="edit" value="1">
+        <input type="hidden" name="tpl" value="{{ plan.template|default('') }}">
+
+        <div class="holiday-plan__head">
+            <h2 class="holiday-plan__title">{{ 'holiday_plan.editor.templates'|trans }}</h2>
+            <span class="holiday-plan__state">{{ 'holiday_plan.editor.unsaved'|trans }}</span>
+        </div>
+
+        <div class="holiday-plan__templates">
+            {% for t in templates %}
+            <button class="agenda-chip {{ plan and plan.template == t ? 'is-active' }}" type="submit" name="template" value="{{ t }}"
+                    {{ plan and plan.template == t ? 'aria-pressed="true"' : 'aria-pressed="false"' }}>{{ ('holiday_plan.template.' ~ t)|trans }}</button>
+            {% endfor %}
+        </div>
+        <div class="holiday-plan__defaults">
+            <label for="hp-first">{{ 'holiday_plan.editor.starts_with'|trans }}</label>
+            <select id="hp-first" name="first" data-action="change->holiday-plan#refresh">
+                <option value="A" {{ form.firstSlot == 'A' ? 'selected' }}>{{ parentNames.A }}</option>
+                <option value="B" {{ form.firstSlot == 'B' ? 'selected' }}>{{ parentNames.B }}</option>
+            </select>
+            <label for="hp-weekday">{{ 'holiday_plan.editor.handover_day'|trans }}</label>
+            <select id="hp-weekday" name="weekday">
+                {% for w in [1, 2, 3, 4, 5, 6, 0] %}
+                <option value="{{ w }}" {{ form.weekday == w ? 'selected' }}>{{ ('format.weekday.' ~ w)|trans }}</option>
+                {% endfor %}
+            </select>
+            <label for="hp-time">{{ 'holiday_plan.editor.handover_time'|trans }}</label>
+            <input id="hp-time" type="time" name="time" value="{{ form.time ?: pattern.handoverTime }}">
+        </div>
+
+        {% if error %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
+
+        {% if not plan %}
+            <p class="empty-state">{{ 'holiday_plan.editor.choose_template'|trans }}</p>
+        {% else %}
+            {{ frise_block }}
+
+            <h3 class="holiday-plan__subtitle">{{ 'holiday_plan.editor.handovers'|trans }}</h3>
+            {% if rows is empty %}
+                <p class="holiday-plan__hint">{{ 'holiday_plan.editor.no_handover'|trans({ name: parentNames[plan.firstSlot] }) }}</p>
+            {% endif %}
+            <ul class="holiday-plan__rows">
+                {% for r in rows %}
+                {% set locked = r.date < today %}
+                <li class="holiday-plan__row">
+                    <label class="sr-only" for="hp-d-{{ loop.index0 }}">{{ 'holiday_plan.editor.handover_date'|trans }}</label>
+                    <input id="hp-d-{{ loop.index0 }}" type="date" name="d[]" value="{{ r.date }}" min="{{ startYmd }}" max="{{ holiday.endDate|date_modify('-1 day')|date('Y-m-d') }}"
+                           {{ locked ? 'readonly' }} data-holiday-plan-target="date" data-action="change->holiday-plan#refresh">
+                    <label class="sr-only" for="hp-t-{{ loop.index0 }}">{{ 'holiday_plan.editor.handover_hour'|trans }}</label>
+                    <input id="hp-t-{{ loop.index0 }}" type="time" name="t[]" value="{{ r.time ?? '' }}"
+                           {{ locked ? 'readonly' }} data-action="change->holiday-plan#refresh">
+                    <span class="holiday-plan__direction">
+                        {{ 'holiday_plan.editor.direction'|trans({ from: parentNames[r.from], to: parentNames[r.to] }) }}
+                        {% if not r.time %}· {{ 'holiday_plan.editor.family_time'|trans({ time: pattern.handoverTime }) }}{% endif %}
+                        {% if locked %}· {{ 'holiday_plan.editor.locked'|trans }}{% endif %}
+                    </span>
+                    {% if not locked %}
+                    <button class="btn btn--ghost" type="submit" name="op" value="remove-{{ loop.index0 }}"
+                            aria-label="{{ 'holiday_plan.editor.remove_label'|trans({ date: _self.day(r.date, tz) }) }}">{{ 'holiday_plan.editor.remove'|trans }}</button>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="holiday-plan__row-actions">
+                <button class="btn btn--ghost" type="submit" name="op" value="add">{{ 'holiday_plan.editor.add'|trans }}</button>
+                <button class="btn btn--ghost" type="submit" name="op" value="refresh">{{ 'holiday_plan.editor.refresh'|trans }}</button>
+                {% if frise and frise.handles is not empty %}<span class="holiday-plan__hint">{{ 'holiday_plan.editor.drag_hint'|trans }}</span>{% endif %}
+            </div>
+
+            {{ stats_block }}
+
+            {% if preview %}
+            <h3 class="holiday-plan__subtitle">{{ 'holiday_plan.editor.changes'|trans }}</h3>
+            {% if preview.changes is empty %}
+                <p class="holiday-plan__hint">{{ 'holiday_plan.editor.no_change'|trans }}</p>
+            {% else %}
+            <ul class="holiday-plan__changes">
+                {% for c in preview.changes %}
+                <li class="holiday-plan__change holiday-plan__change--{{ c.toSlot|lower }}">
+                    {{ (c.startDate == c.endDate ? 'holiday_plan.editor.change_day' : 'holiday_plan.editor.change')|trans({ start: _self.day(c.startDate, tz), end: _self.day(c.endDate, tz), from: parentNames[c.fromSlot], to: parentNames[c.toSlot] }) }}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            {% endif %}
+        {% endif %}
+
+        {% if preview and canPropose %}
+        <label class="holiday-proposal__note-field">
+            <span>{{ 'holiday_plan.proposal.note_label'|trans({ name: otherName }) }}</span>
+            {# `form=""` : le mot ne part pas dans l'URL de l'éditeur, seulement dans l'envoi. #}
+            <textarea form="" rows="2" maxlength="500" data-holiday-plan-target="note" placeholder="{{ 'holiday_plan.proposal.note_placeholder'|trans }}"></textarea>
+        </label>
+        {% endif %}
+
+        <div class="holiday-plan__actions">
+            {% if hasCurrent %}<a class="btn btn--ghost" href="{{ path('app_holiday_plan', { id: holiday.id }) }}">{{ 'holiday_plan.editor.cancel'|trans }}</a>{% endif %}
+            {% if preview %}
+                {% if canPropose %}
+                    {# Pas d'application directe pendant une discussion (spec V-7). #}
+                    {% if not discussion %}
+                    <button class="btn btn--ghost" type="button" data-action="holiday-plan#apply">{{ 'holiday_plan.editor.apply_direct'|trans }}</button>
+                    {% endif %}
+                    <button class="btn btn--primary" type="button" data-action="holiday-plan#propose">{{ (discussion ? 'holiday_plan.proposal.send_reply' : 'holiday_plan.proposal.propose')|trans({ name: otherName }) }}</button>
+                {% else %}
+                <button class="btn btn--primary" type="button" data-action="holiday-plan#apply">{{ 'holiday_plan.editor.apply'|trans }}</button>
+                {% endif %}
+            {% endif %}
+        </div>
+    </form>
+    {% endif %}
+
+    {% if constraints is defined and constraints %}
+    <section class="card holiday-constraints" data-controller="holiday-constraints"
+             data-holiday-constraints-family-id-value="{{ family.id }}"
+             data-holiday-constraints-create-url-value="/api/holidays/{{ holiday.id }}/constraints"
+             data-holiday-constraints-remove-confirm-value="{{ 'holiday_plan.constraint.remove_confirm'|trans }}"
+             data-holiday-constraints-added-value="{{ 'holiday_plan.constraint.added'|trans }}"
+             data-holiday-constraints-removed-value="{{ 'holiday_plan.constraint.removed'|trans }}">
+        <h2 class="holiday-plan__title">{{ 'holiday_plan.constraint.title'|trans }}</h2>
+        <p class="holiday-plan__hint">{{ 'holiday_plan.constraint.intro'|trans }}</p>
+        <p class="form-error" data-holiday-constraints-target="error" role="alert" hidden></p>
+        <p class="form-success" data-holiday-constraints-target="notice" role="status" aria-live="polite" hidden></p>
+
+        {% if constraints.items is empty %}
+        <p class="holiday-constraints__empty">{{ 'holiday_plan.constraint.empty'|trans }}</p>
+        {% else %}
+        <ul class="holiday-constraints__list">
+            {% for c in constraints.items %}
+            <li class="holiday-constraints__item{{ c.conflicts is not empty ? ' holiday-constraints__item--conflict' }}">
+                <div class="holiday-constraints__main">
+                    <strong class="holiday-constraints__label">{{ c.label }}</strong>
+                    <span class="holiday-constraints__meta">
+                        {{ ('holiday_plan.constraint.kind.' ~ c.kind)|trans }}
+                        · {{ c.startDate == c.endDate ? _self.day(c.startDate, tz) : 'holiday_plan.range'|trans({ start: _self.day(c.startDate, tz), end: _self.day(c.endDate, tz) }) }}
+                        · {{ c.hasChild ? (c.childName ?? 'holiday_plan.constraint.a_child'|trans) : 'holiday_plan.constraint.whole_family'|trans }}
+                        · {{ c.authorSlot ? 'holiday_plan.constraint.by'|trans({ name: parentNames[c.authorSlot] }) : 'holiday_plan.constraint.by_former'|trans }}
+                    </span>
+                    {% if c.needsCustody and c.authorSlot %}
+                    <span class="holiday-constraints__wish">{{ 'holiday_plan.constraint.needs_custody'|trans({ name: parentNames[c.authorSlot] }) }}</span>
+                    {% endif %}
+                    {% for k in c.conflicts %}
+                    <span class="holiday-constraints__conflict">
+                        <span class="holiday-plan__constraint-sign" aria-hidden="true">!</span>
+                        {{ 'holiday_plan.constraint.conflict'|trans({ single: k.startDate == k.endDate ? 'yes' : 'no', start: _self.day(k.startDate, tz), end: _self.day(k.endDate, tz), name: parentNames[c.otherSlot] }) }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% if c.deletable %}
+                <button class="btn btn--ghost" type="button" data-action="holiday-constraints#remove" data-id="{{ c.id }}"
+                        aria-label="{{ 'holiday_plan.constraint.remove_label'|trans({ label: c.label }) }}">{{ 'holiday_plan.constraint.remove'|trans }}</button>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if constraints.canWrite %}
+        <form class="holiday-constraints__form" data-action="submit->holiday-constraints#add">
+            <h3 class="holiday-constraints__form-title">{{ 'holiday_plan.constraint.add_title'|trans }}</h3>
+            <div class="holiday-constraints__fields">
+                <label class="holiday-constraints__field holiday-constraints__field--wide">
+                    <span>{{ 'holiday_plan.constraint.label'|trans }}</span>
+                    <input name="label" required maxlength="120" placeholder="{{ 'holiday_plan.constraint.label_placeholder'|trans }}">
+                </label>
+                <label class="holiday-constraints__field">
+                    <span>{{ 'holiday_plan.constraint.kind_label'|trans }}</span>
+                    <select name="kind">
+                        {% for k in ['event', 'stay', 'other'] %}<option value="{{ k }}">{{ ('holiday_plan.constraint.kind.' ~ k)|trans }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="holiday-constraints__field">
+                    <span>{{ 'holiday_plan.constraint.who'|trans }}</span>
+                    <select name="childId">
+                        <option value="">{{ 'holiday_plan.constraint.whole_family'|trans }}</option>
+                        {% for ch in constraints.children %}<option value="{{ ch.id }}">{{ ch.name }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="holiday-constraints__field">
+                    <span>{{ 'holiday_plan.constraint.start'|trans }}</span>
+                    <input name="startDate" type="date" required value="{{ startYmd }}">
+                </label>
+                <label class="holiday-constraints__field">
+                    <span>{{ 'holiday_plan.constraint.end'|trans }}</span>
+                    <input name="endDate" type="date" required value="{{ startYmd }}">
+                </label>
+            </div>
+            <label class="holiday-constraints__check">
+                <input name="needsCustody" type="checkbox">
+                <span>{{ 'holiday_plan.constraint.needs_custody_label'|trans }}</span>
+            </label>
+            <p class="holiday-plan__hint">{{ 'holiday_plan.constraint.health_warning'|trans }}</p>
+            <button class="btn btn--ghost" type="submit">{{ 'holiday_plan.constraint.add'|trans }}</button>
+        </form>
+        {% elseif not isPast %}
+        <p class="holiday-plan__hint">{{ 'holiday_plan.constraint.writers_only'|trans }}</p>
+        {% endif %}
+    </section>
+    {% endif %}
+{% endif %}
+</div>
+</turbo-frame>
+{% endblock %}

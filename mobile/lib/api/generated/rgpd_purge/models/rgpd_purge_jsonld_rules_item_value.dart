@@ -4,8 +4,8 @@ class RgpdPurgeJsonldRulesItemValue {
   RgpdPurgeJsonldRulesItemValue._(this._json, this.hasInteger, this.hasString);
 
   factory RgpdPurgeJsonldRulesItemValue.fromJson(Object? json) {
-    final hasInteger = _matches21(json);
-    final hasString = _matches22(json);
+    final hasInteger = _matches7(json);
+    final hasString = _matches8(json);
     if (!(hasInteger || hasString)) {
       throw const FormatException(
         "No matching RgpdPurgeJsonldRulesItemValue variant.",
@@ -43,10 +43,10 @@ class RgpdPurgeJsonldRulesItemValue {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches21(Object? value) =>
+bool _matches7(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches22(Object? value) => ((value is String));
+bool _matches8(Object? value) => ((value is String));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

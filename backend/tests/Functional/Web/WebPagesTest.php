@@ -825,7 +825,24 @@ final class WebPagesTest extends WebTestCase
         }
         $em->flush();
 
-        $client->request('GET', '/agenda?month='.$start->format('Y-m'));
+        // Pas membre du second foyer : ni événement, ni toggle, ni nom — même préférence activée.
+        foreach (['/agenda', '/garde'] as $page) {
+            $client->request('GET', $page.'?month='.$start->format('Y-m'));
+            self::assertResponseIsSuccessful();
+            $html = (string) $client->getResponse()->getContent();
+            self::assertStringNotContainsString('Judo du second foyer', $html);
+            self::assertStringNotContainsString('overlay-card', $html);
+            self::assertStringNotContainsString('Foyer lié', $html);
+        }
+
+        $viewer = $em->find(User::class, $membershipA->getUser()->getId());
+        $second = $em->find(Family::class, $familyB->getId());
+        self::assertInstanceOf(User::class, $viewer);
+        self::assertInstanceOf(Family::class, $second);
+        $em->persist((new Membership())->setUser($viewer)->setFamily($second)->setRole(MembershipRole::Parent)->setStatus(MembershipStatus::Active));
+        $em->flush();
+
+        $client->request('GET', '/agenda?family='.$familyA->getId().'&month='.$start->format('Y-m'));
         self::assertResponseIsSuccessful();
         $html = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Judo du second foyer', $html); // événement lié fusionné
@@ -928,10 +945,13 @@ final class WebPagesTest extends WebTestCase
             ->setParentA($parentA)
             ->setParentB($parentB);
 
-        // Deux jours consécutifs, un par parent : le marqueur doit différer de l'un à l'autre.
+        // Deux jours consécutifs du même mois, un par parent : le marqueur doit différer de l'un à
+        // l'autre. Le dernier jour du mois, « demain » n'est plus sur la page : on prend la veille.
+        $tomorrow = $today->modify('+1 day');
+        $otherDay = $tomorrow->format('Y-m') === $today->format('Y-m') ? $tomorrow : $today->modify('-1 day');
         $dayA = (new CustodyDay())->setFamily($family)->setDate($today)
             ->setParentMembership($parentA)->setSource(CustodyDaySource::Base);
-        $dayB = (new CustodyDay())->setFamily($family)->setDate($today->modify('+1 day'))
+        $dayB = (new CustodyDay())->setFamily($family)->setDate($otherDay)
             ->setParentMembership($parentB)->setSource(CustodyDaySource::Base);
 
         foreach ([$userB, $parentB, $pattern, $dayA, $dayB] as $entity) {
@@ -960,6 +980,46 @@ final class WebPagesTest extends WebTestCase
         $home = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('home-custody__parent', $home);
         self::assertStringContainsString('<span class="home-custody__parent" aria-hidden="true">S</span>', $home);
+    }
+
+    /**
+     * Les jours des mois voisins qui complètent la grille portent eux aussi leur parent. Ils n'étaient
+     * pas chargés : la dernière semaine du mois s'affichait sans attribution, donc comme non planifiée.
+     */
+    public function testGardeShowsParentOnNeighbouringMonthDays(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->createUser($client, withFamily: true);
+        $this->login($client);
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        [$family, $parentA] = $this->activeFamilyOf($em);
+        $parentA->getUser()->setFullName('Sophie Martin');
+
+        // Grille de janvier 2027 : du lundi 28 décembre au dimanche 31 janvier.
+        $neighbour = new \DateTimeImmutable('2026-12-31');
+        $em->persist((new CustodyPattern())
+            ->setFamily($family)
+            ->setKind(CustodyPatternKind::Alternating)
+            ->setAnchorDate($neighbour)
+            ->setHandoverWeekday(0)
+            ->setHandoverTime('19:00')
+            ->setParentA($parentA));
+        $em->persist((new CustodyDay())->setFamily($family)->setDate($neighbour)
+            ->setParentMembership($parentA)->setSource(CustodyDaySource::Base));
+        $em->flush();
+
+        $crawler = $client->request('GET', '/garde?month=2027-01');
+        self::assertResponseIsSuccessful();
+        $cell = $crawler->filter('.garde-day--out.garde-day--a');
+        self::assertCount(1, $cell);
+        self::assertSame('31', $cell->filter('.garde-day__num')->text());
+        self::assertSame('S', $cell->filter('.garde-day__parent')->text());
+        self::assertSame('chez Sophie Martin', $cell->filter('.sr-only')->text());
+        // Les statistiques restent celles du seul mois affiché.
+        self::assertSame('0', $crawler->filter('.garde-stat--a strong')->text());
     }
 
     public function testMessagesPageRendersEmpty(): void

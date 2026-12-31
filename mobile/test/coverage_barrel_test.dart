@@ -95,11 +95,16 @@ import 'package:coparentplanner/features/custody/application/current_custody.dar
 import 'package:coparentplanner/features/custody/application/custody_palette.dart';
 import 'package:coparentplanner/features/custody/application/day_detail.dart';
 import 'package:coparentplanner/features/custody/application/day_segments.dart';
+import 'package:coparentplanner/features/custody/application/holiday_plan_spec.dart';
 import 'package:coparentplanner/features/custody/application/swap_defaults.dart';
 import 'package:coparentplanner/features/custody/data/custody_repository.dart';
+import 'package:coparentplanner/features/custody/data/holiday_plan_repository.dart';
 import 'package:coparentplanner/features/custody/presentation/custody_activities.dart';
 import 'package:coparentplanner/features/custody/presentation/custody_screen.dart';
 import 'package:coparentplanner/features/custody/presentation/custody_settings_screen.dart';
+import 'package:coparentplanner/features/custody/presentation/holiday_plan_editor_screen.dart';
+import 'package:coparentplanner/features/custody/presentation/holiday_plan_screen.dart';
+import 'package:coparentplanner/features/custody/presentation/holiday_plan_widgets.dart';
 import 'package:coparentplanner/features/custody/presentation/parent_initials.dart';
 import 'package:coparentplanner/features/depenses/data/expense_repository.dart';
 import 'package:coparentplanner/features/depenses/data/pending_expenses.dart';

@@ -10,8 +10,6 @@
 {% set pAInitial = initials.A|default('A') %}
 {% set pBInitial = initials.B|default('B') %}
 {% set rhythmKey = {'alternating':'web.garde.rhythm.alternating','pattern_2_2_3':'web.garde.rhythm.pattern_2_2_3','midweek_weekends':'web.garde.rhythm.midweek_weekends','custom':'web.garde.rhythm.custom'} %}
-{# Clés de catalogue des règles de vacances — mêmes libellés que la fiche de jour (`_garde_day`). #}
-{% set holidayRuleKey = {'alternating_weeks':'web.garde.holiday_rule.alternating_weeks','split_50_50':'web.garde.holiday_rule.split_50_50','fixed_parent':'web.garde.holiday_rule.fixed_parent','eve_alternating':'web.garde.holiday_rule.eve_alternating','custom':'web.garde.holiday_rule.custom'} %}
 {# Classe de couleur de catégorie des pastilles d'activité — mêmes correspondances que `/agenda`. #}
 {% set catClass = {'sport':'sport','musique':'music','ecole':'school','sante':'health','autre':'other'} %}
 {# Nombre d'activités listées dans une case avant bascule en « + N » : la case fait 1:1, le numéro du
@@ -29,6 +27,11 @@
            transmet plus non plus le pattern dans ce cas — double garde. #}
         {% if pattern|default(false) %}<p class="main__subtitle">{% set rhythm = rhythmKey[pattern.kind.value] is defined ? rhythmKey[pattern.kind.value]|trans : '' %}{{ pattern.handoverTime ? 'web.garde.header.subtitle_with_handover'|trans({rhythm: rhythm, time: pattern.handoverTime}) : 'web.garde.header.subtitle'|trans({rhythm: rhythm}) }}</p>{% endif %}
     </div>
+    {% if canView|default(false) and not intact %}
+    <div class="main__header-actions">
+        <a class="btn btn--ghost" href="{{ path('app_holiday_plans') }}">{{ 'holiday_plan.title'|trans }}</a>
+    </div>
+    {% endif %}
 </header>
 
 {% if intact %}
@@ -248,14 +251,14 @@
                 {% for h in holidays %}
                 <div class="garde-special__item">
                     <div class="garde-special__head">
-                        <span class="garde-special__title">{{ h.label }}</span>
+                        <a class="garde-special__title" href="{{ path('app_holiday_plan', { id: h.id }) }}">{{ h.label }}</a>
                         <span class="garde-special__dates">{{ h.startDate|date('d/m/Y') }}→{{ h.endDate|date('d/m/Y') }}</span>
                     </div>
                     <div class="garde-special__rule">
                         {% if h.rule %}
-                            {{ holidayRuleKey[h.rule.kind.value] is defined ? holidayRuleKey[h.rule.kind.value]|trans : h.rule.kind.value }}
+                            {{ ('holiday_plan.rule.' ~ h.rule.kind.value)|trans }}
                         {% else %}
-                            <span class="garde-special__norule">{{ 'web.garde.special.no_rule'|trans }}</span>
+                            <span class="garde-special__norule">{{ 'holiday_plan.no_rule'|trans }}</span>
                         {% endif %}
                     </div>
                 </div>

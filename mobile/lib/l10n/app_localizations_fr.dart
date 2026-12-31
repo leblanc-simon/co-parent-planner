@@ -244,6 +244,12 @@ class AppL10nFr extends AppL10n {
   String get homeTopicsEmpty => 'Rien à suivre pour le moment.';
 
   @override
+  String get homeMemosTitle => 'Mots à noter';
+
+  @override
+  String get homeMemosAll => 'Tous les mots';
+
+  @override
   String get homeNotesTitle => 'Dernières notes';
 
   @override
@@ -566,6 +572,9 @@ class AppL10nFr extends AppL10n {
 
   @override
   String get holidayRuleCustom => 'Répartition personnalisée';
+
+  @override
+  String get holidayRulePlanned => 'Planning personnalisé';
 
   @override
   String get custodyMidweekTitle => 'Jours de la semaine';
@@ -1749,4 +1758,404 @@ class AppL10nFr extends AppL10n {
 
   @override
   String get messagesNothingAwaits => 'Rien ne vous attend.';
+
+  @override
+  String get holidayPlanStateToPlan => 'À planifier';
+
+  @override
+  String get holidayPlanStateDraft => 'Brouillon';
+
+  @override
+  String get holidayPlanStatePlanned => 'Planifié';
+
+  @override
+  String get holidayPlanStatePast => 'Terminé';
+
+  @override
+  String get holidayPlanStateAwaitingMe => 'Votre réponse est attendue';
+
+  @override
+  String holidayPlanStateAwaitingOther(String name) {
+    return 'En attente de $name';
+  }
+
+  @override
+  String get holidayPlanStale =>
+      'Hors ligne — dernier état connu de ce planning.';
+
+  @override
+  String get holidayPlanUnavailable =>
+      'Ce planning n\'est pas disponible hors ligne.';
+
+  @override
+  String get holidayPlanInForce => 'Planning en vigueur';
+
+  @override
+  String get holidayPlanNone =>
+      'Aucun planning pour cette période : le rythme habituel s\'applique.';
+
+  @override
+  String get holidayPlanPast =>
+      'Cette période est terminée : son planning ne peut plus être modifié.';
+
+  @override
+  String get holidayPlanNoPattern =>
+      'Définissez d\'abord le rythme de garde : il fixe les deux parents et l\'heure habituelle de passage.';
+
+  @override
+  String get holidayPlanEdit => 'Modifier le planning';
+
+  @override
+  String get holidayPlanPlan => 'Planifier cette période';
+
+  @override
+  String holidayPlanSegment(String start, String end, String name) {
+    return '$start → $end · $name';
+  }
+
+  @override
+  String holidayPlanHandoverAt(String date, String time) {
+    return 'Passage le $date à $time';
+  }
+
+  @override
+  String holidayPlanHandoverUsual(String date) {
+    return 'Passage le $date, à l\'heure habituelle';
+  }
+
+  @override
+  String holidayPlanNoHandover(String name) {
+    return 'Aucun passage : toute la période chez $name.';
+  }
+
+  @override
+  String holidayPlanCounts(String nameA, num countA, String nameB, num countB) {
+    String _temp0 = intl.Intl.pluralLogic(
+      countA,
+      locale: localeName,
+      other: '$countA jours',
+      one: '$countA jour',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      countB,
+      locale: localeName,
+      other: '$countB jours',
+      one: '$countB jour',
+    );
+    return '$nameA $_temp0 · $nameB $_temp1';
+  }
+
+  @override
+  String get holidayPlanDraftTitle => 'Brouillon en cours';
+
+  @override
+  String holidayPlanDraftSavedAt(String date) {
+    return 'Enregistré le $date. Vous seul le voyez.';
+  }
+
+  @override
+  String get holidayPlanDraftResume => 'Reprendre le brouillon';
+
+  @override
+  String get holidayPlanDraftDiscardTitle => 'Abandonner le brouillon ?';
+
+  @override
+  String get holidayPlanDraftDiscardConfirm =>
+      'Le brouillon sera supprimé. Le planning en vigueur ne change pas.';
+
+  @override
+  String get holidayPlanDraftDiscarded => 'Brouillon abandonné.';
+
+  @override
+  String get holidayPlanDraftSave => 'Enregistrer le brouillon';
+
+  @override
+  String get holidayPlanDraftSaved => 'Brouillon enregistré.';
+
+  @override
+  String get holidayPlanProposalTitle => 'Proposition en cours';
+
+  @override
+  String get holidayPlanProposalIntro =>
+      'Rien n\'est appliqué tant que la proposition n\'est pas acceptée : le planning en vigueur reste celui du calendrier.';
+
+  @override
+  String holidayPlanProposalVersion(num number) {
+    return 'Version $number';
+  }
+
+  @override
+  String holidayPlanProposalBy(String name) {
+    return 'envoyée par $name';
+  }
+
+  @override
+  String get holidayPlanProposalByMe => 'envoyée par vous';
+
+  @override
+  String get holidayPlanProposalByFormer => 'envoyée par un ancien membre';
+
+  @override
+  String get holidayPlanProposalChangesSince =>
+      'Ce qui change par rapport à la version précédente';
+
+  @override
+  String get holidayPlanProposalChangesCurrent =>
+      'Ce qui change par rapport au planning actuel';
+
+  @override
+  String get holidayPlanProposalSame => 'Même répartition qu\'avant.';
+
+  @override
+  String get holidayPlanProposalAccept => 'Accepter ce planning';
+
+  @override
+  String holidayPlanProposalAcceptConfirm(String label) {
+    return 'Accepter ce planning pour $label ? Il sera appliqué au calendrier de garde.';
+  }
+
+  @override
+  String get holidayPlanProposalAccepted =>
+      'Planning accepté — le calendrier de la période est recalculé.';
+
+  @override
+  String get holidayPlanProposalReply => 'Modifier et répondre';
+
+  @override
+  String get holidayPlanProposalAmend => 'Corriger ma proposition';
+
+  @override
+  String get holidayPlanProposalClose => 'Clore sans accord';
+
+  @override
+  String get holidayPlanProposalCloseConfirm =>
+      'Clore la discussion sans accord ? Le planning en vigueur ne changera pas.';
+
+  @override
+  String get holidayPlanProposalClosed =>
+      'Discussion close. Le planning en vigueur n\'a pas changé.';
+
+  @override
+  String holidayPlanProposalPropose(String name) {
+    return 'Proposer à $name';
+  }
+
+  @override
+  String holidayPlanProposalSend(String name) {
+    return 'Envoyer à $name';
+  }
+
+  @override
+  String holidayPlanProposalSent(String name) {
+    return 'Proposition envoyée à $name.';
+  }
+
+  @override
+  String holidayPlanProposalNoteLabel(String name) {
+    return 'Un mot pour $name (facultatif)';
+  }
+
+  @override
+  String get holidayPlanProposalNoteHint =>
+      'Pourquoi ce planning, ce qui reste ouvert…';
+
+  @override
+  String holidayPlanEditorTitle(String label) {
+    return 'Planifier · $label';
+  }
+
+  @override
+  String get holidayPlanEditorTemplates => 'Modèle de départ';
+
+  @override
+  String get holidayPlanTemplateSplit5050 => 'Moitié-moitié';
+
+  @override
+  String get holidayPlanTemplateFortnights => 'Quinzaines';
+
+  @override
+  String get holidayPlanTemplateAlternatingWeeks => 'Semaines alternées';
+
+  @override
+  String get holidayPlanTemplateByMonth => 'Mois par mois';
+
+  @override
+  String get holidayPlanTemplateFixedParent => 'Un seul parent';
+
+  @override
+  String get holidayPlanTemplateBespoke => 'Sur mesure';
+
+  @override
+  String get holidayPlanEditorStartsWith => 'Commence chez';
+
+  @override
+  String get holidayPlanEditorChooseTemplate =>
+      'Choisissez un modèle pour pré-remplir le planning. Vous pourrez ensuite déplacer, ajouter ou retirer des passages.';
+
+  @override
+  String get holidayPlanEditorUnsaved =>
+      'Aperçu · rien n\'est appliqué tant que vous ne validez pas';
+
+  @override
+  String get holidayPlanEditorHandovers => 'Passages';
+
+  @override
+  String get holidayPlanEditorHandoverTitle => 'Passage';
+
+  @override
+  String get holidayPlanEditorHandoverDate => 'Date du passage';
+
+  @override
+  String get holidayPlanEditorHandoverTime => 'Heure du passage';
+
+  @override
+  String get holidayPlanEditorUsualTime => 'Heure habituelle de la famille';
+
+  @override
+  String holidayPlanEditorDirection(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String get holidayPlanEditorRemove => 'Retirer ce passage';
+
+  @override
+  String get holidayPlanEditorAdd => 'Ajouter un passage';
+
+  @override
+  String get holidayPlanEditorNoFreeDate =>
+      'Chaque jour de la période porte déjà un passage.';
+
+  @override
+  String get holidayPlanEditorDuplicate =>
+      'Un passage existe déjà à cette date.';
+
+  @override
+  String holidayPlanEditorChange(
+    String start,
+    String end,
+    String to,
+    String from,
+  ) {
+    return '$start → $end : chez $to au lieu de $from';
+  }
+
+  @override
+  String holidayPlanEditorChangeDay(String start, String to, String from) {
+    return '$start : chez $to au lieu de $from';
+  }
+
+  @override
+  String get holidayPlanEditorNoChange => 'Identique au planning actuel.';
+
+  @override
+  String holidayPlanEditorConflict(String label, String start, String end) {
+    return 'Conflit avec « $label » : du $start au $end, les enfants sont chez l\'autre parent.';
+  }
+
+  @override
+  String get holidayPlanEditorApplyDirect => 'Appliquer sans proposition';
+
+  @override
+  String holidayPlanEditorApplyConfirm(String label) {
+    return 'Appliquer ce planning pour $label ? Le calendrier de la période sera recalculé.';
+  }
+
+  @override
+  String get holidayPlanEditorApplied =>
+      'Planning appliqué — le calendrier de la période est recalculé.';
+
+  @override
+  String holidayPlanEditorDayLabel(String date, String name) {
+    return '$date · chez $name';
+  }
+
+  @override
+  String get holidayConstraintTitle => 'Contraintes à prendre en compte';
+
+  @override
+  String get holidayConstraintIntro =>
+      'Un camp, un mariage, un séjour : notez-les ici pour les avoir sous les yeux en planifiant. Une contrainte ne modifie pas la garde.';
+
+  @override
+  String get holidayConstraintEmpty =>
+      'Aucune contrainte notée pour cette période.';
+
+  @override
+  String get holidayConstraintWholeFamily => 'Toute la famille';
+
+  @override
+  String get holidayConstraintKindStay => 'Séjour ou camp';
+
+  @override
+  String get holidayConstraintKindEvent => 'Événement';
+
+  @override
+  String get holidayConstraintKindOther => 'Autre';
+
+  @override
+  String holidayConstraintNeedsCustody(String name) {
+    return '$name souhaite avoir les enfants à ces dates';
+  }
+
+  @override
+  String get holidayConstraintNeedsCustodyFormer =>
+      'Garde souhaitée à ces dates';
+
+  @override
+  String get holidayConstraintAddTitle => 'Noter une contrainte';
+
+  @override
+  String get holidayConstraintLabel => 'Libellé';
+
+  @override
+  String get holidayConstraintLabelHint => 'Mariage, camp d\'été…';
+
+  @override
+  String get holidayConstraintKindLabel => 'Nature';
+
+  @override
+  String get holidayConstraintWho => 'Concerne';
+
+  @override
+  String get holidayConstraintStart => 'Du';
+
+  @override
+  String get holidayConstraintEnd => 'Au';
+
+  @override
+  String get holidayConstraintNeedsCustodyLabel =>
+      'Je souhaite avoir les enfants à ces dates';
+
+  @override
+  String get holidayConstraintHealthWarning =>
+      'Ne saisissez aucune information de santé (allergies, traitements, diagnostics…).';
+
+  @override
+  String get holidayConstraintAdd => 'Ajouter la contrainte';
+
+  @override
+  String holidayConstraintRemove(String label) {
+    return 'Retirer la contrainte « $label »';
+  }
+
+  @override
+  String get holidayConstraintRemoveTitle => 'Retirer cette contrainte ?';
+
+  @override
+  String get holidayConstraintRemoveConfirm =>
+      'Elle disparaîtra pour les deux parents.';
+
+  @override
+  String get holidayConstraintRemoveAction => 'Retirer';
+
+  @override
+  String get holidayConstraintAdded => 'Contrainte ajoutée.';
+
+  @override
+  String get holidayConstraintRemoved => 'Contrainte retirée.';
+
+  @override
+  String get holidayConstraintLabelRequired =>
+      'Donnez un libellé à la contrainte.';
 }

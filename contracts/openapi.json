@@ -4085,6 +4085,952 @@
                 }
             }
         },
+        "/api/holiday-constraints/{id}": {
+            "put": {
+                "operationId": "api_holiday-constraints_id_put",
+                "tags": [
+                    "HolidayConstraint"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayConstraint resource updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayConstraint"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayConstraint.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Replaces the HolidayConstraint resource.",
+                "description": "Replaces the HolidayConstraint resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayConstraint identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The updated HolidayConstraint resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayConstraint.HolidayConstraintRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayConstraint.HolidayConstraintRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            },
+            "delete": {
+                "operationId": "api_holiday-constraints_id_delete",
+                "tags": [
+                    "HolidayConstraint"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "HolidayConstraint resource deleted"
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Removes the HolidayConstraint resource.",
+                "description": "Removes the HolidayConstraint resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayConstraint identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            }
+        },
+        "/api/holidays/{id}/constraints": {
+            "get": {
+                "operationId": "api_holidays_idconstraints_get_collection",
+                "tags": [
+                    "HolidayConstraint"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayConstraint collection",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/HolidayConstraint"
+                                    }
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "HolidayConstraint.jsonld collection.",
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/HydraCollectionBaseSchemaNoPagination"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "member"
+                                            ],
+                                            "properties": {
+                                                "member": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/HolidayConstraint.jsonld"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Retrieves the collection of HolidayConstraint resources.",
+                "description": "Retrieves the collection of HolidayConstraint resources.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayConstraint identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            },
+            "post": {
+                "operationId": "api_holidays_idconstraints_post",
+                "tags": [
+                    "HolidayConstraint"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "HolidayConstraint resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayConstraint"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayConstraint.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a HolidayConstraint resource.",
+                "description": "Creates a HolidayConstraint resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayConstraint identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The new HolidayConstraint resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayConstraint.HolidayConstraintRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayConstraint.HolidayConstraintRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            }
+        },
+        "/api/holidays/{id}/plan": {
+            "get": {
+                "operationId": "api_holidays_idplan_get",
+                "tags": [
+                    "HolidayPlan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayPlan resource",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan.jsonld"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Retrieves a HolidayPlan resource.",
+                "description": "Retrieves a HolidayPlan resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlan identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            }
+        },
+        "/api/holidays/{id}/plan/accept": {
+            "post": {
+                "operationId": "holiday_plan_accept",
+                "tags": [
+                    "HolidayPlan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayPlan resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a HolidayPlan resource.",
+                "description": "Creates a HolidayPlan resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlan identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The new HolidayPlan resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlan.HolidayPlanAcceptRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlan.HolidayPlanAcceptRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            }
+        },
+        "/api/holidays/{id}/plan/close": {
+            "post": {
+                "operationId": "holiday_plan_close",
+                "tags": [
+                    "HolidayPlan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayPlan resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a HolidayPlan resource.",
+                "description": "Creates a HolidayPlan resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlan identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            }
+        },
+        "/api/holidays/{id}/plan/draft": {
+            "put": {
+                "operationId": "holiday_plan_draft_save",
+                "tags": [
+                    "HolidayPlan"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayPlan resource updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Replaces the HolidayPlan resource.",
+                "description": "Replaces the HolidayPlan resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlan identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The updated HolidayPlan resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlan.HolidayPlanVersionRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlan.HolidayPlanVersionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            },
+            "delete": {
+                "operationId": "holiday_plan_draft_discard",
+                "tags": [
+                    "HolidayPlan"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "HolidayPlan resource deleted"
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Removes the HolidayPlan resource.",
+                "description": "Removes the HolidayPlan resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlan identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ]
+            }
+        },
+        "/api/holidays/{id}/plan/versions": {
+            "post": {
+                "operationId": "holiday_plan_send",
+                "tags": [
+                    "HolidayPlan"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "HolidayPlan resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlan.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a HolidayPlan resource.",
+                "description": "Creates a HolidayPlan resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlan identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The new HolidayPlan resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlan.HolidayPlanVersionRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlan.HolidayPlanVersionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            }
+        },
+        "/api/holidays/{id}/plan/preview": {
+            "post": {
+                "operationId": "api_holidays_idplanpreview_post",
+                "tags": [
+                    "HolidayPlanPreview"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HolidayPlanPreview resource created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlanPreview"
+                                }
+                            },
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HolidayPlanPreview.jsonld"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "400": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "links": {}
+                    },
+                    "422": {
+                        "description": "An error occurred",
+                        "content": {
+                            "application/ld+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation.jsonld"
+                                }
+                            },
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConstraintViolation"
+                                }
+                            }
+                        },
+                        "links": {}
+                    }
+                },
+                "summary": "Creates a HolidayPlanPreview resource.",
+                "description": "Creates a HolidayPlanPreview resource.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "HolidayPlanPreview identifier",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "requestBody": {
+                    "description": "The new HolidayPlanPreview resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlanPreview.HolidayPlanPreviewRequest"
+                            }
+                        },
+                        "application/ld+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HolidayPlanPreview.HolidayPlanPreviewRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                }
+            }
+        },
         "/api/families/{familyId}/invitations": {
             "get": {
                 "operationId": "api_families_familyIdinvitations_get_collection",
@@ -7390,9 +8336,19 @@
                         "type": "array",
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "properties": {
+                                "label": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "label",
+                                "value"
+                            ],
+                            "additionalProperties": false
                         }
                     },
                     "version": {
@@ -7545,9 +8501,19 @@
                                 "type": "array",
                                 "items": {
                                     "type": "object",
-                                    "additionalProperties": {
-                                        "type": "string"
-                                    }
+                                    "properties": {
+                                        "label": {
+                                            "type": "string"
+                                        },
+                                        "value": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "label",
+                                        "value"
+                                    ],
+                                    "additionalProperties": false
                                 }
                             },
                             "version": {
@@ -7894,12 +8860,30 @@
                         "type": "array",
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
+                            "properties": {
+                                "from": {
+                                    "type": "string"
+                                },
+                                "parent": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "source": {
+                                    "type": "string"
+                                },
+                                "to": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "from",
+                                "parent",
+                                "source",
+                                "to"
+                            ],
+                            "additionalProperties": false
                         }
                     }
                 }
@@ -7932,12 +8916,30 @@
                                 "type": "array",
                                 "items": {
                                     "type": "object",
-                                    "additionalProperties": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    }
+                                    "properties": {
+                                        "from": {
+                                            "type": "string"
+                                        },
+                                        "parent": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "source": {
+                                            "type": "string"
+                                        },
+                                        "to": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "from",
+                                        "parent",
+                                        "source",
+                                        "to"
+                                    ],
+                                    "additionalProperties": false
                                 }
                             }
                         }
@@ -8766,22 +9768,30 @@
                             "object",
                             "null"
                         ],
-                        "additionalProperties": {
-                            "anyOf": [
-                                {
-                                    "type": "boolean"
-                                },
-                                {
-                                    "type": "integer"
-                                },
-                                {
-                                    "type": "string"
-                                },
-                                {
-                                    "type": "null"
-                                }
-                            ]
-                        }
+                        "properties": {
+                            "count": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "excludeHolidays": {
+                                "type": "boolean"
+                            },
+                            "freq": {
+                                "type": "string"
+                            },
+                            "until": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "freq"
+                        ],
+                        "additionalProperties": false
                     },
                     "source": {
                         "description": "Origine de l'\u00e9l\u00e9ment : `own` (famille active) ou `linked` (famille li\u00e9e, lecture seule).",
@@ -9073,22 +10083,30 @@
                                     "object",
                                     "null"
                                 ],
-                                "additionalProperties": {
-                                    "anyOf": [
-                                        {
-                                            "type": "boolean"
-                                        },
-                                        {
-                                            "type": "integer"
-                                        },
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "type": "null"
-                                        }
-                                    ]
-                                }
+                                "properties": {
+                                    "count": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "excludeHolidays": {
+                                        "type": "boolean"
+                                    },
+                                    "freq": {
+                                        "type": "string"
+                                    },
+                                    "until": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "freq"
+                                ],
+                                "additionalProperties": false
                             },
                             "source": {
                                 "description": "Origine de l'\u00e9l\u00e9ment : `own` (famille active) ou `linked` (famille li\u00e9e, lecture seule).",
@@ -9417,19 +10435,27 @@
                         ],
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "anyOf": [
-                                    {
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "type": "string"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            }
+                            "properties": {
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "position": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "sub": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false
                         }
                     }
                 }
@@ -9499,19 +10525,27 @@
                         ],
                         "items": {
                             "type": "object",
-                            "additionalProperties": {
-                                "anyOf": [
-                                    {
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "type": "string"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            }
+                            "properties": {
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "position": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "sub": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false
                         }
                     }
                 }
@@ -10621,6 +11655,11 @@
                         "description": "Vrai si la famille active est \u00e0 l'origine du lien (sinon elle l'a re\u00e7u).",
                         "default": false,
                         "type": "boolean"
+                    },
+                    "overlayAvailable": {
+                        "description": "Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-m\u00eame membre de l'autre famille avec acc\u00e8s \u00e0 son agenda.",
+                        "default": false,
+                        "type": "boolean"
                     }
                 }
             },
@@ -10671,6 +11710,11 @@
                                 "description": "Vrai si la famille active est \u00e0 l'origine du lien (sinon elle l'a re\u00e7u).",
                                 "default": false,
                                 "type": "boolean"
+                            },
+                            "overlayAvailable": {
+                                "description": "Vrai si le membre courant peut afficher l'overlay : lien actif, et lui-m\u00eame membre de l'autre famille avec acc\u00e8s \u00e0 son agenda.",
+                                "default": false,
+                                "type": "boolean"
                             }
                         }
                     }
@@ -10719,6 +11763,1051 @@
                     }
                 ],
                 "description": "US-AUTH-2 sc.8 \u2014 demande de reset (r\u00e9ponse toujours g\u00e9n\u00e9rique, anti-\u00e9num\u00e9ration, rate-limit\u00e9)."
+            },
+            "HolidayConstraint": {
+                "type": "object",
+                "description": "Contrainte d'une p\u00e9riode de vacances (spec planning-vacances \u00a72.4) : un camp, un mariage, un\ns\u00e9jour. Elle **n'attribue pas la garde** ; elle se lit \u00e0 c\u00f4t\u00e9 du planning.\n\nLecture : `custody` \u2265 view, jamais le r\u00f4le enfant. \u00c9criture : les deux parents du rythme ;\nremplacement et suppression par l'auteur seulement.",
+                "properties": {
+                    "id": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "holidayId": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "authorMembershipId": {
+                        "description": "`null` quand l'auteur a quitt\u00e9 la famille.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "childId": {
+                        "description": "Enfant concern\u00e9 ; `null` = toute la famille.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "kind": {
+                        "default": "other",
+                        "type": "string"
+                    },
+                    "label": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "startDate": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "endDate": {
+                        "default": "",
+                        "type": "string"
+                    },
+                    "needsCustody": {
+                        "default": false,
+                        "type": "boolean"
+                    }
+                }
+            },
+            "HolidayConstraint.HolidayConstraintRequest": {
+                "type": "object",
+                "description": "Contrainte d'une p\u00e9riode de vacances (spec planning-vacances \u00a72.4) : un camp, un mariage, un\ns\u00e9jour. Elle **n'attribue pas la garde** ; elle se lit \u00e0 c\u00f4t\u00e9 du planning.\n\nLecture : `custody` \u2265 view, jamais le r\u00f4le enfant. \u00c9criture : les deux parents du rythme ;\nremplacement et suppression par l'auteur seulement.",
+                "properties": {
+                    "label": {
+                        "description": "Libell\u00e9 libre, 1 \u00e0 120 caract\u00e8res. **Aucune information de sant\u00e9.**",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "kind": {
+                        "description": "`stay` (s\u00e9jour, camp), `event` (\u00e9v\u00e9nement dat\u00e9) ou `other`.",
+                        "default": "other",
+                        "type": "string"
+                    },
+                    "childId": {
+                        "description": "Enfant concern\u00e9 ; `null` = toute la famille.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "startDate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "endDate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "needsCustody": {
+                        "description": "\u00ab Je souhaite avoir les enfants \u00e0 ces dates \u00bb : seule source de conflit avec un planning.",
+                        "default": false,
+                        "type": "boolean"
+                    }
+                }
+            },
+            "HolidayConstraint.jsonld": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/HydraItemBaseSchema"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "default": "",
+                                "type": "string"
+                            },
+                            "holidayId": {
+                                "default": "",
+                                "type": "string"
+                            },
+                            "authorMembershipId": {
+                                "description": "`null` quand l'auteur a quitt\u00e9 la famille.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "childId": {
+                                "description": "Enfant concern\u00e9 ; `null` = toute la famille.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "kind": {
+                                "default": "other",
+                                "type": "string"
+                            },
+                            "label": {
+                                "default": "",
+                                "type": "string"
+                            },
+                            "startDate": {
+                                "default": "",
+                                "type": "string"
+                            },
+                            "endDate": {
+                                "default": "",
+                                "type": "string"
+                            },
+                            "needsCustody": {
+                                "default": false,
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                ],
+                "description": "Contrainte d'une p\u00e9riode de vacances (spec planning-vacances \u00a72.4) : un camp, un mariage, un\ns\u00e9jour. Elle **n'attribue pas la garde** ; elle se lit \u00e0 c\u00f4t\u00e9 du planning.\n\nLecture : `custody` \u2265 view, jamais le r\u00f4le enfant. \u00c9criture : les deux parents du rythme ;\nremplacement et suppression par l'auteur seulement."
+            },
+            "HolidayPlan": {
+                "type": "object",
+                "description": "Planning d'une p\u00e9riode de vacances et, pour les deux parents du rythme, la discussion en cours\n(spec planning-vacances \u00a73\u2013\u00a74). Un envoi ou une cl\u00f4ture ne changent pas le planning en vigueur ;\nseule l'acceptation l'applique.",
+                "properties": {
+                    "id": {
+                        "description": "Identifiant de la p\u00e9riode.",
+                        "default": "",
+                        "type": "string"
+                    },
+                    "state": {
+                        "description": "`to_plan`, `draft`, `awaiting_me`, `awaiting_other`, `planned` ou `past` \u2014 vu par l'appelant.",
+                        "default": "to_plan",
+                        "type": "string"
+                    },
+                    "ruleKind": {
+                        "description": "Genre de la r\u00e8gle en vigueur ; `null` si le rythme habituel s'applique.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "currentPlan": {
+                        "description": "Le planning en vigueur relu en passages ; `null` sans r\u00e8gle ou sans rythme.",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "firstSlot": {
+                                "type": "string"
+                            },
+                            "handovers": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "date": {
+                                            "type": "string"
+                                        },
+                                        "time": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "date",
+                                        "time"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "template": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "firstSlot",
+                            "handovers",
+                            "template"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "canNegotiate": {
+                        "description": "L'appelant est l'un des deux parents du rythme.",
+                        "default": false,
+                        "type": "boolean"
+                    },
+                    "canPropose": {
+                        "description": "L'autre parent peut recevoir une proposition (membre actif).",
+                        "default": false,
+                        "type": "boolean"
+                    },
+                    "discussion": {
+                        "description": "Discussion ouverte \u2014 `null` s'il n'y en a pas, ou si l'appelant n'est pas parent du rythme.",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "versions": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "authorMembershipId": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "authorSlot": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "changes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "endDate": {
+                                                        "type": "string"
+                                                    },
+                                                    "fromSlot": {
+                                                        "type": "string"
+                                                    },
+                                                    "startDate": {
+                                                        "type": "string"
+                                                    },
+                                                    "toSlot": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "endDate",
+                                                    "fromSlot",
+                                                    "startDate",
+                                                    "toSlot"
+                                                ],
+                                                "additionalProperties": false
+                                            }
+                                        },
+                                        "countA": {
+                                            "type": "integer"
+                                        },
+                                        "countB": {
+                                            "type": "integer"
+                                        },
+                                        "note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": "integer"
+                                        },
+                                        "plan": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        },
+                                        "sentAt": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "authorMembershipId",
+                                        "authorSlot",
+                                        "changes",
+                                        "countA",
+                                        "countB",
+                                        "note",
+                                        "number",
+                                        "plan",
+                                        "sentAt"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "versions"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "draft": {
+                        "description": "Brouillon de l'appelant, priv\u00e9 \u2014 `null` s'il n'en a pas ou n'est pas parent du rythme.",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "note": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "plan": {
+                                "type": "object",
+                                "additionalProperties": {}
+                            },
+                            "updatedAt": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "note",
+                            "plan",
+                            "updatedAt"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "HolidayPlan.HolidayPlanAcceptRequest": {
+                "type": "object",
+                "description": "Planning d'une p\u00e9riode de vacances et, pour les deux parents du rythme, la discussion en cours\n(spec planning-vacances \u00a73\u2013\u00a74). Un envoi ou une cl\u00f4ture ne changent pas le planning en vigueur ;\nseule l'acceptation l'applique.",
+                "properties": {
+                    "number": {
+                        "description": "Num\u00e9ro de la version accept\u00e9e ; `409` si une version plus r\u00e9cente existe.",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                }
+            },
+            "HolidayPlan.HolidayPlanVersionRequest": {
+                "type": "object",
+                "description": "Planning d'une p\u00e9riode de vacances et, pour les deux parents du rythme, la discussion en cours\n(spec planning-vacances \u00a73\u2013\u00a74). Un envoi ou une cl\u00f4ture ne changent pas le planning en vigueur ;\nseule l'acceptation l'applique.",
+                "properties": {
+                    "plan": {
+                        "description": "Planning `planned`, tel que renvoy\u00e9 par l'aper\u00e7u.",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {}
+                    },
+                    "note": {
+                        "description": "Mot d'accompagnement facultatif, 500 caract\u00e8res au plus. Chiffr\u00e9 au repos.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
+            "HolidayPlan.jsonld": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/HydraItemBaseSchema"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "description": "Identifiant de la p\u00e9riode.",
+                                "default": "",
+                                "type": "string"
+                            },
+                            "state": {
+                                "description": "`to_plan`, `draft`, `awaiting_me`, `awaiting_other`, `planned` ou `past` \u2014 vu par l'appelant.",
+                                "default": "to_plan",
+                                "type": "string"
+                            },
+                            "ruleKind": {
+                                "description": "Genre de la r\u00e8gle en vigueur ; `null` si le rythme habituel s'applique.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "currentPlan": {
+                                "description": "Le planning en vigueur relu en passages ; `null` sans r\u00e8gle ou sans rythme.",
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "firstSlot": {
+                                        "type": "string"
+                                    },
+                                    "handovers": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string"
+                                                },
+                                                "time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "date",
+                                                "time"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "template": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "firstSlot",
+                                    "handovers",
+                                    "template"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "canNegotiate": {
+                                "description": "L'appelant est l'un des deux parents du rythme.",
+                                "default": false,
+                                "type": "boolean"
+                            },
+                            "canPropose": {
+                                "description": "L'autre parent peut recevoir une proposition (membre actif).",
+                                "default": false,
+                                "type": "boolean"
+                            },
+                            "discussion": {
+                                "description": "Discussion ouverte \u2014 `null` s'il n'y en a pas, ou si l'appelant n'est pas parent du rythme.",
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "string"
+                                    },
+                                    "versions": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "authorMembershipId": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "authorSlot": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "changes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "endDate": {
+                                                                "type": "string"
+                                                            },
+                                                            "fromSlot": {
+                                                                "type": "string"
+                                                            },
+                                                            "startDate": {
+                                                                "type": "string"
+                                                            },
+                                                            "toSlot": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "endDate",
+                                                            "fromSlot",
+                                                            "startDate",
+                                                            "toSlot"
+                                                        ],
+                                                        "additionalProperties": false
+                                                    }
+                                                },
+                                                "countA": {
+                                                    "type": "integer"
+                                                },
+                                                "countB": {
+                                                    "type": "integer"
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "number": {
+                                                    "type": "integer"
+                                                },
+                                                "plan": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "sentAt": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "authorMembershipId",
+                                                "authorSlot",
+                                                "changes",
+                                                "countA",
+                                                "countB",
+                                                "note",
+                                                "number",
+                                                "plan",
+                                                "sentAt"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "versions"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "draft": {
+                                "description": "Brouillon de l'appelant, priv\u00e9 \u2014 `null` s'il n'en a pas ou n'est pas parent du rythme.",
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "plan": {
+                                        "type": "object",
+                                        "additionalProperties": {}
+                                    },
+                                    "updatedAt": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "note",
+                                    "plan",
+                                    "updatedAt"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                ],
+                "description": "Planning d'une p\u00e9riode de vacances et, pour les deux parents du rythme, la discussion en cours\n(spec planning-vacances \u00a73\u2013\u00a74). Un envoi ou une cl\u00f4ture ne changent pas le planning en vigueur ;\nseule l'acceptation l'applique."
+            },
+            "HolidayPlanPreview": {
+                "type": "object",
+                "description": "Aper\u00e7u d'un planning de vacances, calcul\u00e9 par le moteur **sans rien \u00e9crire** (spec\nplanning-vacances \u00a73.4) : ce que le calendrier affichera si ce planning est appliqu\u00e9.",
+                "properties": {
+                    "id": {
+                        "description": "Identifiant de la p\u00e9riode.",
+                        "default": "",
+                        "type": "string"
+                    },
+                    "plan": {
+                        "description": "Le planning pr\u00e9visualis\u00e9, normalis\u00e9 (passages tri\u00e9s) \u2014 \u00e0 renvoyer tel quel pour l'appliquer.",
+                        "default": {
+                            "template": "bespoke",
+                            "firstSlot": "A",
+                            "handovers": []
+                        },
+                        "type": "object",
+                        "properties": {
+                            "firstSlot": {
+                                "type": "string"
+                            },
+                            "handovers": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "date": {
+                                            "type": "string"
+                                        },
+                                        "time": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "date",
+                                        "time"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "template": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "firstSlot",
+                            "handovers",
+                            "template"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "currentPlan": {
+                        "description": "Le planning en vigueur relu sous la m\u00eame forme ; `null` si la p\u00e9riode n'a pas de r\u00e8gle.",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "firstSlot": {
+                                "type": "string"
+                            },
+                            "handovers": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "date": {
+                                            "type": "string"
+                                        },
+                                        "time": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "date",
+                                        "time"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "template": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "firstSlot",
+                            "handovers",
+                            "template"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "days": {
+                        "description": "Un \u00e9l\u00e9ment par jour de la p\u00e9riode ; `slot` est le parent \u00e0 qui le jour est **compt\u00e9**.",
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string"
+                                },
+                                "slot": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "date",
+                                "slot"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "blocks": {
+                        "description": "Plages successives. `endDate` est le jour du passage, o\u00f9 commence aussi la plage suivante.",
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "endDate": {
+                                    "type": "string"
+                                },
+                                "slot": {
+                                    "type": "string"
+                                },
+                                "startDate": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "endDate",
+                                "slot",
+                                "startDate"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "countA": {
+                        "default": 0,
+                        "type": "integer"
+                    },
+                    "countB": {
+                        "default": 0,
+                        "type": "integer"
+                    },
+                    "changes": {
+                        "description": "\u00c9carts avec le planning en vigueur (r\u00e8gle pos\u00e9e, sinon rythme), en jours compt\u00e9s.",
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "endDate": {
+                                    "type": "string"
+                                },
+                                "fromSlot": {
+                                    "type": "string"
+                                },
+                                "startDate": {
+                                    "type": "string"
+                                },
+                                "toSlot": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "endDate",
+                                "fromSlot",
+                                "startDate",
+                                "toSlot"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "conflicts": {
+                        "description": "Contraintes que ce planning contrarie : leur auteur souhaite avoir les enfants, et ces jours\nsont compt\u00e9s \u00e0 l'autre parent. Purement indicatif. Vide pour le r\u00f4le enfant.",
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "constraintId": {
+                                    "type": "string"
+                                },
+                                "endDate": {
+                                    "type": "string"
+                                },
+                                "startDate": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "constraintId",
+                                "endDate",
+                                "startDate"
+                            ],
+                            "additionalProperties": false
+                        }
+                    }
+                }
+            },
+            "HolidayPlanPreview.HolidayPlanPreviewRequest": {
+                "type": "object",
+                "description": "Aper\u00e7u d'un planning de vacances, calcul\u00e9 par le moteur **sans rien \u00e9crire** (spec\nplanning-vacances \u00a73.4) : ce que le calendrier affichera si ce planning est appliqu\u00e9.",
+                "properties": {
+                    "plan": {
+                        "description": "Planning \u00e0 pr\u00e9visualiser : `{template, firstSlot, handovers: [{date, time}]}`. Prioritaire sur\n`template`.",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {}
+                    },
+                    "template": {
+                        "description": "Mod\u00e8le \u00e0 d\u00e9rouler : `split_50_50`, `fortnights`, `alternating_weeks`, `by_month`, `fixed_parent`, `bespoke`.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "firstSlot": {
+                        "description": "Parent chez qui la p\u00e9riode commence (`A` | `B`) \u2014 pour `template`.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "weekday": {
+                        "description": "Jour de passage, 0 = dimanche \u2026 6 = samedi \u2014 pour `template`. D\u00e9faut : celui du rythme.",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "time": {
+                        "description": "Heure des passages (`HH:MM`) \u2014 pour `template`. Absente : celle du rythme.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
+            "HolidayPlanPreview.jsonld": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/HydraItemBaseSchema"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "description": "Identifiant de la p\u00e9riode.",
+                                "default": "",
+                                "type": "string"
+                            },
+                            "plan": {
+                                "description": "Le planning pr\u00e9visualis\u00e9, normalis\u00e9 (passages tri\u00e9s) \u2014 \u00e0 renvoyer tel quel pour l'appliquer.",
+                                "default": {
+                                    "template": "bespoke",
+                                    "firstSlot": "A",
+                                    "handovers": []
+                                },
+                                "type": "object",
+                                "properties": {
+                                    "firstSlot": {
+                                        "type": "string"
+                                    },
+                                    "handovers": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string"
+                                                },
+                                                "time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "date",
+                                                "time"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "template": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "firstSlot",
+                                    "handovers",
+                                    "template"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "currentPlan": {
+                                "description": "Le planning en vigueur relu sous la m\u00eame forme ; `null` si la p\u00e9riode n'a pas de r\u00e8gle.",
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "firstSlot": {
+                                        "type": "string"
+                                    },
+                                    "handovers": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string"
+                                                },
+                                                "time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "date",
+                                                "time"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    },
+                                    "template": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "firstSlot",
+                                    "handovers",
+                                    "template"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "days": {
+                                "description": "Un \u00e9l\u00e9ment par jour de la p\u00e9riode ; `slot` est le parent \u00e0 qui le jour est **compt\u00e9**.",
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "date": {
+                                            "type": "string"
+                                        },
+                                        "slot": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "date",
+                                        "slot"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "blocks": {
+                                "description": "Plages successives. `endDate` est le jour du passage, o\u00f9 commence aussi la plage suivante.",
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "endDate": {
+                                            "type": "string"
+                                        },
+                                        "slot": {
+                                            "type": "string"
+                                        },
+                                        "startDate": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "endDate",
+                                        "slot",
+                                        "startDate"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "countA": {
+                                "default": 0,
+                                "type": "integer"
+                            },
+                            "countB": {
+                                "default": 0,
+                                "type": "integer"
+                            },
+                            "changes": {
+                                "description": "\u00c9carts avec le planning en vigueur (r\u00e8gle pos\u00e9e, sinon rythme), en jours compt\u00e9s.",
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "endDate": {
+                                            "type": "string"
+                                        },
+                                        "fromSlot": {
+                                            "type": "string"
+                                        },
+                                        "startDate": {
+                                            "type": "string"
+                                        },
+                                        "toSlot": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "endDate",
+                                        "fromSlot",
+                                        "startDate",
+                                        "toSlot"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "conflicts": {
+                                "description": "Contraintes que ce planning contrarie : leur auteur souhaite avoir les enfants, et ces jours\nsont compt\u00e9s \u00e0 l'autre parent. Purement indicatif. Vide pour le r\u00f4le enfant.",
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "constraintId": {
+                                            "type": "string"
+                                        },
+                                        "endDate": {
+                                            "type": "string"
+                                        },
+                                        "startDate": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "constraintId",
+                                        "endDate",
+                                        "startDate"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                ],
+                "description": "Aper\u00e7u d'un planning de vacances, calcul\u00e9 par le moteur **sans rien \u00e9crire** (spec\nplanning-vacances \u00a73.4) : ce que le calendrier affichera si ce planning est appliqu\u00e9."
             },
             "HydraCollectionBaseSchema": {
                 "allOf": [
@@ -12812,6 +14901,13 @@
                             "null"
                         ],
                         "additionalProperties": {}
+                    },
+                    "planState": {
+                        "description": "\u00c9tat du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,\n`planned`, `past`). Renseign\u00e9 par la liste seulement.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 }
             },
@@ -12922,6 +15018,13 @@
                                     "null"
                                 ],
                                 "additionalProperties": {}
+                            },
+                            "planState": {
+                                "description": "\u00c9tat du planning vu par l'appelant (`to_plan`, `draft`, `awaiting_me`, `awaiting_other`,\n`planned`, `past`). Renseign\u00e9 par la liste seulement.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             }
                         }
                     }
@@ -13068,6 +15171,18 @@
         {
             "name": "CustodyStats",
             "description": "Statistiques de garde sur une fen\u00eatre (US-CUST-5)."
+        },
+        {
+            "name": "HolidayConstraint",
+            "description": "Contrainte d'une p\u00e9riode de vacances (spec planning-vacances \u00a72.4) : un camp, un mariage, un\ns\u00e9jour. Elle **n'attribue pas la garde** ; elle se lit \u00e0 c\u00f4t\u00e9 du planning.\n\nLecture : `custody` \u2265 view, jamais le r\u00f4le enfant. \u00c9criture : les deux parents du rythme ;\nremplacement et suppression par l'auteur seulement."
+        },
+        {
+            "name": "HolidayPlanPreview",
+            "description": "Aper\u00e7u d'un planning de vacances, calcul\u00e9 par le moteur **sans rien \u00e9crire** (spec\nplanning-vacances \u00a73.4) : ce que le calendrier affichera si ce planning est appliqu\u00e9."
+        },
+        {
+            "name": "HolidayPlan",
+            "description": "Planning d'une p\u00e9riode de vacances et, pour les deux parents du rythme, la discussion en cours\n(spec planning-vacances \u00a73\u2013\u00a74). Un envoi ou une cl\u00f4ture ne changent pas le planning en vigueur ;\nseule l'acceptation l'applique."
         },
         {
             "name": "SchoolHoliday",

@@ -18,6 +18,7 @@ use App\Repository\InvitationRepository;
 use App\Repository\NoteRepository;
 use App\Repository\UserRepository;
 use App\Security\Auth\TokenHasher;
+use App\Security\Exchanges\ExchangeAccess;
 use App\Service\Agenda\UpcomingEventsFinder;
 use App\Service\Custody\DayDetailReader;
 use App\Service\Custody\DayPaint;
@@ -69,6 +70,9 @@ final class HomeController extends AbstractController
     /** Sujets « À suivre » montrés sur l'accueil ; le reste est dans Messages. */
     private const int HOME_TOPICS = 3;
 
+    /** Mots en attente de « Bien noté » montrés sur l'accueil ; le reste est dans Messages. */
+    private const int HOME_MEMOS = 5;
+
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function home(): Response
     {
@@ -101,6 +105,15 @@ final class HomeController extends AbstractController
             )
             : [];
 
+        // Mots reçus que le membre n'a pas encore marqués « Bien noté » (jamais pour un enfant, M-3).
+        $pendingMemos = (null !== $active && ExchangeAccess::canSeeMemos($active))
+            ? $this->exchangeAssembler->list(
+                $this->exchanges->listUnacknowledgedMemos($active, $this->clock->now(), self::HOME_MEMOS),
+                $tz,
+                $active,
+            )
+            : [];
+
         return $this->render('app/home.html.twig', [
             'user' => $user,
             'memberships' => $memberships,
@@ -109,6 +122,7 @@ final class HomeController extends AbstractController
             // Nommé `homeExchanges` (et non `openExchanges`) : le shell réutilise `openExchanges`
             // pour le badge de navigation (`exchanges_open_count()`) et l'écraserait dans ce contexte.
             'homeExchanges' => $openExchanges,
+            'pendingMemos' => $pendingMemos,
             'custody' => null !== $active ? $this->custodyWeek($active) : null,
             'recentNotes' => null !== $active ? $this->recentNotes($active) : [],
             // Avatars des enfants sur la carte héro (maquette :117-121). Même domaine de droit que

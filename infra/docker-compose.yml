@@ -114,7 +114,7 @@ services:
   mercure:
     # Protocole 1.0 (jetons RFC 9068, `match=`). Version épinglée : la bascule 0.x → 1.0 a
     # cassé le temps réel sans prévenir tant que l'image suivait `latest`.
-    image: dunglas/mercure:v1.1.2
+    image: dunglas/mercure:v1.1.10
     environment:
       SERVER_NAME: ":80"
       MERCURE_PUBLISHER_JWT_KEY: "!ChangeThisMercureHubJWTSecretKey!"

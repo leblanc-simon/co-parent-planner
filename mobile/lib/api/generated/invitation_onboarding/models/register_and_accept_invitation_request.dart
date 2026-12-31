@@ -60,7 +60,7 @@ class RegisterAndAcceptInvitationRequest {
   )
   final Map<String, Object?> additionalProperties;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

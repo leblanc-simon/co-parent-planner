@@ -14,4 +14,6 @@ enum HolidayRuleKind: string
     case FixedParent = 'fixed_parent';
     case EveAlternating = 'eve_alternating';
     case Custom = 'custom';
+    /** Planning personnalisé : parent de départ + passages datés (spec planning-vacances §2.1). */
+    case Planned = 'planned';
 }

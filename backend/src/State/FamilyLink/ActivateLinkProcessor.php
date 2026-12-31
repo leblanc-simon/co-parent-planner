@@ -14,6 +14,7 @@ use App\Enum\RightDomain;
 use App\Enum\RightLevel;
 use App\Exception\LinkNotFoundException;
 use App\Repository\FamilyLinkRepository;
+use App\Security\Agenda\OverlayAccess;
 use App\Security\Auth\AuditLogger;
 use App\Security\FamilyScope;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -30,6 +31,7 @@ final class ActivateLinkProcessor implements ProcessorInterface
     public function __construct(
         private readonly FamilyScope $scope,
         private readonly FamilyLinkRepository $links,
+        private readonly OverlayAccess $overlayAccess,
         private readonly AuditLogger $audit,
         private readonly RequestStack $requestStack,
     ) {
@@ -60,7 +62,7 @@ final class ActivateLinkProcessor implements ProcessorInterface
             entityId: (string) $link->getId(),
         ); // flush
 
-        return FamilyLinkResource::fromLink($link, $ctx->family);
+        return FamilyLinkResource::fromLink($link, $ctx->family, $this->overlayAccess->allows($link, $ctx->membership));
     }
 
     private function load(mixed $id): FamilyLink

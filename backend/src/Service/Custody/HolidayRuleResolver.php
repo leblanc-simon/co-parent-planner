@@ -24,6 +24,34 @@ final class HolidayRuleResolver
     }
 
     /**
+     * Heure propre à chaque **passage** d'un planning `planned` (spec planning-vacances §2.2) : le
+     * jour du passage se découpe à cette heure plutôt qu'à celle du rythme. Seuls les passages qui
+     * portent une heure figurent dans la carte — les autres, et tous les autres genres de règle,
+     * suivent l'heure de la famille.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, int> 'Y-m-d' → minutes depuis minuit
+     */
+    public function handoverMinutes(HolidayRuleKind $kind, array $params, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        if (HolidayRuleKind::Planned !== $kind) {
+            return [];
+        }
+        $startKey = $start->format('Y-m-d');
+        $endKey = $end->format('Y-m-d');
+        $map = [];
+        foreach (self::handovers($params) as $date => $time) {
+            $minutes = DaySegment::minutesOf($time);
+            if (null !== $minutes && $date >= $startKey && $date < $endKey) {
+                $map[$date] = $minutes;
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * @param array<string, mixed> $params
      *
      * @return array<string, string>
@@ -36,7 +64,67 @@ final class HolidayRuleResolver
             HolidayRuleKind::AlternatingWeeks => $this->alternatingWeeks($params, $start, $end),
             HolidayRuleKind::EveAlternating => $this->eveAlternating($params, $start, $end),
             HolidayRuleKind::Custom => $this->custom($params, $start, $end),
+            HolidayRuleKind::Planned => $this->planned($params, $start, $end),
         };
+    }
+
+    /**
+     * Planning personnalisé : la période commence chez `firstSlot`, puis chaque passage bascule la
+     * garde. Le jour du passage reste **nominalement** au parent sortant — c'est la convention de
+     * transmission (`DaySegments::nominal`) : il a les enfants jusqu'à l'heure du passage. Un
+     * passage hors de `[début, fin[` est ignoré (période dont les dates ont changé).
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, string>
+     */
+    private function planned(array $params, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        $startKey = $start->format('Y-m-d');
+        $endKey = $end->format('Y-m-d');
+        $dates = array_values(array_filter(
+            array_keys(self::handovers($params)),
+            static fn (string $date): bool => $date >= $startKey && $date < $endKey,
+        ));
+        $slot = self::slot($params['firstSlot'] ?? 'A');
+        $map = [];
+        $next = 0;
+        foreach ($this->eachDay($start, $end) as $d) {
+            while (isset($dates[$next]) && $dates[$next] < $d) {
+                $slot = BasePatternResolver::other($slot);
+                ++$next;
+            }
+            $map[$d] = $slot;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Passages d'un planning, triés par date : 'Y-m-d' → 'HH:MM' ou `null` (heure de la famille).
+     * Lecture tolérante — la validation stricte est celle de `RuleValidator`, à l'écriture.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, ?string>
+     */
+    public static function handovers(array $params): array
+    {
+        $raw = $params['handovers'] ?? [];
+        if (!\is_array($raw)) {
+            return [];
+        }
+        $map = [];
+        foreach ($raw as $handover) {
+            if (!\is_array($handover) || !\is_string($handover['date'] ?? null)) {
+                continue;
+            }
+            $time = $handover['time'] ?? null;
+            $map[$handover['date']] = \is_string($time) ? $time : null;
+        }
+        ksort($map);
+
+        return $map;
     }
 
     /**

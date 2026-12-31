@@ -8,8 +8,8 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Dto\Agenda\OverlayPreferenceResource;
 use App\Dto\Agenda\UpdateOverlayPreferenceRequest;
-use App\Entity\Family;
 use App\Entity\FamilyLink;
+use App\Entity\Membership;
 use App\Entity\OverlayPreference;
 use App\Enum\AuditAction;
 use App\Enum\OverlayView;
@@ -18,6 +18,7 @@ use App\Exception\OverlayLinkInvalidException;
 use App\Repository\FamilyLinkRepository;
 use App\Repository\OverlayPreferenceRepository;
 use App\Security\Agenda\AgendaAccess;
+use App\Security\Agenda\OverlayAccess;
 use App\Security\Auth\AuditLogger;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -25,7 +26,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * US-LINK-1 — upsert idempotent de la préférence overlay du **membre courant** (§6.2). Valide que le
- * lien est **actif** et implique la famille active (sinon 422). L'activation/désactivation est
+ * lien est **actif**, implique la famille active et est ouvert au membre ({@see OverlayAccess}) — sinon 422. L'activation/désactivation est
  * journalisée comme audit léger (§4.8).
  *
  * @implements ProcessorInterface<UpdateOverlayPreferenceRequest, OverlayPreferenceResource>
@@ -36,6 +37,7 @@ final class UpdateOverlayPreferenceProcessor implements ProcessorInterface
         private readonly EntityManagerInterface $em,
         private readonly AgendaAccess $access,
         private readonly FamilyLinkRepository $links,
+        private readonly OverlayAccess $overlayAccess,
         private readonly OverlayPreferenceRepository $preferences,
         private readonly AuditLogger $audit,
         private readonly RequestStack $requestStack,
@@ -53,7 +55,7 @@ final class UpdateOverlayPreferenceProcessor implements ProcessorInterface
             throw new AgendaInputException('overlay.error.view_invalid');
         }
 
-        $link = $this->loadActiveLink((string) $data->familyLinkId, $ctx->family);
+        $link = $this->loadActiveLink((string) $data->familyLinkId, $ctx->membership);
 
         // Upsert sérialisé par verrou advisory sur le triplet (membre, lien, vue) : deux toggles
         // concurrents du même membre s'ordonnent → last-write-wins (§4.2), pas de collision d'unicité.
@@ -85,17 +87,14 @@ final class UpdateOverlayPreferenceProcessor implements ProcessorInterface
         return OverlayPreferenceResource::fromEntity($preference);
     }
 
-    /** Lien actif impliquant la famille active — 422 uniforme sinon (non-énumération §4.8). */
-    private function loadActiveLink(string $id, Family $family): FamilyLink
+    /** Lien dont le membre peut afficher l'overlay — 422 uniforme sinon (non-énumération §4.8). */
+    private function loadActiveLink(string $id, Membership $viewer): FamilyLink
     {
         if (!Uuid::isValid($id)) {
             throw new OverlayLinkInvalidException();
         }
         $link = $this->links->find(Uuid::fromString($id));
-        if (!$link instanceof FamilyLink
-            || !$link->getStatus()->isActive()
-            || (!$link->getFamily()->getId()->equals($family->getId())
-                && !$link->getLinkedFamily()->getId()->equals($family->getId()))) {
+        if (!$link instanceof FamilyLink || !$this->overlayAccess->allows($link, $viewer)) {
             throw new OverlayLinkInvalidException();
         }
 

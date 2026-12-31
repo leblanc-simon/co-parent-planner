@@ -5,6 +5,7 @@ import 'package:coparentplanner/features/agenda/data/overlay_repository.dart';
 import 'package:coparentplanner/features/auth/data/auth_repository.dart';
 import 'package:coparentplanner/features/children/data/children_repository.dart';
 import 'package:coparentplanner/features/custody/data/custody_repository.dart';
+import 'package:coparentplanner/features/custody/data/holiday_plan_repository.dart';
 import 'package:coparentplanner/features/depenses/data/expense_repository.dart';
 import 'package:coparentplanner/features/messages/data/exchanges_repository.dart';
 import 'package:coparentplanner/features/family/data/family_repository.dart';
@@ -21,6 +22,8 @@ class MockMembersRepository extends Mock implements MembersRepository {}
 class MockChildrenRepository extends Mock implements ChildrenRepository {}
 
 class MockCustodyRepository extends Mock implements CustodyRepository {}
+
+class MockHolidayPlanRepository extends Mock implements HolidayPlanRepository {}
 
 class MockAgendaRepository extends Mock implements AgendaRepository {}
 

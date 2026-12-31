@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { t } from './i18n.js';
 
 /*
  * Socle commun aux contrôleurs Stimulus qui mutent l'état via l'API REST (décision D2 : le web
@@ -109,7 +110,7 @@ export class ApiController extends Controller {
             const data = await response.json().catch(() => ({}));
             this._showError(this._errorMessage(data));
         } catch (e) {
-            this._showError(this._label('networkError', 'Connexion impossible. Réessayez.'));
+            this._showError(this._label('networkError', t('common.network_error')));
         } finally {
             this._busy(trigger, false);
         }
@@ -163,12 +164,12 @@ export class ApiController extends Controller {
             if (messages.length > 0) return messages.join(' ');
         }
 
-        return data.detail || data['hydra:description'] || this._label('genericError', 'Une erreur est survenue.');
+        return data.detail || data['hydra:description'] || this._label('genericError', t('common.generic_error'));
     }
 
     /**
      * Libellé traduit transmis par le gabarit (`data-<contrôleur>-<clé>-label-value`), à défaut le
-     * texte historique : les écrans antérieurs à l'i18n du JS ne déclarent pas ces valeurs.
+     * texte du catalogue `web.js.*` (`t()`), que lisent les écrans qui ne déclarent pas ces valeurs.
      */
     _label(key, fallback) {
         const value = this[`${key}LabelValue`];

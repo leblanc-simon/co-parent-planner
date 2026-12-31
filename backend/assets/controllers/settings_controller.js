@@ -1,16 +1,5 @@
 import { ApiController } from '../api_base.js';
-
-/* Libellés FR des domaines de droit et des niveaux — mêmes intitulés que la navigation et les
- * gabarits Twig, pour ne jamais exposer les noms techniques (`children_notes`, `view`…). */
-const DOMAIN_LABELS = {
-    custody: 'Garde',
-    agenda: 'Agenda',
-    children_notes: 'Enfants & notes',
-    exchanges: 'Échanges',
-    expenses: 'Dépenses',
-    family_settings: 'Réglages de la famille',
-};
-const LEVEL_LABELS = { none: 'aucun accès', view: 'lecture', edit: 'édition' };
+import { t } from '../i18n.js';
 
 /*
  * Pilote les mutations de l'écran Paramètres › Compte & Famille (Lot 1) en appelant l'API REST,
@@ -59,7 +48,7 @@ export default class extends ApiController {
 
         this._send('PATCH', `/api/families/${this.familyIdValue}`, body, {
             event,
-            notice: 'Réglages de la famille enregistrés.',
+            notice: t('settings.family_saved'),
         });
     }
 
@@ -84,16 +73,16 @@ export default class extends ApiController {
         if (partner && !partner.disabled) body.partnerMembershipId = partner.value || null;
         const rights = this._rights(form);
         if (Object.keys(rights).length) body.rights = rights;
-        this._send('PATCH', `/api/memberships/${id}`, body, { event, notice: 'Droits du membre enregistrés.' });
+        this._send('PATCH', `/api/memberships/${id}`, body, { event, notice: t('settings.member_saved') });
     }
 
     removeMember(event) {
         const name = event.currentTarget.dataset.memberName;
-        const who = name ? `« ${name} »` : 'ce membre';
-        if (!window.confirm(`Retirer ${who} de la famille ? Cette personne perdra tout accès.`)) return;
+        const question = name ? t('settings.confirm_remove_member_named', { name }) : t('settings.confirm_remove_member');
+        if (!window.confirm(question)) return;
         this._send('DELETE', `/api/memberships/${event.currentTarget.dataset.membershipId}`, null, {
             event,
-            notice: 'Membre retiré de la famille.',
+            notice: t('settings.member_removed'),
         });
     }
 
@@ -108,18 +97,18 @@ export default class extends ApiController {
         };
         this._send('POST', `/api/families/${this.familyIdValue}/invitations`, body, {
             event,
-            notice: 'Invitation envoyée.',
+            notice: t('settings.invitation_sent'),
             idempotent: true,
         });
     }
 
     revokeInvitation(event) {
         const email = event.currentTarget.dataset.invitationEmail;
-        const who = email ? `l'invitation de ${email}` : 'cette invitation';
-        if (!window.confirm(`Révoquer ${who} ? Le lien reçu par e-mail cessera de fonctionner.`)) return;
+        const question = email ? t('settings.confirm_revoke_invitation_named', { email }) : t('settings.confirm_revoke_invitation');
+        if (!window.confirm(question)) return;
         this._send('DELETE', `/api/invitations/${event.currentTarget.dataset.invitationId}`, null, {
             event,
-            notice: 'Invitation révoquée.',
+            notice: t('settings.invitation_revoked'),
         });
     }
 
@@ -141,7 +130,7 @@ export default class extends ApiController {
         }
         const button = event.currentTarget;
         const label = button.textContent;
-        button.textContent = 'Copié';
+        button.textContent = t('settings.copied');
         setTimeout(() => { button.textContent = label; }, 1500);
     }
 
@@ -157,7 +146,7 @@ export default class extends ApiController {
         };
         this._send('PATCH', '/api/me', { fullName: value('fullName'), phone: value('phone') }, {
             event,
-            notice: 'Profil enregistré.',
+            notice: t('settings.profile_saved'),
         });
     }
 
@@ -168,7 +157,7 @@ export default class extends ApiController {
     requestPasswordReset(event) {
         this._send('POST', '/api/auth/password/forgot', { email: this.element.dataset.settingsUserEmail }, {
             event,
-            notice: 'Un lien de changement de mot de passe vous a été envoyé.',
+            notice: t('settings.password_link_sent'),
             onSuccess: () => {},
         });
     }
@@ -177,7 +166,7 @@ export default class extends ApiController {
     requestExport(event) {
         this._send('POST', '/api/me/export', {}, {
             event,
-            notice: 'Export demandé — il sera prêt dans quelques instants.',
+            notice: t('settings.export_requested'),
             onSuccess: (data) => {
                 this._storeExport(data.id);
                 this._renderExport(data);
@@ -198,7 +187,7 @@ export default class extends ApiController {
     }
 
     deleteAccount(event) {
-        if (!window.confirm('Supprimer définitivement votre compte ? Vos données personnelles seront anonymisées de façon irréversible.')) return;
+        if (!window.confirm(t('settings.confirm_delete_account'))) return;
         this._send('DELETE', '/api/me', null, {
             event,
             onSuccess: () => {
@@ -219,13 +208,13 @@ export default class extends ApiController {
             target.innerHTML = '';
             const link = document.createElement('a');
             link.href = data.downloadUrl;
-            link.textContent = 'Télécharger mon archive (lien temporaire)';
+            link.textContent = t('settings.export_download');
             link.setAttribute('data-settings-target', 'exportLink');
-            target.append('Votre export est prêt : ', link);
+            target.append(t('settings.export_ready'), link);
             if (this.hasExportRefreshTarget) this.exportRefreshTarget.hidden = true;
             return;
         }
-        target.textContent = 'Export en cours de préparation…';
+        target.textContent = t('settings.export_pending');
         if (this.hasExportRefreshTarget) this.exportRefreshTarget.hidden = false;
     }
 
@@ -251,22 +240,22 @@ export default class extends ApiController {
         const linkedFamilyId = event.currentTarget.querySelector('[name="linkedFamilyId"]').value;
         this._send('POST', `/api/families/${this.familyIdValue}/links`, { linkedFamilyId }, {
             event,
-            notice: 'Lien proposé — il devient actif quand l\'autre famille l\'accepte.',
+            notice: t('settings.link_proposed'),
         });
     }
 
     activateLink(event) {
         this._send('POST', `/api/families/${this.familyIdValue}/links/${event.currentTarget.dataset.linkId}/activate`, null, {
             event,
-            notice: 'Lien activé.',
+            notice: t('settings.link_activated'),
         });
     }
 
     removeLink(event) {
-        if (!window.confirm('Supprimer ce lien entre familles ? Les agendas cesseront d\'être partagés.')) return;
+        if (!window.confirm(t('settings.confirm_delete_link'))) return;
         this._send('DELETE', `/api/families/${this.familyIdValue}/links/${event.currentTarget.dataset.linkId}`, null, {
             event,
-            notice: 'Lien supprimé.',
+            notice: t('settings.link_deleted'),
         });
     }
 
@@ -275,15 +264,15 @@ export default class extends ApiController {
         if (!this.hasSummaryTarget) return;
         const role = this.hasInviteRoleTarget ? this.inviteRoleTarget.value : 'step_parent';
         if (role === 'parent') {
-            this.summaryTarget.textContent = 'Un parent dispose de tous les droits (édition partout).';
+            this.summaryTarget.textContent = t('settings.rights.parent_all');
             return;
         }
         const parts = [];
         this.inviteRightsTarget.querySelectorAll('select').forEach((sel) => {
             const domain = sel.name.replace(/^rights\[(.+)\]$/, '$1');
-            if (sel.value !== 'none') parts.push(`${DOMAIN_LABELS[domain] ?? domain} : ${LEVEL_LABELS[sel.value] ?? sel.value}`);
+            if (sel.value !== 'none') parts.push(t('settings.rights.item', { domain: t(`settings.rights.domain.${domain}`), level: t(`settings.rights.level.${sel.value}`) }));
         });
-        this.summaryTarget.textContent = parts.length ? `Droits proposés — ${parts.join(', ')}.` : 'Aucun droit accordé (membre en lecture seule de rien).';
+        this.summaryTarget.textContent = parts.length ? t('settings.rights.summary', { rights: parts.join(t('settings.rights.separator')) }) : t('settings.rights.none');
     }
 
     /**

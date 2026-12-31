@@ -41,6 +41,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Planning des vacances (spec planning-vacances §8) en rendu serveur : liste des périodes, puis une
@@ -68,6 +69,7 @@ final class HolidayPlanController extends AbstractController
         private readonly HubInterface $hub,
         private readonly MercureSubscription $mercure,
         private readonly ClockInterface $clock,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -312,8 +314,8 @@ final class HolidayPlanController extends AbstractController
     {
         $name = static fn (?Membership $parent): string => null === $parent ? '' : ($parent->getUser()->getFullName() ?: $parent->getUser()->getEmail());
         $names = [
-            'A' => $name($pattern?->getParentA()) ?: 'Parent A',
-            'B' => $name($pattern?->getParentB()) ?: 'Parent B',
+            'A' => $name($pattern?->getParentA()) ?: $this->translator->trans('web.garde.parent_fallback.a'),
+            'B' => $name($pattern?->getParentB()) ?: $this->translator->trans('web.garde.parent_fallback.b'),
         ];
 
         return ['parentNames' => $names, 'initials' => $this->parentInitials->pair($names['A'], $names['B'])];

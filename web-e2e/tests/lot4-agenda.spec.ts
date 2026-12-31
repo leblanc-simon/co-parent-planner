@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 
 import { waitForVerificationToken } from '../helpers/mailpit';
-import { waitForReload, waitForSaved } from '../helpers/page';
+import { waitForReload, waitForSaved, waitForTurboVisit } from '../helpers/page';
 
 const PASSWORD = 'MotDePasseTresLong123';
 
@@ -93,6 +93,9 @@ test('Agenda : créer un événement, une série, filtrer, éditer, supprimer, �
   await page.getByRole('link', { name: 'Musique', exact: true }).click();
   await expect(tennisTiles).toHaveCount(0);
   await page.getByRole('link', { name: 'Toutes', exact: true }).click();
+  // La page « Toutes » a déjà été vue : sans cette attente, la suite s'exécute sur l'aperçu en
+  // cache de Turbo, que la réponse du serveur remplace en plein remplissage du formulaire.
+  await waitForTurboVisit(page);
   await expect(tennisTiles).toHaveCount(1);
 
   // ---- Éditer l'occurrence (ponctuelle) : changer le titre ----

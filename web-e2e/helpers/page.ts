@@ -41,3 +41,18 @@ export async function waitForSaved(page: Page): Promise<void> {
 export function waitForReload(page: Page): Promise<unknown> {
   return page.waitForEvent('load', { timeout: 15_000 });
 }
+
+/**
+ * Attend la fin d'une **visite Turbo** (clic sur un lien de filtre, de mois…).
+ *
+ * Quand la page visée a déjà été vue, Turbo affiche aussitôt son instantané en cache (un *aperçu*),
+ * puis le remplace par la réponse du serveur. Une assertion satisfaite par l'aperçu laisse le test
+ * continuer sur un DOM qui va être remplacé : le `<details>` qu'il vient d'ouvrir se referme, le
+ * champ qu'il remplit est détaché. Turbo marque `<html aria-busy="true">` pendant toute la visite ;
+ * on attend sa levée.
+ */
+export async function waitForTurboVisit(page: Page): Promise<void> {
+  await expect(page.locator('html[aria-busy="true"], html[data-turbo-preview]')).toHaveCount(0, {
+    timeout: 15_000,
+  });
+}

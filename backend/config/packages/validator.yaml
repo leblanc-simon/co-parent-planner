@@ -5,7 +5,5 @@ framework:
         #auto_mapping:
         #    App\Entity\: []
 
-when@test:
-    framework:
-        validation:
-            not_compromised_password: false
+# Pas de bloc `when@test` : avec `framework.test`, `NotCompromisedPassword` est désactivé d'office
+# (aucun appel à l'API HaveIBeenPwned pendant les tests).

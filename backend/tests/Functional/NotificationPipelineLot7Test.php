@@ -20,8 +20,8 @@ use App\Enum\UserStatus;
 use App\Message\SendNotification;
 use App\Repository\FamilyRepository;
 use App\Repository\UserRepository;
+use App\Tests\Support\QueuedMessagesTrait;
 use Symfony\Component\Clock\Clock;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -31,6 +31,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class NotificationPipelineLot7Test extends ApiAuthTestCase
 {
+    use QueuedMessagesTrait;
+
     /** @return array{0: Client, 1: array<string,string>, 2: string} client, headers scopés A, familyId */
     private function familyWithSecondParent(string $emailA, string $emailB): array
     {
@@ -78,17 +80,7 @@ final class NotificationPipelineLot7Test extends ApiAuthTestCase
     /** @return list<SendNotification> */
     private function sentNotifications(): array
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $out = [];
-        foreach ($transport->getSent() as $envelope) {
-            $message = $envelope->getMessage();
-            if ($message instanceof SendNotification) {
-                $out[] = $message;
-            }
-        }
-
-        return $out;
+        return self::queuedMessages(SendNotification::class);
     }
 
     public function testOpeningExchangeNotifiesOtherParentNotAuthor(): void

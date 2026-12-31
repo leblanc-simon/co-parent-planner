@@ -9,7 +9,7 @@ use ApiPlatform\Test\Client;
 use App\Message\AuthEmailType;
 use App\Message\SendAuthEmail;
 use App\Security\Encryption\FieldEncryptor;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use App\Tests\Support\QueuedMessagesTrait;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -18,6 +18,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final class AuthFlowTest extends ApiTestCase
 {
+    use QueuedMessagesTrait;
+
     protected static ?bool $alwaysBootKernel = true;
 
     private const string PASSWORD = 'CorrectHorse42!';
@@ -51,15 +53,11 @@ final class AuthFlowTest extends ApiTestCase
 
     private function lastEmailToken(AuthEmailType $type): string
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
         $encryptor = self::getContainer()->get(FieldEncryptor::class);
         self::assertInstanceOf(FieldEncryptor::class, $encryptor);
 
-        foreach (array_reverse($transport->getSent()) as $envelope) {
-            $message = $envelope->getMessage();
-            if ($message instanceof SendAuthEmail && $message->type === $type) {
+        foreach (array_reverse(self::queuedMessages(SendAuthEmail::class)) as $message) {
+            if ($message->type === $type) {
                 // Le jeton est chiffré en transit ; on le déchiffre pour le test.
                 $token = $encryptor->decrypt($message->token);
                 self::assertNotNull($token);

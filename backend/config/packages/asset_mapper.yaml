@@ -4,6 +4,12 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Intégrité des sous-ressources (SRI) : chaque entrée de l'importmap porte son empreinte,
+        # le navigateur refuse un module (Stimulus, Turbo…) dont le contenu servi a été altéré.
+        importmap_integrity_algorithms: ['sha384']
+        # `importmap:update` / `importmap:outdated` ignorent les versions npm publiées depuis moins
+        # de 7 jours (en secondes) : laisse le temps de retirer une version compromise.
+        minimum_release_age: 604800
 
 when@prod:
     framework:

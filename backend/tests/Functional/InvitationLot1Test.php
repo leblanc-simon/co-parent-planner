@@ -16,9 +16,9 @@ use App\Message\SendInvitationEmail;
 use App\MessageHandler\SendInvitationEmailHandler;
 use App\Security\Auth\TokenHasher;
 use App\Security\Encryption\BlindIndexHasher;
+use App\Tests\Support\QueuedMessagesTrait;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
@@ -28,6 +28,8 @@ use Symfony\Component\Mime\Email;
  */
 final class InvitationLot1Test extends ApiAuthTestCase
 {
+    use QueuedMessagesTrait;
+
     /** @return array{0: Client, 1: array<string,string>, 2: string} */
     private function adminWithFamily(string $email): array
     {
@@ -77,13 +79,8 @@ final class InvitationLot1Test extends ApiAuthTestCase
         ]);
         self::assertResponseStatusCodeSame(201);
 
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $queued = array_values(array_filter(
-            array_map(static fn ($e): object => $e->getMessage(), $transport->getSent()),
-            static fn (object $m): bool => $m instanceof SendInvitationEmail,
-        ));
-        self::assertCount(1, $queued);
+        self::assertQueuedMessageCount(1, 'async', SendInvitationEmail::class);
+        $queued = self::queuedMessages(SendInvitationEmail::class);
         self::assertStringNotContainsString('secret-invitee', serialize($queued[0]));
 
         $handler = self::getContainer()->get(SendInvitationEmailHandler::class);

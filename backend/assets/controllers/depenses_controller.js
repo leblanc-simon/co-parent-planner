@@ -1,4 +1,5 @@
 import { ApiController } from '../api_base.js';
+import { t } from '../i18n.js';
 
 /*
  * Mutations de l'écran Dépenses (Lot 10) via l'API REST, scopées X-Family-Id. Succès → rechargement
@@ -27,7 +28,7 @@ export default class extends ApiController {
 
         this._send('POST', `/api/families/${this.familyIdValue}/expenses`, body, {
             event,
-            notice: 'Dépense enregistrée.',
+            notice: t('depenses.saved'),
             idempotent: true,
         });
     }
@@ -36,7 +37,7 @@ export default class extends ApiController {
         const id = event.currentTarget.dataset.expenseId;
         this._send('PATCH', `/api/expenses/${id}`, { settled: true }, {
             event,
-            notice: 'Dépense marquée réglée.',
+            notice: t('depenses.settled'),
         });
     }
 
@@ -44,19 +45,19 @@ export default class extends ApiController {
         const id = event.currentTarget.dataset.expenseId;
         this._send('POST', `/api/expenses/${id}/reminder`, null, {
             event,
-            notice: 'Rappel envoyé.',
+            notice: t('depenses.reminder_sent'),
         });
     }
 
     deleteExpense(event) {
-        const title = event.currentTarget.dataset.title || 'cette dépense';
+        const title = event.currentTarget.dataset.title || t('depenses.fallback_title');
         // Suppression irréversible : elle se confirme, comme toute action destructive de l'app.
-        if (!window.confirm(`Supprimer « ${title} » ? Cette action est définitive.`)) return;
+        if (!window.confirm(t('depenses.confirm_delete', { title }))) return;
 
         const id = event.currentTarget.dataset.expenseId;
         this._send('DELETE', `/api/expenses/${id}`, null, {
             event,
-            notice: 'Dépense supprimée.',
+            notice: t('depenses.deleted'),
         });
     }
 

@@ -122,11 +122,11 @@ final class WebReviewWave2Test extends WebTestCase
 
         $generic = $twig->render('@Twig/Exception/error.html.twig', ['status_code' => 500, 'status_text' => 'Internal Server Error']);
         self::assertStringContainsString('Une erreur est survenue', $generic);
-        self::assertStringContainsString('Retour à l\'accueil', $generic);
+        self::assertStringContainsString('Retour à l&#039;accueil', $generic);
 
         $notFound = $twig->render('@Twig/Exception/error404.html.twig', ['status_code' => 404, 'status_text' => 'Not Found']);
         self::assertStringContainsString('Page introuvable', $notFound);
-        self::assertStringContainsString('Retour à l\'accueil', $notFound);
+        self::assertStringContainsString('Retour à l&#039;accueil', $notFound);
     }
 
     // ───────────────────────── 6.10 — créer une seconde famille ─────────────────────────
@@ -216,7 +216,7 @@ final class WebReviewWave2Test extends WebTestCase
 
         // Le champ de saisie demande un code, plus un UUID à deviner.
         $html = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('Code de partage de l\'autre famille', $html);
+        self::assertStringContainsString('Code de partage de l&#039;autre famille', $html);
         self::assertStringNotContainsString('UUID de la famille', $html);
     }
 

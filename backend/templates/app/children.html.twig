@@ -1,17 +1,17 @@
 {% extends 'app/shell.html.twig' %}
-{% block title %}Enfants · CoParentPlanner{% endblock %}
+{% block title %}{{ 'web.children.page_title'|trans }}{% endblock %}
 {% set nav_active = 'children' %}
 
 {% block main %}
 <header class="main__header">
     <div>
-        <div class="eyebrow">Famille</div>
-        <h1>Enfants</h1>
+        <div class="eyebrow">{{ 'web.children.eyebrow'|trans }}</div>
+        <h1>{{ 'web.children.title'|trans }}</h1>
     </div>
 </header>
 
 {% if forbidden %}
-    <section class="card"><p class="empty-state">Vous n'avez pas accès aux profils enfants de cette famille.</p></section>
+    <section class="card"><p class="empty-state">{{ 'web.children.forbidden'|trans }}</p></section>
 {% else %}
 <div class="children" data-controller="children" data-children-family-id-value="{{ family.id }}">
     <p class="form-error" data-children-target="error" role="alert" hidden></p>
@@ -27,19 +27,19 @@
                     <span class="child-card__name">{{ c.firstName }}</span>
                 </a>
             {% else %}
-                <p class="empty-state">Aucun enfant pour le moment.</p>
+                <p class="empty-state">{{ 'web.children.list.empty'|trans }}</p>
             {% endfor %}
 
             {% if canManage %}
             <details class="create-panel create-panel--block">
                 <summary class="create-panel__cta">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    Ajouter un enfant
+                    {{ 'web.children.create.cta'|trans }}
                 </summary>
                 <form data-action="submit->children#createChild" class="create-panel__form">
-                    <div class="field"><label for="nc-name">Prénom</label><input id="nc-name" name="firstName" required></div>
-                    <div class="field"><label for="nc-birth">Date de naissance</label><input id="nc-birth" name="birthDate" type="date"></div>
-                    <button class="btn btn--primary btn--block" type="submit">Créer</button>
+                    <div class="field"><label for="nc-name">{{ 'web.children.field.first_name'|trans }}</label><input id="nc-name" name="firstName" required></div>
+                    <div class="field"><label for="nc-birth">{{ 'web.children.field.birth_date'|trans }}</label><input id="nc-birth" name="birthDate" type="date"></div>
+                    <button class="btn btn--primary btn--block" type="submit">{{ 'web.children.create.submit'|trans }}</button>
                 </form>
             </details>
             {% endif %}
@@ -51,7 +51,7 @@
             {# Une famille neuve n'a aucun enfant : demander d'en « sélectionner » un envoyait
                chercher ce qui n'existe pas (liste de finition de la revue web). #}
             <div class="card"><p class="empty-state">
-                {{ children|length ? 'Sélectionnez un enfant.' : "Aucun enfant enregistré pour l'instant." }}
+                {{ children|length ? 'web.children.detail.select_child'|trans : 'web.children.detail.no_child'|trans }}
             </p></div>
         {% else %}
             {% set child = detail.child %}
@@ -67,7 +67,7 @@
                 <div>
                     <h2 class="child-head__name">{{ child.firstName }}</h2>
                     <p class="child-head__meta">
-                        {% if detail.age is not null %}{{ detail.age }} an{{ detail.age > 1 ? 's' }}{% endif %}
+                        {% if detail.age is not null %}{{ 'web.children.detail.age'|trans({age: detail.age}) }}{% endif %}
                         {% if child.schoolLabel %} · {{ child.schoolLabel }}{% endif %}
                     </p>
                 </div>
@@ -79,29 +79,29 @@
                 {% if canManage %}
                 <form data-action="submit->children#updateChild" data-child-id="{{ child.id }}" class="child-edit">
                     <div class="grid-2">
-                        <div class="field"><label>Prénom<input name="firstName" value="{{ child.firstName }}"></label></div>
-                        <div class="field"><label>Couleur<input name="color" type="color" value="{{ child.color }}"></label></div>
-                        <div class="field"><label>Date de naissance<input name="birthDate" type="date" value="{{ child.birthDate ? child.birthDate|date('Y-m-d') }}"></label></div>
-                        <div class="field"><label>Niveau / établissement<input name="schoolLabel" value="{{ child.schoolLabel }}"></label></div>
+                        <div class="field"><label>{{ 'web.children.field.first_name'|trans }}<input name="firstName" value="{{ child.firstName }}"></label></div>
+                        <div class="field"><label>{{ 'web.children.field.color'|trans }}<input name="color" type="color" value="{{ child.color }}"></label></div>
+                        <div class="field"><label>{{ 'web.children.field.birth_date'|trans }}<input name="birthDate" type="date" value="{{ child.birthDate ? child.birthDate|date('Y-m-d') }}"></label></div>
+                        <div class="field"><label>{{ 'web.children.field.school_label'|trans }}<input name="schoolLabel" value="{{ child.schoolLabel }}"></label></div>
                     </div>
 
-                    <div class="eyebrow">Informations pratiques</div>
+                    <div class="eyebrow">{{ 'web.children.info.eyebrow'|trans }}</div>
                     <div data-children-target="infoRows">
                         {% for item in child.info %}
                         <div class="info-row">
-                            <input name="info_label[]" value="{{ item.label }}" placeholder="Libellé">
-                            <input name="info_value[]" value="{{ item.value }}" placeholder="Valeur">
+                            <input name="info_label[]" value="{{ item.label }}" placeholder="{{ 'web.children.info.label_placeholder'|trans }}">
+                            <input name="info_value[]" value="{{ item.value }}" placeholder="{{ 'web.children.info.value_placeholder'|trans }}">
                         </div>
                         {% endfor %}
                         <div class="info-row">
-                            <input name="info_label[]" placeholder="Libellé">
-                            <input name="info_value[]" placeholder="Valeur">
+                            <input name="info_label[]" placeholder="{{ 'web.children.info.label_placeholder'|trans }}">
+                            <input name="info_value[]" placeholder="{{ 'web.children.info.value_placeholder'|trans }}">
                         </div>
                     </div>
-                    <button class="btn btn--ghost" type="button" data-action="children#addInfoRow">+ Ligne</button>
+                    <button class="btn btn--ghost" type="button" data-action="children#addInfoRow">{{ 'web.children.info.add_row'|trans }}</button>
                     <div class="child-edit__actions">
-                        <button class="btn btn--primary" type="submit">Enregistrer</button>
-                        <button class="btn btn--ghost btn--danger" type="button" data-action="children#deleteChild" data-child-id="{{ child.id }}">Supprimer le profil</button>
+                        <button class="btn btn--primary" type="submit">{{ 'web.common.action.save'|trans }}</button>
+                        <button class="btn btn--ghost btn--danger" type="button" data-action="children#deleteChild" data-child-id="{{ child.id }}">{{ 'web.children.action.delete_profile'|trans }}</button>
                     </div>
                 </form>
                 {% else %}
@@ -115,14 +115,14 @@
 
             {# ---- Accès & droits ---- #}
             <section class="card">
-                <div class="eyebrow">Accès &amp; droits</div>
+                <div class="eyebrow">{{ 'web.children.access.eyebrow'|trans }}</div>
                 <ul class="access-list">
                     {% for entry in detail.access %}
                     <li>
                         <span class="avatar avatar--34" style="background: {{ entry.displayColor ?: '#C2643D' }}">{{ entry.name|first|upper }}</span>
-                        <span class="access-list__name">{{ entry.name }}{{ entry.isOwnProfile ? ' · son profil' }}</span>
+                        <span class="access-list__name">{{ entry.isOwnProfile ? 'web.children.access.own_profile'|trans({name: entry.name}) : entry.name }}</span>
                         <span class="access-list__role">{{ roleLabel[entry.role] ?? entry.role }}</span>
-                        <span class="access-list__level access-list__level--{{ entry.level == 'edit' ? 'edit' : 'view' }}">{{ entry.level == 'edit' ? 'Édition' : 'Lecture' }}</span>
+                        <span class="access-list__level access-list__level--{{ entry.level == 'edit' ? 'edit' : 'view' }}">{{ entry.level == 'edit' ? rightLevelLabel.edit : rightLevelLabel.view }}</span>
                     </li>
                     {% endfor %}
                 </ul>
@@ -131,11 +131,11 @@
 
             {# ---- Notes (temps réel via Mercure) ---- #}
             <section class="card child-detail-notes">
-                <div class="eyebrow">Notes</div>
+                <div class="eyebrow">{{ 'web.children.notes.eyebrow'|trans }}</div>
                 {% if canEditNotes %}
                 <form data-action="submit->children#addNote" data-child-id="{{ child.id }}" class="note-form">
-                    <textarea name="text" rows="2" placeholder="Ajouter une note…" required></textarea>
-                    <button class="btn btn--primary" type="submit">Publier</button>
+                    <textarea name="text" rows="2" placeholder="{{ 'web.children.notes.placeholder'|trans }}" required></textarea>
+                    <button class="btn btn--primary" type="submit">{{ 'web.children.notes.submit'|trans }}</button>
                 </form>
                 {% endif %}
 

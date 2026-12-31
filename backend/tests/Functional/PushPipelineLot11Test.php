@@ -36,9 +36,9 @@ use App\Service\Notification\Push\PushDeliveryException;
 use App\Service\Notification\Push\PushResult;
 use App\Service\Notification\Push\PushSender;
 use App\Tests\Support\FakePushSender;
+use App\Tests\Support\QueuedMessagesTrait;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * Lot 11 — canal push dans le pipeline du Lot 7 : opt-in par catégorie, découplage e-mail/push,
@@ -48,6 +48,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  */
 final class PushPipelineLot11Test extends ApiAuthTestCase
 {
+    use QueuedMessagesTrait;
+
     private function fake(): FakePushSender
     {
         // Résolu par l'interface : le fake n'existe que dans le conteneur `test`.
@@ -111,38 +113,16 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
         $this->em()->flush();
     }
 
-    private function transport(): InMemoryTransport
-    {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return $transport;
-    }
-
     /** @return list<SendPushNotification> */
     private function pushMessages(): array
     {
-        $out = [];
-        foreach ($this->transport()->getSent() as $envelope) {
-            if ($envelope->getMessage() instanceof SendPushNotification) {
-                $out[] = $envelope->getMessage();
-            }
-        }
-
-        return $out;
+        return self::queuedMessages(SendPushNotification::class);
     }
 
     /** @return list<SendNotification> */
     private function emailMessages(): array
     {
-        $out = [];
-        foreach ($this->transport()->getSent() as $envelope) {
-            if ($envelope->getMessage() instanceof SendNotification) {
-                $out[] = $envelope->getMessage();
-            }
-        }
-
-        return $out;
+        return self::queuedMessages(SendNotification::class);
     }
 
     private function deviceStatus(DeviceToken $device): DeviceTokenStatus
@@ -347,12 +327,8 @@ final class PushPipelineLot11Test extends ApiAuthTestCase
         $this->handler()($this->message($recipient, $family));
 
         self::assertSame([], $this->fake()->sent);
-        $deferred = null;
-        foreach ($this->transport()->getSent() as $envelope) {
-            if ($envelope->getMessage() instanceof SendPushNotification) {
-                $deferred = $envelope;
-            }
-        }
+        $envelopes = self::queuedEnvelopes(SendPushNotification::class);
+        $deferred = end($envelopes) ?: null;
         self::assertNotNull($deferred);
         $message = $deferred->getMessage();
         self::assertInstanceOf(SendPushNotification::class, $message);

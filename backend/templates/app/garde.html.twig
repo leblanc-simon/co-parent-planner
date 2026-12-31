@@ -27,6 +27,11 @@
            transmet plus non plus le pattern dans ce cas — double garde. #}
         {% if pattern|default(false) %}<p class="main__subtitle">{{ rhythmLabel[pattern.kind.value] ?? '' }}{% if pattern.handoverTime %} · échange à {{ pattern.handoverTime }}{% endif %}</p>{% endif %}
     </div>
+    {% if canView|default(false) and not intact %}
+    <div class="main__header-actions">
+        <a class="btn btn--ghost" href="{{ path('app_holiday_plans') }}">{{ 'holiday_plan.title'|trans }}</a>
+    </div>
+    {% endif %}
 </header>
 
 {% if intact %}
@@ -246,14 +251,14 @@
                 {% for h in holidays %}
                 <div class="garde-special__item">
                     <div class="garde-special__head">
-                        <span class="garde-special__title">{{ h.label }}</span>
+                        <a class="garde-special__title" href="{{ path('app_holiday_plan', { id: h.id }) }}">{{ h.label }}</a>
                         <span class="garde-special__dates">{{ h.startDate|date('d/m/Y') }}→{{ h.endDate|date('d/m/Y') }}</span>
                     </div>
                     <div class="garde-special__rule">
                         {% if h.rule %}
-                            {{ holidayRuleLabel[h.rule.kind.value] ?? h.rule.kind.value }}
+                            {{ ('holiday_plan.rule.' ~ h.rule.kind.value)|trans }}
                         {% else %}
-                            <span class="garde-special__norule">Aucune règle de partage — le rythme habituel s'applique</span>
+                            <span class="garde-special__norule">{{ 'holiday_plan.no_rule'|trans }}</span>
                         {% endif %}
                     </div>
                 </div>

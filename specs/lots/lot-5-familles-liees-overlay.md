@@ -281,11 +281,15 @@ function canUseOverlay(viewer: Membership(A), familyA, familyB_id) -> bool|error
     if link is null or link.status != 'active':
         return 422  # /errors/overlay-link-invalid (sans révéler l'existence de B)
 
+    # 4. Le lecteur est aussi membre actif de B, avec agenda:view dans B (décision PO 2026-12-22)
+    if not membership(viewer.user, familyB_id) allows agenda:view: return 422  # même erreur
+
     return true
 ```
 
 Notes :
-- **Rôle parent** : `agenda` forcé `edit` ⇒ `view` satisfait, donc parent toujours habilité (si lien actif).
+- **Membre des deux familles** (décision PO du 2026-12-22, `OverlayAccess`) : le lien unit deux familles entières, mais un ex-conjoint membre d'une seule n'a ni toggle, ni événements, ni pastilles. L'API l'annonce par `FamilyLink.overlayAvailable`. Le lien reste visible dans les Réglages pour qui a `family_settings` : il faut pouvoir le rompre.
+- **Rôle parent** : `agenda` forcé `edit` ⇒ `view` satisfait dans sa famille ; la condition d'appartenance à l'autre famille s'applique aussi à lui.
 - **Beau-parent** : selon `Right(agenda)` accordé (`view`/`edit`/`none`). `none` ⇒ refus.
 - **Enfant** : `agenda` ∈ `{view, none}` ; `view` ⇒ peut lire l'overlay (RO), `none` ⇒ refus. L'enfant n'a **jamais** d'accès `expenses` ni d'édition de structure (invariant) — sans objet ici car l'overlay est RO.
 - **Admin** : l'overlay ne requiert pas `family_settings` (la **gestion** du lien le requiert, mais c'est le Lot 1). Un membre non admin habilité agenda peut **activer l'affichage** overlay.

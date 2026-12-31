@@ -16,7 +16,13 @@ ExchangePromoteRequest _$ExchangePromoteRequestFromJson(
   concernedEnd: json['concernedEnd'] as String?,
   assigneeMembershipId: json['assigneeMembershipId'] as String?,
   remindOn: json['remindOn'] as String?,
-  options: ExchangePromoteRequest._read_options(json['options']),
+  options: (json['options'] as List<dynamic>?)
+      ?.map(
+        (e) => ExchangePromoteRequestOptionsItem.fromJson(
+          e as Map<String, dynamic>,
+        ),
+      )
+      .toList(),
   additionalProperties:
       ExchangePromoteRequest._extras(json, 'additionalProperties') == null
       ? const {}
@@ -35,5 +41,5 @@ Map<String, dynamic> _$ExchangePromoteRequestToJson(
   'concernedEnd': ?instance.concernedEnd,
   'assigneeMembershipId': ?instance.assigneeMembershipId,
   'remindOn': ?instance.remindOn,
-  'options': ?ExchangePromoteRequest._write_options(instance.options),
+  'options': ?instance.options?.map((e) => e.toJson()).toList(),
 };

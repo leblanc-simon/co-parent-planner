@@ -9,12 +9,15 @@ import 'package:coparentplanner/features/auth/application/auth_controller.dart';
 import 'package:coparentplanner/features/auth/application/auth_state.dart';
 import 'package:coparentplanner/features/custody/application/current_custody.dart';
 import 'package:coparentplanner/features/family/application/family_context.dart';
+import 'package:coparentplanner/features/members/data/members_repository.dart';
 import 'package:coparentplanner/features/home/shell/home_tab.dart';
 import 'package:coparentplanner/features/home/shell/settings_tab.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
+import '../helpers/mocks.dart';
 import '../helpers/pump.dart';
 
 const _user = UserProfile(
@@ -45,6 +48,7 @@ List<Override> _overrides(
   List<api.Event> events = const [],
   int attention = 0,
   List<api.Exchange> topics = const [],
+  List<api.Exchange> memos = const [],
   CurrentCustody? custody,
 }) => [
   authControllerProvider.overrideWith(() => _AuthStub(auth)),
@@ -61,6 +65,10 @@ List<Override> _overrides(
   // Encart « À suivre » : sujets fournis, sans abonnement temps réel.
   familyExchangesProvider.overrideWith((ref) => topics),
   exchangesListSignalProvider.overrideWith((ref) => const Stream.empty()),
+  // Encart « Mots à noter ».
+  pendingMemosProvider.overrideWith((ref) => memos),
+  memosSignalProvider.overrideWith((ref, watch) => const Stream.empty()),
+  familyMembersProvider.overrideWith((ref) => const <api.Member>[]),
   // Garde du jour de la carte héro : `null` = inconnue, la carte reste neutre
   // (constat C59). Les cas colorés la surchargent avec une valeur.
   currentCustodyProvider.overrideWith((ref) => custody),
@@ -418,5 +426,58 @@ void main() {
     await tester.pump();
 
     expect(find.text('Rien à suivre pour le moment.'), findsOneWidget);
+  });
+
+  testWidgets('Mots à noter : entre « À suivre » et les notes, « Bien noté »', (
+    tester,
+  ) async {
+    final repo = MockExchangesRepository();
+    when(() => repo.acknowledge(any(), any(), any())).thenAnswer((_) async {});
+    await pumpScreen(
+      tester,
+      const HomeTab(),
+      size: const Size(400, 2000),
+      overrides: [
+        ..._overrides(
+          const AuthAuthenticated(_user),
+          separated,
+          memos: [
+            const api.Exchange(
+              id: 'm1',
+              nature: 'memo',
+              body: 'Le doudou est resté chez moi.',
+              authorName: 'Marc',
+              canAcknowledge: true,
+            ),
+          ],
+        ),
+        exchangesRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    await tester.pump();
+
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    final block = find.text('MOTS À NOTER');
+    expect(block, findsOneWidget);
+    expect(find.text('Le doudou est resté chez moi.'), findsOneWidget);
+    expect(top(block), greaterThan(top(find.text('À SUIVRE'))));
+    expect(top(block), lessThan(top(find.text('DERNIÈRES NOTES'))));
+
+    await tester.tap(find.byKey(const ValueKey('home-memo-ack-m1')));
+    await tester.pump();
+    verify(() => repo.acknowledge('u-test', 'f1', 'm1')).called(1);
+  });
+
+  testWidgets('Mots à noter : encart absent quand tout est noté', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const HomeTab(),
+      overrides: _overrides(const AuthAuthenticated(_user), separated),
+    );
+    await tester.pump();
+
+    expect(find.text('MOTS À NOTER'), findsNothing);
   });
 }

@@ -4,6 +4,7 @@ const MAILPIT_API = process.env.MAILPIT_API || 'http://127.0.0.1:8025';
 
 interface MailpitMessage {
   ID: string;
+  Subject: string;
   To: { Address: string }[];
 }
 
@@ -15,7 +16,7 @@ export async function waitForVerificationToken(
   request: APIRequestContext,
   email: string,
 ): Promise<string> {
-  const messageId = await pollForMessage(request, email);
+  const messageId = await pollForMessage(request, email, 'Vérifiez');
   const res = await request.get(`${MAILPIT_API}/api/v1/message/${messageId}`);
   expect(res.ok()).toBeTruthy();
   const body = await res.json();
@@ -33,7 +34,7 @@ export async function waitForInvitationToken(
   request: APIRequestContext,
   email: string,
 ): Promise<string> {
-  const messageId = await pollForMessage(request, email);
+  const messageId = await pollForMessage(request, email, 'rejoindre');
   const res = await request.get(`${MAILPIT_API}/api/v1/message/${messageId}`);
   expect(res.ok()).toBeTruthy();
   const body = await res.json();
@@ -51,7 +52,7 @@ export async function waitForResetToken(
   request: APIRequestContext,
   email: string,
 ): Promise<string> {
-  const messageId = await pollForMessage(request, email);
+  const messageId = await pollForMessage(request, email, 'Réinitialisation');
   const res = await request.get(`${MAILPIT_API}/api/v1/message/${messageId}`);
   expect(res.ok()).toBeTruthy();
   const body = await res.json();
@@ -61,9 +62,15 @@ export async function waitForResetToken(
   return decodeURIComponent(match![1]);
 }
 
+/**
+ * Dernier e-mail adressé à `email` dont l'objet contient `subject`. Un même destinataire en reçoit
+ * plusieurs (vérification, invitation, réinitialisation) : sans l'objet, on lirait le précédent tant
+ * que le worker n'a pas envoyé celui qu'on attend.
+ */
 async function pollForMessage(
   request: APIRequestContext,
   email: string,
+  subject: string,
   attempts = 30,
 ): Promise<string> {
   for (let i = 0; i < attempts; i++) {
@@ -71,8 +78,10 @@ async function pollForMessage(
     if (res.ok()) {
       const data = await res.json();
       const messages: MailpitMessage[] = data.messages || [];
-      const found = messages.find((m) =>
-        m.To?.some((t) => t.Address.toLowerCase() === email.toLowerCase()),
+      const found = messages.find(
+        (m) =>
+          m.Subject.includes(subject) &&
+          m.To?.some((t) => t.Address.toLowerCase() === email.toLowerCase()),
       );
       if (found) return found.ID;
     }

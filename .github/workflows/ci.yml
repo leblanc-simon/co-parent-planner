@@ -46,7 +46,7 @@ jobs:
       DATABASE_URL: 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8'
     steps:
       - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: pdo_pgsql, pgsql, sodium, intl, redis, apcu, mbstring, zip
@@ -100,7 +100,7 @@ jobs:
       # indisponibles » — la suite testait donc un front dégradé (revue 2026-08 C2/C11).
       mercure:
         # Protocole 1.0, version épinglée (cf. infra/docker-compose.yml).
-        image: dunglas/mercure:v1.1.2
+        image: dunglas/mercure:v1.1.10
         env:
           SERVER_NAME: ':80'
           MERCURE_PUBLISHER_JWT_KEY: '!ChangeThisMercureHubJWTSecretKey!'
@@ -132,7 +132,7 @@ jobs:
       MAILPIT_API: 'http://127.0.0.1:8025'
     steps:
       - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: pdo_pgsql, pgsql, sodium, intl, redis, apcu, mbstring, zip
@@ -181,7 +181,7 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable

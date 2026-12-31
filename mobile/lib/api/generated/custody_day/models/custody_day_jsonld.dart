@@ -3,6 +3,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../accept_invitation_request/models/accept_invitation_request_family_resource_jsonld_context.dart';
+import 'custody_day_jsonld_segments_item.dart';
 
 part 'custody_day_jsonld.g.dart';
 
@@ -73,7 +74,7 @@ class CustodyDayJsonld {
   /// échange partiel est encadré par le rythme. `parent` est le membership, `source` l'origine
   /// (`base`/`holiday`/`exception`) de la tranche.
   @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final List<Map<String, String?>>? segments;
+  final List<CustodyDayJsonldSegmentsItem>? segments;
 
   static const _knownKeys = <String>{
     "@context",
@@ -114,10 +115,10 @@ class CustodyDayJsonld {
 
   static Object? _write_source(String value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

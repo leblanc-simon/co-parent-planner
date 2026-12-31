@@ -80,6 +80,17 @@ email:
             # `{household}` est « Sophie » ou « Sophie et Bob » selon l'association parent ↔
             # beau-parent, composée par `Household` à partir du catalogue (`household.pair`).
             body_day: "Le {date} est désormais chez {household}. Consultez le planning dans l'application."
+        # Planning des vacances : sujets génériques — ni le mot d'accompagnement ni une contrainte
+        # ne partent dans un e-mail. `{title}` est le nom de la période, `{author}` l'autre parent.
+        holiday_plan_proposed:
+            subject: "{author} vous propose un planning pour « {title} »"
+            body: "{author} vous a envoyé une proposition de planning pour « {title} ». Ouvrez l'application pour la lire, l'accepter ou y répondre."
+        holiday_plan_accepted:
+            subject: "Planning accepté pour « {title} »"
+            body: "{author} a accepté votre proposition pour « {title} ». Le planning est appliqué au calendrier de garde."
+        holiday_plan_closed:
+            subject: "Discussion close pour « {title} »"
+            body: "{author} a clos la discussion sur le planning de « {title} » sans accord. Le planning en vigueur ne change pas."
         # Dépenses (Lot 10). Le modèle et l'API parlent d'état `settled` (clé stable, non traduite) ;
         # l'utilisateur, lui, lit « réglée » — le cdc §2.9 disait « remboursée ». L'écart de
         # vocabulaire tient donc dans ce catalogue, jamais dans le code ni dans le contrat.
@@ -141,6 +152,15 @@ push:
         custody_changed:
             title: "Planning de garde modifié"
             body: "Consultez le nouveau planning"
+        holiday_plan_proposed:
+            title: "Proposition de planning"
+            body: "Un planning vous est proposé pour « {title} »"
+        holiday_plan_accepted:
+            title: "Planning accepté"
+            body: "Votre proposition pour « {title} » est acceptée"
+        holiday_plan_closed:
+            title: "Discussion close"
+            body: "La discussion sur « {title} » est close sans accord"
         expense_added:
             title: "Nouvelle dépense"
             body: "« {title} » ajoutée aux comptes partagés"
@@ -273,6 +293,19 @@ custody:
         holidays_settings_required: "Zone scolaire et académie requises pour l'import (réglages famille)."
         rule_kind_invalid: 'Genre de règle de vacances invalide.'
         rule_params_invalid: 'Les paramètres de la règle de vacances sont invalides.'
+        plan_handover_out_of_range: 'Un passage doit tomber pendant la période de vacances, avant son dernier jour.'
+        constraint_label_invalid: 'Le libellé de la contrainte doit compter entre 1 et 120 caractères.'
+        constraint_kind_invalid: 'Nature de contrainte invalide.'
+        constraint_out_of_period: 'La contrainte doit tomber, au moins en partie, pendant la période de vacances.'
+        constraint_child_invalid: "L'enfant de la contrainte doit appartenir à la famille."
+        plan_in_discussion: 'Une proposition est en cours pour cette période : acceptez-la ou clôturez la discussion avant d''appliquer un planning.'
+        plan_own_version: 'Vous ne pouvez pas accepter votre propre proposition : c''est à l''autre parent de répondre.'
+        plan_no_discussion: 'Aucune proposition n''est en cours pour cette période.'
+        plan_version_outdated: 'La proposition a changé entre-temps. Rechargez la page pour voir la dernière version.'
+        plan_other_parent_missing: 'L''autre parent du rythme n''est pas un membre actif : appliquez le planning directement.'
+        plan_note_too_long: 'Le mot d''accompagnement ne doit pas dépasser 500 caractères.'
+        plan_period_past: 'Cette période est terminée.'
+        plan_pattern_required: 'Définissez le rythme de garde avant de planifier les vacances.'
     holidays:
         past: '{count, plural, one {# période passée} other {# périodes passées}}'
 
@@ -456,6 +489,157 @@ idempotency:
 nav:
     messages: 'Messages'
 
+holiday_plan:
+    title: 'Planning des vacances'
+    eyebrow: 'Garde'
+    intact: 'Toute la famille est réunie — pas de planning de garde.'
+    no_access: "Vous n'avez pas accès au planning de garde de cette famille."
+    back_to_custody: 'Retour au calendrier'
+    back_to_list: 'Toutes les vacances'
+    school_holidays: 'Vacances scolaires'
+    no_rule: 'Aucune règle de partage — le rythme habituel s''applique'
+    settings:
+        intro: 'Importez le calendrier officiel ou saisissez une période, puis appliquez-lui une règle de partage.'
+        import: 'Importer les vacances officielles'
+        label: 'Libellé de la période'
+        label_placeholder: 'Libellé'
+        start: 'Date de début'
+        end: 'Date de fin'
+        add: 'Ajouter une période'
+        starting_with: 'à partir de'
+        rule: 'Règle de partage'
+        rule_parent: 'Parent chez qui la règle commence'
+        apply: 'Appliquer'
+        customize: 'Personnaliser'
+    range: '{start} → {end}'
+    counts: '{nameA} {countA, plural, one {# jour} other {# jours}} · {nameB} {countB, plural, one {# jour} other {# jours}}'
+    state:
+        to_plan: 'À planifier'
+        planned: 'Planifié'
+        past: 'Terminé'
+        awaiting_me: 'Votre réponse est attendue'
+        awaiting_other: 'En attente de {name}'
+    proposal:
+        title: 'Proposition en cours'
+        intro: 'Rien n''est appliqué tant que la proposition n''est pas acceptée : le planning en vigueur reste celui du calendrier.'
+        version: 'Version {number}'
+        by: 'envoyée par {name}'
+        by_me: 'envoyée par vous'
+        by_former: 'envoyée par un ancien membre'
+        changes_since: 'Ce qui change par rapport à la version précédente'
+        same_as_previous: 'Même répartition que la version précédente.'
+        accept: 'Accepter ce planning'
+        accept_confirm: 'Accepter ce planning pour {label} ? Il sera appliqué au calendrier de garde.'
+        accepted: 'Planning accepté — le calendrier de la période est recalculé.'
+        reply: 'Modifier et répondre'
+        amend: 'Corriger ma proposition'
+        close: 'Clore sans accord'
+        close_confirm: 'Clore la discussion sans accord ? Le planning en vigueur ne changera pas.'
+        closed: 'Discussion close. Le planning en vigueur n''a pas changé.'
+        propose: 'Proposer à {name}'
+        send_reply: 'Envoyer à {name}'
+        sent: 'Proposition envoyée à {name}.'
+        note_label: 'Un mot pour {name} (facultatif)'
+        note_placeholder: 'Pourquoi ce planning, ce qui reste ouvert…'
+    rule:
+        alternating_weeks: 'Une semaine sur deux'
+        split_50_50: 'Moitié / moitié'
+        fixed_parent: 'Toujours chez le même parent'
+        eve_alternating: 'Réveillons en alternance'
+        custom: 'Répartition personnalisée'
+        planned: 'Planning personnalisé'
+    template:
+        split_50_50: 'Moitié-moitié'
+        fortnights: 'Quinzaines'
+        alternating_weeks: 'Semaines alternées'
+        by_month: 'Mois par mois'
+        fixed_parent: 'Un seul parent'
+        bespoke: 'Sur mesure'
+    list:
+        answer: 'Répondre'
+        intro: 'Choisissez un modèle pour chaque période, puis ajustez les passages. Un planning de vacances ne compte pas comme un échange de garde.'
+        empty: 'Aucune période de vacances à venir.'
+        import_hint: 'Les périodes officielles s''importent depuis Paramètres › Rythme de garde.'
+        settings_link: 'Ouvrir les paramètres de garde'
+        default_rhythm: 'Le rythme habituel s''applique'
+        plan: 'Planifier'
+        view: 'Voir'
+        past: '{count, plural, one {# période passée} other {# périodes passées}}'
+    read:
+        in_force: 'Planning en vigueur'
+        none: 'Aucun planning pour cette période : le rythme habituel s''applique.'
+        past: 'Cette période est terminée : son planning ne peut plus être modifié.'
+        no_pattern: 'Définissez d''abord le rythme de garde : il fixe les deux parents et l''heure habituelle de passage.'
+        edit: 'Modifier le planning'
+        plan: 'Planifier cette période'
+    constraint:
+        title: 'Contraintes à prendre en compte'
+        intro: 'Un camp, un mariage, un séjour : notez-les ici pour les avoir sous les yeux en planifiant. Une contrainte ne modifie pas la garde.'
+        empty: 'Aucune contrainte notée pour cette période.'
+        whole_family: 'Toute la famille'
+        a_child: 'Un enfant'
+        kind:
+            stay: 'Séjour ou camp'
+            event: 'Événement'
+            other: 'Autre'
+        by: 'noté par {name}'
+        by_former: 'noté par un ancien membre'
+        needs_custody: '{name} souhaite avoir les enfants à ces dates'
+        conflict: '{single, select, yes {Conflit : le {start}, les enfants sont chez {name}.} other {Conflit : du {start} au {end}, les enfants sont chez {name}.}}'
+        band: '{conflict, select, yes {Conflit · {label} · {start} → {end}} other {{label} · {start} → {end}}}'
+        add_title: 'Noter une contrainte'
+        label: 'Libellé'
+        label_placeholder: 'Mariage, camp d''été…'
+        kind_label: 'Nature'
+        who: 'Concerne'
+        start: 'Du'
+        end: 'Au'
+        needs_custody_label: 'Je souhaite avoir les enfants à ces dates'
+        health_warning: 'Ne saisissez aucune information de santé (allergies, traitements, diagnostics…).'
+        add: 'Ajouter la contrainte'
+        remove: 'Retirer'
+        remove_label: 'Retirer la contrainte « {label} »'
+        remove_confirm: 'Retirer cette contrainte ?'
+        added: 'Contrainte ajoutée.'
+        removed: 'Contrainte retirée.'
+        writers_only: 'Seuls les deux parents du rythme de garde peuvent noter une contrainte.'
+    editor:
+        subtitle: 'Du {start} au {end} · {days, plural, one {# jour} other {# jours}}'
+        unsaved: 'Aperçu · rien n''est appliqué tant que vous ne validez pas'
+        templates: 'Modèle de départ'
+        starts_with: 'Commence chez'
+        handover_day: 'passages le'
+        handover_time: 'à'
+        family_time: 'heure habituelle ({time})'
+        choose_template: 'Choisissez un modèle pour pré-remplir le planning. Vous pourrez ensuite déplacer, ajouter ou retirer des passages.'
+        custody_row: 'Garde'
+        segment: '{name} · {start} → {end}'
+        exceptions_row: 'Exceptions'
+        exception: 'Exception du {start} au {end}'
+        exceptions_hint: 'Une exception reste prioritaire sur le planning de vacances. Elle se gère depuis le calendrier.'
+        handovers: 'Passages'
+        handover_date: 'Date du passage'
+        handover_hour: 'Heure du passage'
+        direction: '{from} → {to}'
+        locked: 'Passage déjà passé'
+        remove: 'Retirer'
+        remove_label: 'Retirer le passage du {date}'
+        add: 'Ajouter un passage'
+        refresh: 'Mettre à jour l''aperçu'
+        drag_hint: 'Vous pouvez aussi faire glisser une limite sur la frise.'
+        no_handover: 'Aucun passage : toute la période chez {name}.'
+        count_label: '{count, plural, one {# jour} other {# jours}}'
+        handover_count: 'Passages'
+        changes: 'Ce qui change par rapport au planning actuel'
+        change: '{start} → {end} : chez {to} au lieu de {from}'
+        change_day: '{start} : chez {to} au lieu de {from}'
+        no_change: 'Identique au planning actuel.'
+        apply: 'Appliquer ce planning'
+        apply_direct: 'Appliquer sans proposition'
+        apply_confirm: 'Appliquer ce planning aux {label} ? Le calendrier de la période sera recalculé.'
+        applied: 'Planning appliqué — le calendrier de la période est recalculé.'
+        cancel: 'Annuler'
+
 messages:
     title: 'Messages'
     eyebrow: 'Coordination'
@@ -592,6 +776,9 @@ home:
         title: "À suivre"
         all: "Tous les sujets →"
         empty: "Rien à suivre pour le moment."
+    memos:
+        title: "Mots à noter"
+        all: "Tous les mots →"
 
 horizon:
     overdue: 'En retard'
@@ -602,5 +789,13 @@ horizon:
 
 format:
     today: "Aujourd'hui"
+    weekday:
+        '0': 'dimanche'
+        '1': 'lundi'
+        '2': 'mardi'
+        '3': 'mercredi'
+        '4': 'jeudi'
+        '5': 'vendredi'
+        '6': 'samedi'
     yesterday: 'Hier'
     relative_future: '{months, plural, =0 {dans {days, plural, one {# jour} other {# jours}}} one {dans # mois} other {dans # mois}}'

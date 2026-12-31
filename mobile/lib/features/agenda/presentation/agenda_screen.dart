@@ -973,7 +973,9 @@ class _EventFormState extends ConsumerState<_EventForm> {
     final children = ref
         .watch(familyChildrenProvider)
         .maybeWhen(data: (c) => c, orElse: () => const <api.Child>[]);
-    _responsibleId ??= members.isNotEmpty ? members.first.id : null;
+    // Par défaut, la personne qui ajoute l'événement ; à défaut (compte enfant), le premier adulte.
+    _responsibleId ??=
+        (members.where((m) => m.self).firstOrNull ?? members.firstOrNull)?.id;
 
     return SafeArea(
       child: Padding(

@@ -11,6 +11,7 @@ use App\Entity\Exchange;
 use App\Entity\Family;
 use App\Entity\Membership;
 use App\Entity\Message;
+use App\Entity\Right;
 use App\Entity\User;
 use App\Enum\CustodyDaySource;
 use App\Enum\CustodyPatternKind;
@@ -19,6 +20,8 @@ use App\Enum\ExchangeType;
 use App\Enum\FamilyType;
 use App\Enum\MembershipRole;
 use App\Enum\MembershipStatus;
+use App\Enum\RightDomain;
+use App\Enum\RightLevel;
 use App\Enum\UserStatus;
 use App\Repository\ExchangeReadRepository;
 use App\Repository\MessageRepository;
@@ -457,6 +460,30 @@ final class WebFinishingTouchesTest extends WebTestCase
         $texts = $options->each(static fn ($node): string => trim($node->text()));
         self::assertContains('Alice Web', $texts, 'le parent est nommé seul');
         self::assertContains('Bob Martin · conjoint·e de Alice Web', $texts);
+        self::assertSame('Alice Web', trim($crawler->filter('#a-resp option[selected]')->text()));
+    }
+
+    /** Le responsable présélectionné est la personne connectée, pas le premier de la liste. */
+    public function testAgendaResponsibleDefaultsToTheViewer(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $user = $this->createUser();
+        $this->seedPartnerOf($user);
+        $step = $this->em()->getRepository(User::class)->findOneBy(['email' => 'web-step@example.com']);
+        self::assertInstanceOf(User::class, $step);
+        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertInstanceOf(UserPasswordHasherInterface::class, $hasher);
+        $step->setPasswordHash($hasher->hashPassword($step, self::PASSWORD));
+        $membership = $this->em()->getRepository(Membership::class)->findOneBy(['user' => $step]);
+        self::assertInstanceOf(Membership::class, $membership);
+        $this->em()->persist($membership->addRight(new Right(RightDomain::Agenda, RightLevel::Edit)));
+        $this->em()->flush();
+        $this->login($client, 'web-step@example.com');
+
+        $selected = $client->request('GET', '/agenda')->filter('#a-resp option[selected]');
+        self::assertCount(1, $selected);
+        self::assertStringStartsWith('Bob Martin', trim($selected->text()));
     }
 
     /** Beau-parent actif associé au parent de [$user] (évolution E1). */
@@ -583,12 +610,12 @@ final class WebFinishingTouchesTest extends WebTestCase
         $em->flush();
     }
 
-    private function login(KernelBrowser $client): void
+    private function login(KernelBrowser $client, string $email = 'web@example.com'): void
     {
         $client->request('POST', '/api/auth/login', server: [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-        ], content: json_encode(['email' => 'web@example.com', 'password' => self::PASSWORD], \JSON_THROW_ON_ERROR));
+        ], content: json_encode(['email' => $email, 'password' => self::PASSWORD], \JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
     }
 }

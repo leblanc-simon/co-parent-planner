@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Planning des vacances</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Maquette statique (données fictives) de specs/planning-vacances-2026-12.md.
+   Tokens repris de backend/assets/styles/app.css ; CSS imbriqué natif. */
+:root {
+    --app-bg: #E5E0D6;
+    --surface: #F4F1EA;
+    --card: #FFFFFF;
+    --ink: #292621;
+    --ink-2: #544E45;
+    --muted: #857E71;
+    --line: #E3DCCF;
+    --sidebar: #2B2722;
+    --accent: #C2643D;
+    --accent-strong: #A8512B;
+    --accent-soft: #FBF4EE;
+    --positive: #2E7D71;
+    --positive-soft: #DCECE8;
+    --linked: #9C6FB0;
+    --linked-soft: #EFE6F4;
+    --warn: #C99A3F;
+    --warn-soft: #F6EDDA;
+    --danger: #C75D5D;
+    --danger-soft: #F6E3E3;
+    --slot-a: #C2643D;
+    --slot-a-soft: #F6E7DE;
+    --slot-a-ink: #A8512B;
+    --slot-b: #2E7D71;
+    --slot-b-soft: #DCECE8;
+    --slot-b-ink: #226B60;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--app-bg);
+    color: var(--ink);
+    font: 400 14px/1.5 "Hanken Grotesk", system-ui, sans-serif;
+}
+
+.shell {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    max-width: 1320px;
+    min-height: 100vh;
+    margin: 0 auto;
+
+    @media (max-width: 900px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.sidebar {
+    padding: 28px 18px;
+    background: var(--sidebar);
+    color: #CFC7B8;
+
+    .sidebar__brand {
+        margin: 0 0 28px 10px;
+        color: #fff;
+        font: 600 18px "Bricolage Grotesque", sans-serif;
+    }
+
+    .sidebar__item {
+        display: block;
+        padding: 9px 12px;
+        border-radius: 10px;
+
+        &.sidebar__item--active {
+            background: rgba(255, 255, 255, .09);
+            color: #fff;
+        }
+    }
+
+    @media (max-width: 900px) {
+        display: none;
+    }
+}
+
+.main {
+    padding: 32px 36px 64px;
+    background: var(--surface);
+
+    .main__crumb {
+        margin: 0 0 4px;
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    .main__title {
+        margin: 0 0 6px;
+        font: 600 28px/1.2 "Bricolage Grotesque", sans-serif;
+    }
+
+    .main__note {
+        max-width: 70ch;
+        margin: 0 0 8px;
+        color: var(--ink-2);
+    }
+
+    @media (max-width: 640px) {
+        padding: 20px 16px 48px;
+    }
+}
+
+.screen {
+    margin-top: 36px;
+
+    .screen__label {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 0 0 12px;
+        font: 600 17px "Bricolage Grotesque", sans-serif;
+    }
+
+    .screen__num {
+        display: inline-grid;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #fff;
+        font: 600 12px "Hanken Grotesk", sans-serif;
+        place-items: center;
+    }
+
+    .screen__hint {
+        color: var(--muted);
+        font: 400 13px "Hanken Grotesk", sans-serif;
+    }
+}
+
+.card {
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+
+    .card__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        margin-bottom: 16px;
+    }
+
+    .card__title {
+        margin: 0;
+        font: 600 18px "Bricolage Grotesque", sans-serif;
+    }
+
+    .card__sub {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+    }
+}
+
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &.badge--ok { background: var(--positive-soft); color: var(--slot-b-ink); }
+    &.badge--wait { background: var(--warn-soft); color: #7A5A1A; }
+    &.badge--a { background: var(--slot-a-soft); color: var(--slot-a-ink); }
+    &.badge--b { background: var(--slot-b-soft); color: var(--slot-b-ink); }
+}
+
+.btn {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 13px "Hanken Grotesk", sans-serif;
+    cursor: pointer;
+
+    &:hover { border-color: var(--muted); }
+
+    &.btn--primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+
+        &:hover { background: var(--accent-strong); }
+    }
+
+    &.btn--quiet {
+        border-color: transparent;
+        background: transparent;
+        color: var(--ink-2);
+    }
+
+    &.btn--small { padding: 5px 10px; font-size: 12px; }
+}
+
+.field {
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--ink);
+    font: 400 13px "Hanken Grotesk", sans-serif;
+}
+
+/* ① Liste des périodes */
+.periods {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .periods__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 0;
+        border-top: 1px solid var(--line);
+
+        &:first-child { border-top: 0; padding-top: 0; }
+        &:last-child { padding-bottom: 0; }
+
+        @media (max-width: 640px) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+        }
+    }
+
+    .periods__name { font-weight: 600; }
+    .periods__meta { color: var(--muted); font-size: 13px; }
+}
+
+/* ② Éditeur */
+.plan-templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+
+    .plan-templates__chip {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        font-size: 13px;
+
+        &.plan-templates__chip--on {
+            border-color: var(--ink);
+            background: var(--ink);
+            color: #fff;
+        }
+    }
+}
+
+.plan-defaults {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: var(--ink-2);
+    font-size: 13px;
+}
+
+.frise {
+    --label-col: 124px;
+
+    display: grid;
+    grid-template-columns: var(--label-col) minmax(0, 1fr);
+    gap: 6px 12px;
+    align-items: center;
+
+    .frise__label {
+        color: var(--ink-2);
+        font-size: 13px;
+    }
+
+    .frise__months {
+        position: relative;
+        height: 18px;
+        color: var(--muted);
+        font-size: 12px;
+
+        span { position: absolute; }
+    }
+
+    .frise__bar {
+        display: flex;
+        gap: 2px;
+        overflow: hidden;
+        border-radius: 10px;
+    }
+
+    .frise__segment {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        padding: 10px 8px;
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+
+        &.frise__segment--a { background: var(--slot-a-soft); color: var(--slot-a-ink); }
+        &.frise__segment--b { background: var(--slot-b-soft); color: var(--slot-b-ink); }
+        &.frise__segment--changed { box-shadow: inset 0 -3px 0 currentColor; }
+    }
+
+    .frise__initial {
+        display: inline-grid;
+        flex: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: currentColor;
+        font-size: 11px;
+        place-items: center;
+
+        b { color: #fff; font-weight: 600; }
+    }
+
+    .frise__track {
+        position: relative;
+        height: 28px;
+        border-radius: 6px;
+        background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 60 * 7 - 1px), var(--line) calc(100% / 60 * 7 - 1px) calc(100% / 60 * 7));
+    }
+
+    .frise__band {
+        position: absolute;
+        top: 3px;
+        height: 22px;
+        padding: 2px 8px;
+        overflow: hidden;
+        border-radius: 6px;
+        background: var(--linked-soft);
+        color: #6B4580;
+        font-size: 12px;
+        white-space: nowrap;
+
+        &.frise__band--conflict {
+            background: var(--danger-soft);
+            color: #8E3535;
+            font-weight: 600;
+        }
+    }
+
+    &.frise--bare { display: block; }
+
+    @media (max-width: 640px) {
+        --label-col: 72px;
+    }
+}
+
+.alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--danger-soft);
+    color: #8E3535;
+    font-size: 13px;
+
+    .alert__text { flex: 1 1 260px; }
+}
+
+.editor-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 22px;
+
+    .editor-cols__title {
+        margin: 0 0 8px;
+        font: 600 14px "Bricolage Grotesque", sans-serif;
+    }
+
+    @media (max-width: 900px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .rows__item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+    }
+
+    .rows__grow { flex: 1 1 150px; min-width: 0; }
+    .rows__muted { color: var(--muted); }
+}
+
+.constraint-form {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 13px;
+
+    .constraint-form__line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .constraint-form__hint { color: var(--muted); font-size: 12px; }
+}
+
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+
+    .stats__tile {
+        flex: 1 1 140px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--surface);
+    }
+
+    .stats__label { color: var(--muted); font-size: 12px; }
+    .stats__value { font: 600 22px "Bricolage Grotesque", sans-serif; }
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+
+    .actions__note {
+        flex: 1 1 220px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+}
+
+/* ③ Fil de proposition */
+.thread {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .thread__version {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 6px 12px;
+        padding: 14px 0;
+        border-top: 1px solid var(--line);
+
+        &:first-child { border-top: 0; padding-top: 0; }
+    }
+
+    .thread__title { font-weight: 600; }
+    .thread__note { margin: 2px 0 0; color: var(--ink-2); }
+    .thread__date { color: var(--muted); font-size: 12px; }
+
+    .thread__diff {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .thread__frise { grid-column: 2 / -1; margin-top: 10px; }
+}
+
+.reply {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+
+    .reply__input { flex: 1 1 240px; padding: 8px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+    <nav class="sidebar" aria-label="Navigation">
+        <p class="sidebar__brand">CoParentPlanner</p>
+        <span class="sidebar__item">Accueil</span>
+        <span class="sidebar__item sidebar__item--active">Garde</span>
+        <span class="sidebar__item">Agenda</span>
+        <span class="sidebar__item">Enfants</span>
+        <span class="sidebar__item">Messages</span>
+        <span class="sidebar__item">Paramètres</span>
+    </nav>
+
+    <main class="main">
+        <p class="main__crumb">Garde › Vacances</p>
+        <h1 class="main__title">Planning des vacances</h1>
+        <p class="main__note">Maquette des quatre états de l'écran, empilés pour la lecture. Données fictives : Alex (parent A), Camille (parent B), Léo et Jade.</p>
+
+        <!-- ① -->
+        <section class="screen">
+            <h2 class="screen__label"><span class="screen__num">1</span> Liste des périodes <span class="screen__hint">/garde/vacances</span></h2>
+            <div class="card">
+                <ul class="periods">
+                    <li class="periods__row">
+                        <div><div class="periods__name">Vacances d'hiver</div><div class="periods__meta">13 → 28 févr. · moitié-moitié, début chez Camille</div></div>
+                        <span class="badge badge--ok">Validé</span>
+                        <button class="btn btn--small" type="button">Voir</button>
+                    </li>
+                    <li class="periods__row">
+                        <div><div class="periods__name">Vacances de printemps</div><div class="periods__meta">10 → 25 avr. · le rythme habituel s'applique</div></div>
+                        <span class="badge">À planifier</span>
+                        <button class="btn btn--small" type="button">Planifier</button>
+                    </li>
+                    <li class="periods__row">
+                        <div><div class="periods__name">Vacances d'été</div><div class="periods__meta">3 juil. → 31 août · version 2 reçue de Camille · planning actuel inchangé</div></div>
+                        <span class="badge badge--wait">Votre réponse attendue</span>
+                        <button class="btn btn--small btn--primary" type="button">Répondre</button>
+                    </li>
+                    <li class="periods__row">
+                        <div><div class="periods__name">Vacances de la Toussaint</div><div class="periods__meta">16 oct. → 2 nov. · semaines alternées</div></div>
+                        <span class="badge">Appliqué par Camille</span>
+                        <button class="btn btn--small" type="button">Voir</button>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ② -->
+        <section class="screen">
+            <h2 class="screen__label"><span class="screen__num">2</span> Éditeur <span class="screen__hint">brouillon d'Alex, avant le premier envoi</span></h2>
+            <div class="card">
+                <div class="card__head">
+                    <div><h3 class="card__title">Vacances d'été</h3><p class="card__sub">Du samedi 3 juillet au mardi 31 août · 60 jours</p></div>
+                    <span class="badge">Brouillon · visible de vous seul</span>
+                </div>
+
+                <div class="plan-templates">
+                    <span class="plan-templates__chip">Moitié-moitié</span>
+                    <span class="plan-templates__chip plan-templates__chip--on">Quinzaines</span>
+                    <span class="plan-templates__chip">Semaines alternées</span>
+                    <span class="plan-templates__chip">Juillet / août</span>
+                    <span class="plan-templates__chip">Un seul parent</span>
+                    <span class="plan-templates__chip">Sur mesure</span>
+                </div>
+                <div class="plan-defaults">
+                    Commence chez
+                    <select class="field" aria-label="Parent de départ"><option>Alex</option><option>Camille</option></select>
+                    · passages le
+                    <select class="field" aria-label="Jour de passage"><option>samedi</option></select>
+                    à
+                    <input class="field" type="time" value="14:00" aria-label="Heure de passage par défaut">
+                </div>
+
+                <div class="frise">
+                    <span></span>
+                    <div class="frise__months"><span style="left:0">juillet</span><span style="left:48.3%">août</span></div>
+
+                    <span class="frise__label">Garde</span>
+                    <div class="frise__bar">
+                        <div class="frise__segment frise__segment--a" style="flex:14"><span class="frise__initial"><b>A</b></span>Alex · 3 → 17 juil.</div>
+                        <div class="frise__segment frise__segment--b" style="flex:14"><span class="frise__initial"><b>C</b></span>Camille · 17 → 31 juil.</div>
+                        <div class="frise__segment frise__segment--a" style="flex:14"><span class="frise__initial"><b>A</b></span>Alex · 31 juil. → 14 août</div>
+                        <div class="frise__segment frise__segment--b" style="flex:18"><span class="frise__initial"><b>C</b></span>Camille · 14 → 31 août</div>
+                    </div>
+
+                    <span class="frise__label">Léo</span>
+                    <div class="frise__track"><div class="frise__band" style="left:13.3%;width:23.3%">Camp scout · 11 → 24 juil.</div></div>
+
+                    <span class="frise__label">Jade</span>
+                    <div class="frise__track"><div class="frise__band" style="left:73.3%;width:11.7%">Chez mamie</div></div>
+
+                    <span class="frise__label">Toute la famille</span>
+                    <div class="frise__track"><div class="frise__band frise__band--conflict" style="left:56.7%;width:16%">⚠ Mariage · 6 → 8 août</div></div>
+                </div>
+
+                <div class="alert" role="status">
+                    <span class="alert__text"><strong>Conflit :</strong> Camille souhaite avoir les enfants du 6 au 8 août (mariage), une plage prévue chez vous.</span>
+                    <button class="btn btn--small" type="button">Confier ces jours à Camille</button>
+                </div>
+
+                <div class="editor-cols">
+                    <div>
+                        <h4 class="editor-cols__title">Passages</h4>
+                        <ul class="rows">
+                            <li class="rows__item"><input class="field" type="date" value="2027-07-17" aria-label="Date du passage"><input class="field" type="time" value="14:00" aria-label="Heure du passage"><span class="rows__grow rows__muted">Alex → Camille</span><button class="btn btn--quiet btn--small" type="button">Retirer</button></li>
+                            <li class="rows__item"><input class="field" type="date" value="2027-07-31" aria-label="Date du passage"><input class="field" type="time" value="18:30" aria-label="Heure du passage"><span class="rows__grow rows__muted">Camille → Alex · heure modifiée</span><button class="btn btn--quiet btn--small" type="button">Retirer</button></li>
+                            <li class="rows__item"><input class="field" type="date" value="2027-08-14" aria-label="Date du passage"><input class="field" type="time" value="14:00" aria-label="Heure du passage"><span class="rows__grow rows__muted">Alex → Camille</span><button class="btn btn--quiet btn--small" type="button">Retirer</button></li>
+                            <li class="rows__item"><button class="btn btn--small" type="button">Ajouter un passage</button><span class="rows__grow rows__muted">ou faites glisser une limite sur la frise</span></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="editor-cols__title">Contraintes</h4>
+                        <ul class="rows">
+                            <li class="rows__item"><span class="rows__grow"><strong>Camp scout</strong> · Léo · 11 → 24 juil.<br><span class="rows__muted">Ajoutée par vous · pour information</span></span><button class="btn btn--quiet btn--small" type="button">Modifier</button></li>
+                            <li class="rows__item"><span class="rows__grow"><strong>Mariage</strong> · toute la famille · 6 → 8 août<br><span class="rows__muted">Ajoutée par Camille · souhaite avoir les enfants</span></span></li>
+                            <li class="rows__item"><span class="rows__grow"><strong>Chez mamie</strong> · Jade · 16 → 22 août<br><span class="rows__muted">Ajoutée par Camille · pour information</span></span></li>
+                        </ul>
+                        <form class="constraint-form">
+                            <div class="constraint-form__line">
+                                <input class="field" type="text" placeholder="Stage de voile" aria-label="Libellé de la contrainte" style="flex:1 1 160px">
+                                <select class="field" aria-label="Concerne"><option>Toute la famille</option><option>Léo</option><option>Jade</option></select>
+                            </div>
+                            <div class="constraint-form__line">
+                                du <input class="field" type="date" aria-label="Début"> au <input class="field" type="date" aria-label="Fin">
+                            </div>
+                            <label class="constraint-form__line"><input type="checkbox"> Je souhaite avoir les enfants à ces dates</label>
+                            <div class="constraint-form__line">
+                                <button class="btn btn--small" type="button">Ajouter la contrainte</button>
+                                <span class="constraint-form__hint">N'indiquez pas d'information de santé. Une contrainte n'attribue pas la garde : elle est signalée aux deux parents.</span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div class="stats__tile"><div class="stats__label">Alex</div><div class="stats__value">28 jours</div></div>
+                    <div class="stats__tile"><div class="stats__label">Camille</div><div class="stats__value">32 jours</div></div>
+                    <div class="stats__tile"><div class="stats__label">Passages</div><div class="stats__value">3</div></div>
+                </div>
+
+                <div class="actions">
+                    <span class="actions__note">Rien n'est appliqué au calendrier tant que Camille n'a pas accepté.</span>
+                    <button class="btn btn--quiet" type="button">Enregistrer le brouillon</button>
+                    <button class="btn" type="button">Appliquer sans proposition</button>
+                    <button class="btn btn--primary" type="button">Proposer à Camille</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ③ -->
+        <section class="screen">
+            <h2 class="screen__label"><span class="screen__num">3</span> Fil de proposition <span class="screen__hint">vu par Alex, après la réponse de Camille</span></h2>
+            <div class="card">
+                <div class="card__head">
+                    <div><h3 class="card__title">Vacances d'été · en discussion</h3><p class="card__sub">Le calendrier garde le planning actuel (rythme habituel) tant qu'aucune version n'est acceptée.</p></div>
+                    <span class="badge badge--wait">Votre réponse attendue</span>
+                </div>
+                <ol class="thread">
+                    <li class="thread__version">
+                        <span class="badge badge--a">Alex</span>
+                        <div><div class="thread__title">Version 1 · Quinzaines, début chez Alex</div><p class="thread__note">« Léo est au camp du 11 au 24, je l'y dépose et Camille le récupère. »</p></div>
+                        <span class="thread__date">12 janv.</span>
+                    </li>
+                    <li class="thread__version">
+                        <span class="badge badge--b">Camille</span>
+                        <div>
+                            <div class="thread__title">Version 2 · Sur mesure, d'après Quinzaines</div>
+                            <p class="thread__note">« Mariage de ma sœur le 7 août, j'aimerais avoir les enfants ce week-end-là. Je te rends deux jours fin août. »</p>
+                            <div class="thread__diff">Ce qui change : <span class="badge badge--b">6 → 8 août chez Camille au lieu d'Alex</span> <span class="badge badge--a">28 → 30 août chez Alex au lieu de Camille</span></div>
+                        </div>
+                        <span class="thread__date">14 janv.</span>
+                        <div class="thread__frise">
+                            <div class="frise frise--bare"><div class="frise__bar">
+                                <div class="frise__segment frise__segment--a" style="flex:14"><span class="frise__initial"><b>A</b></span>3 → 17 juil.</div>
+                                <div class="frise__segment frise__segment--b" style="flex:14"><span class="frise__initial"><b>C</b></span>17 → 31 juil.</div>
+                                <div class="frise__segment frise__segment--a" style="flex:6"><span class="frise__initial"><b>A</b></span></div>
+                                <div class="frise__segment frise__segment--b frise__segment--changed" style="flex:2" title="6 → 8 août chez Camille"></div>
+                                <div class="frise__segment frise__segment--a" style="flex:6"><span class="frise__initial"><b>A</b></span></div>
+                                <div class="frise__segment frise__segment--b" style="flex:14"><span class="frise__initial"><b>C</b></span>14 → 28 août</div>
+                                <div class="frise__segment frise__segment--a frise__segment--changed" style="flex:2" title="28 → 30 août chez Alex"></div>
+                                <div class="frise__segment frise__segment--b" style="flex:2"></div>
+                            </div></div>
+                            <div class="thread__diff">Alex 28 jours · Camille 32 jours · aucun conflit de contrainte</div>
+                        </div>
+                    </li>
+                </ol>
+                <div class="reply">
+                    <input class="field reply__input" type="text" placeholder="D'accord pour le week-end du 7" aria-label="Mot d'accompagnement">
+                    <button class="btn" type="button">Modifier et renvoyer</button>
+                    <button class="btn btn--primary" type="button">Accepter la version 2</button>
+                </div>
+                <div class="actions">
+                    <span class="actions__note">« Appliquer sans proposition » n'est pas disponible pendant une discussion.</span>
+                    <button class="btn btn--quiet" type="button">Clore la discussion sans accord</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ④ -->
+        <section class="screen">
+            <h2 class="screen__label"><span class="screen__num">4</span> Planning validé <span class="screen__hint">après acceptation</span></h2>
+            <div class="card">
+                <div class="card__head">
+                    <div><h3 class="card__title">Vacances d'été</h3><p class="card__sub">Version 2 acceptée par Alex le 15 janv. · appliquée au calendrier comme planning de vacances, sans marque d'exception</p></div>
+                    <span class="badge badge--ok">Validé</span>
+                </div>
+                <div class="frise">
+                    <span class="frise__label">Garde</span>
+                    <div class="frise__bar">
+                        <div class="frise__segment frise__segment--a" style="flex:14"><span class="frise__initial"><b>A</b></span>3 → 17 juil.</div>
+                        <div class="frise__segment frise__segment--b" style="flex:14"><span class="frise__initial"><b>C</b></span>17 → 31 juil.</div>
+                        <div class="frise__segment frise__segment--a" style="flex:6"><span class="frise__initial"><b>A</b></span></div>
+                        <div class="frise__segment frise__segment--b" style="flex:2"></div>
+                        <div class="frise__segment frise__segment--a" style="flex:6"><span class="frise__initial"><b>A</b></span></div>
+                        <div class="frise__segment frise__segment--b" style="flex:14"><span class="frise__initial"><b>C</b></span>14 → 28 août</div>
+                        <div class="frise__segment frise__segment--a" style="flex:2"></div>
+                        <div class="frise__segment frise__segment--b" style="flex:2"></div>
+                    </div>
+                    <span class="frise__label">Contraintes</span>
+                    <div class="frise__track">
+                        <div class="frise__band" style="left:13.3%;width:23.3%">Camp scout (Léo)</div>
+                        <div class="frise__band" style="left:56.7%;width:13%">Mariage</div>
+                        <div class="frise__band" style="left:73.3%;width:13%">Chez mamie</div>
+                    </div>
+                </div>
+                <div class="actions">
+                    <span class="actions__note">Modifier ce planning passe par une nouvelle proposition ; il reste appliqué en attendant. Un imprévu d'un jour se gère par un échange depuis le calendrier.</span>
+                    <button class="btn" type="button">Proposer une modification</button>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

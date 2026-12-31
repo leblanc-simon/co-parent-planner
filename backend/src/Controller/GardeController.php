@@ -14,10 +14,10 @@ use App\Enum\RightLevel;
 use App\Repository\CustodyDayRepository;
 use App\Repository\CustodyExceptionRepository;
 use App\Repository\CustodyPatternRepository;
-use App\Repository\FamilyLinkRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\OverlayPreferenceRepository;
 use App\Repository\SchoolHolidayRepository;
+use App\Security\Agenda\OverlayAccess;
 use App\Service\Agenda\AgendaReader;
 use App\Service\Agenda\Occurrence;
 use App\Service\Agenda\OverlayReader;
@@ -59,7 +59,7 @@ final class GardeController extends AbstractController
         private readonly AgendaReader $agenda,
         private readonly DayDetailReader $dayDetails,
         private readonly OverlayReader $overlayReader,
-        private readonly FamilyLinkRepository $familyLinks,
+        private readonly OverlayAccess $overlayAccess,
         private readonly OverlayPreferenceRepository $overlayPreferences,
         private readonly ClockInterface $clock,
         private readonly HubInterface $hub,
@@ -127,14 +127,17 @@ final class GardeController extends AbstractController
             static fn ($m) => 'parent' === $m->getRole()->value,
         ));
 
+        // Toute la grille affichée, jours des mois voisins compris : le gabarit leur donne aussi leur
+        // parent (teinte atténuée, initiale, nom pour les lecteurs d'écran).
+        [$gridStart, $gridEnd] = self::gridBounds($monthStart, $monthEnd);
         $daysByDate = [];
-        foreach ($this->days->findRange($family, $monthStart, $monthEnd) as $d) {
+        foreach ($this->days->findRange($family, $gridStart, $gridEnd) as $d) {
             $daysByDate[$d->getDate()->format('Y-m-d')] = $d;
         }
 
         // Pastilles d'activité de la famille liée (US-CUST-5, overlay garde §3.4).
         [$overlayLinks, $enabledFamilyIds] = $this->overlayGardeLinks($family, $active);
-        $overlayBadges = [] === $enabledFamilyIds ? [] : $this->overlayBadges($family, $enabledFamilyIds, $monthStart, $monthEnd);
+        $overlayBadges = [] === $enabledFamilyIds ? [] : $this->overlayBadges($active, $enabledFamilyIds, $monthStart, $monthEnd);
 
         // Activités du mois (agenda de la famille elle-même), en pastilles sur les cases (maquette
         // `:236-238`). Domaine de droit distinct : un membre peut avoir `custody` sans `agenda`, et
@@ -325,10 +328,7 @@ final class GardeController extends AbstractController
         // le moteur (CustodyDateMath) pour éviter tout décalage de fuseau.
         $todayKey = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
 
-        // Démarre au lundi de la semaine du 1er, finit au dimanche de la semaine du dernier jour
-        // (N : 1 = lundi … 7 = dimanche).
-        $gridStart = $monthStart->modify('-'.((int) $monthStart->format('N') - 1).' days');
-        $gridEnd = $monthEnd->modify('+'.(7 - (int) $monthEnd->format('N')).' days');
+        [$gridStart, $gridEnd] = self::gridBounds($monthStart, $monthEnd);
 
         $weeks = [];
         $week = [];
@@ -340,7 +340,8 @@ final class GardeController extends AbstractController
             $slot = self::slotIdOf($parentId, $parentAId);
             $inMonth = $cursor->format('Y-m') === $monthStart->format('Y-m');
 
-            // Les cases de complément de semaine ne sont pas colorées : les découper non plus.
+            // Les cases de complément de semaine ne portent que la teinte du parent majoritaire :
+            // le découpage horaire se lit sur leur propre mois.
             $segments = $inMonth && null !== $cd
                 ? array_map(
                     static fn (DaySegment $seg) => [
@@ -371,6 +372,20 @@ final class GardeController extends AbstractController
         }
 
         return $weeks;
+    }
+
+    /**
+     * Bornes de la grille : du lundi de la semaine du 1er au dimanche de la semaine du dernier jour
+     * (N : 1 = lundi … 7 = dimanche).
+     *
+     * @return array{\DateTimeImmutable, \DateTimeImmutable}
+     */
+    private static function gridBounds(\DateTimeImmutable $monthStart, \DateTimeImmutable $monthEnd): array
+    {
+        return [
+            $monthStart->modify('-'.((int) $monthStart->format('N') - 1).' days'),
+            $monthEnd->modify('+'.(7 - (int) $monthEnd->format('N')).' days'),
+        ];
     }
 
     /**
@@ -465,7 +480,7 @@ final class GardeController extends AbstractController
     }
 
     /**
-     * Liens actifs + activation overlay **garde** du membre courant (US-CUST-5).
+     * Liens affichables + activation overlay **garde** du membre courant (US-CUST-5).
      *
      * @return array{0: list<array{linkId: string, name: string, enabled: bool}>, 1: list<string>}
      */
@@ -481,10 +496,7 @@ final class GardeController extends AbstractController
 
         $links = [];
         $enabledFamilyIds = [];
-        foreach ($this->familyLinks->findForFamily($family) as $link) {
-            if (!$link->getStatus()->isActive()) {
-                continue;
-            }
+        foreach ($this->overlayAccess->linksFor($membership) as $link) {
             $linkId = (string) $link->getId();
             $enabled = $prefs[$linkId] ?? false;
             $other = $link->otherFamily($family);
@@ -505,11 +517,11 @@ final class GardeController extends AbstractController
      *
      * @return array<string, int> date locale (Y-m-d) → nombre d'activités
      */
-    private function overlayBadges(Family $family, array $enabledFamilyIds, \DateTimeImmutable $monthStart, \DateTimeImmutable $monthEnd): array
+    private function overlayBadges(Membership $membership, array $enabledFamilyIds, \DateTimeImmutable $monthStart, \DateTimeImmutable $monthEnd): array
     {
         $utc = new \DateTimeZone('UTC');
         $events = $this->overlayReader->overlayEvents(
-            $family,
+            $membership,
             implode(',', $enabledFamilyIds),
             $monthStart->setTime(0, 0)->setTimezone($utc),
             $monthEnd->setTime(23, 59, 59)->setTimezone($utc),

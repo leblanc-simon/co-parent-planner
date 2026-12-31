@@ -87,7 +87,11 @@ EventJsonld _$EventJsonldFromJson(Map<String, dynamic> json) {
         : EventJsonld._read_version(
             EventJsonld._presentValue(json, 'version') as Object,
           ),
-    recurrence: EventJsonld._read_recurrence(json['recurrence']),
+    recurrence: json['recurrence'] == null
+        ? null
+        : EventJsonldRecurrence.fromJson(
+            json['recurrence'] as Map<String, dynamic>,
+          ),
     source: EventJsonld._presentValue(json, 'source') == null
         ? "own"
         : EventJsonld._read_source(
@@ -131,7 +135,7 @@ Map<String, dynamic> _$EventJsonldToJson(EventJsonld instance) =>
       'isRecurring': ?EventJsonld._write_isRecurring(instance.isRecurring),
       'isOverride': ?EventJsonld._write_isOverride(instance.isOverride),
       'version': ?EventJsonld._write_version(instance.version),
-      'recurrence': ?EventJsonld._write_recurrence(instance.recurrence),
+      'recurrence': ?instance.recurrence?.toJson(),
       'source': ?EventJsonld._write_source(instance.source),
       'color': ?instance.color,
       'editable': ?EventJsonld._write_editable(instance.editable),

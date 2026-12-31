@@ -8,6 +8,9 @@ use App\Entity\User;
 use App\Repository\DeviceTokenRepository;
 use App\Repository\ExchangeRepository;
 use App\Repository\ExpenseRepository;
+use App\Repository\HolidayConstraintRepository;
+use App\Repository\HolidayPlanDraftRepository;
+use App\Repository\HolidayProposalVersionRepository;
 use App\Repository\MembershipRepository;
 use App\Repository\MessageRepository;
 use App\Repository\NoteRepository;
@@ -30,6 +33,9 @@ final class UserDataExporter
         private readonly NoteRepository $notes,
         private readonly MessageRepository $messages,
         private readonly ExchangeRepository $exchanges,
+        private readonly HolidayConstraintRepository $holidayConstraints,
+        private readonly HolidayProposalVersionRepository $holidayPlanVersions,
+        private readonly HolidayPlanDraftRepository $holidayPlanDrafts,
         private readonly NotificationPrefRepository $notificationPrefs,
         private readonly DeviceTokenRepository $deviceTokens,
         private readonly ClockInterface $clock,
@@ -57,10 +63,35 @@ final class UserDataExporter
             'notes' => $this->notesOf($user),
             'exchanges' => $this->exchangesOf($user),
             'messages' => $this->messagesOf($user),
+            'holidayConstraints' => $this->holidayConstraintsOf($user),
+            'holidayPlanVersions' => $this->holidayPlanVersionsOf($user),
+            'holidayPlanDrafts' => $this->holidayPlanDraftsOf($user),
             'expenses' => $this->expensesOf($user),
             'notificationPreferences' => $this->preferences($user),
             'devices' => $this->devicesOf($user),
         ];
+    }
+
+    /**
+     * Brouillons de planning du sujet, mot 🔒 déchiffré pour lui seul.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function holidayPlanDraftsOf(User $user): array
+    {
+        $out = [];
+        foreach ($this->holidayPlanDrafts->findByAuthorUser($user) as $draft) {
+            $out[] = [
+                'id' => (string) $draft->getId(),
+                'familyId' => (string) $draft->getSchoolHoliday()->getFamily()->getId(),
+                'holidayId' => (string) $draft->getSchoolHoliday()->getId(),
+                'plan' => $draft->getPlan(),
+                'note' => $draft->getNote(),
+                'updatedAt' => $draft->getUpdatedAt()->format(\DateTimeInterface::ATOM),
+            ];
+        }
+
+        return $out;
     }
 
     /** @return list<array<string, mixed>> */
@@ -118,6 +149,58 @@ final class UserDataExporter
                 'body' => $exchange->getBody(),
                 'status' => $exchange->getStatus()->value,
                 'createdAt' => $exchange->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Contraintes de vacances notées par le sujet (spec planning-vacances §5) : libellé 🔒 déchiffré
+     * pour lui seul ; l'enfant concerné n'y figure que par son identifiant.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function holidayConstraintsOf(User $user): array
+    {
+        $out = [];
+        foreach ($this->holidayConstraints->findByAuthorUser($user) as $constraint) {
+            $out[] = [
+                'id' => (string) $constraint->getId(),
+                'familyId' => (string) $constraint->getFamily()->getId(),
+                'holidayId' => (string) $constraint->getSchoolHoliday()->getId(),
+                'childId' => $constraint->getChild() ? (string) $constraint->getChild()->getId() : null,
+                'kind' => $constraint->getKind()->value,
+                'label' => $constraint->getLabel(),
+                'startDate' => $constraint->getStartDate()->format('Y-m-d'),
+                'endDate' => $constraint->getEndDate()->format('Y-m-d'),
+                'needsCustody' => $constraint->needsCustody(),
+                'createdAt' => $constraint->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Versions de planning de vacances envoyées par le sujet : le planning proposé et son mot
+     * d'accompagnement 🔒, déchiffré pour lui seul. Les réponses de l'autre parent n'y figurent pas.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function holidayPlanVersionsOf(User $user): array
+    {
+        $out = [];
+        foreach ($this->holidayPlanVersions->findByAuthorUser($user) as $version) {
+            $proposal = $version->getProposal();
+            $out[] = [
+                'id' => (string) $version->getId(),
+                'familyId' => (string) $proposal->getFamily()->getId(),
+                'holidayId' => (string) $proposal->getSchoolHoliday()->getId(),
+                'number' => $version->getNumber(),
+                'plan' => $version->getPlan(),
+                'note' => $version->getNote(),
+                'sentAt' => $version->getSentAt()->format(\DateTimeInterface::ATOM),
             ];
         }
 

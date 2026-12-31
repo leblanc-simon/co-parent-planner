@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'event_recurrence_value.dart';
+import 'event_recurrence.dart';
 
 part 'event.g.dart';
 
@@ -148,12 +148,8 @@ class Event {
   )
   final int version;
 
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: Event._read_recurrence,
-    toJson: Event._write_recurrence,
-  )
-  final Map<String, EventRecurrenceValue>? recurrence;
+  @JsonKey(includeIfNull: false)
+  final EventRecurrence? recurrence;
 
   /// Origine de l'élément : `own` (famille active) ou `linked` (famille liée, lecture seule).
   @JsonKey(
@@ -275,16 +271,6 @@ class Event {
 
   static Object? _write_version(int value) => value;
 
-  static Map<String, EventRecurrenceValue>? _read_recurrence(Object? value) =>
-      value == null
-      ? null
-      : (value as Map<String, Object?>).map(
-          (key, item) => MapEntry(key, EventRecurrenceValue.fromJson(item)),
-        );
-
-  static Object? _write_recurrence(Map<String, EventRecurrenceValue>? value) =>
-      value?.map((key, item) => MapEntry(key, item.toJson()));
-
   static String _read_source(Object value) {
     final data = (value as ({Object? value})).value;
     return data as String;
@@ -299,10 +285,10 @@ class Event {
 
   static Object? _write_editable(bool value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

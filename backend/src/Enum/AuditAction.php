@@ -57,6 +57,11 @@ enum AuditAction: string
     case CustodyHolidayImported = 'custody.holiday.imported';
     case CustodyHolidayCreated = 'custody.holiday.created';
     case CustodyRuleUpdated = 'custody.rule.updated';
+    case CustodyPlanProposed = 'custody.plan.proposed';
+    case CustodyPlanAccepted = 'custody.plan.accepted';
+    case CustodyPlanClosed = 'custody.plan.closed';
+    case CustodyConstraintCreated = 'custody.constraint.created';
+    case CustodyConstraintDeleted = 'custody.constraint.deleted';
 
     // Agenda (Lot 4)
     case EventCreated = 'event.created';

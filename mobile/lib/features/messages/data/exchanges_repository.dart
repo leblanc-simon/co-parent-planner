@@ -156,14 +156,10 @@ class ExchangesRepository {
               ? null
               : [
                   for (var i = 0; i < draft.options!.length; i++)
-                    {
-                      'label':
-                          api.ExchangePromoteRequestOptionsItemValue.fromJson(
-                            draft.options![i],
-                          ),
-                      'position': api
-                          .ExchangePromoteRequestOptionsItemValue.fromJson(i),
-                    },
+                    api.ExchangePromoteRequestOptionsItem(
+                      label: draft.options![i],
+                      position: i,
+                    ),
                 ],
         ),
       );
@@ -234,12 +230,13 @@ class ExchangesRepository {
               ? null
               : [
                   for (var i = 0; i < options.length; i++)
-                    {
-                      'label': _optionValue(options[i].label),
-                      if (options[i].sub != null && options[i].sub!.isNotEmpty)
-                        'sub': _optionValue(options[i].sub),
-                      'position': _optionValue(i),
-                    },
+                    api.ExchangeCreateExchangeRequestOptionsItem(
+                      label: options[i].label,
+                      sub: options[i].sub?.isEmpty ?? true
+                          ? null
+                          : options[i].sub,
+                      position: i,
+                    ),
                 ],
         ),
       );
@@ -395,20 +392,29 @@ final exchangeDetailProvider = FutureProvider.family<api.Exchange, String>((
   return ref.watch(exchangesRepositoryProvider).detail(exchangeId);
 });
 
-/// Valeur d'une option envoyée à la création : le contrat la type en union
-/// `integer | string | null`, que le client généré représente par une enveloppe.
-api.ExchangeCreateExchangeRequestOptionsItemValue _optionValue(Object? value) =>
-    api.ExchangeCreateExchangeRequestOptionsItemValue.fromJson(value);
-
 /// Le flux des mots affiche-t-il les mots archivés (sans activité depuis 30 jours) ?
 final memosArchivedProvider = StateProvider<bool>((ref) => false);
 
 /// Flux des mots de la famille active (refonte §9), réponses comprises.
-final familyMemosProvider = FutureProvider<List<api.Exchange>>((ref) async {
+final familyMemosProvider = FutureProvider<List<api.Exchange>>(
+  (ref) => _loadMemos(ref, archived: ref.watch(memosArchivedProvider)),
+);
+
+/// Mots reçus que le membre courant n'a pas marqués « Bien noté » (accueil). Indépendant du filtre
+/// « archivés » de l'écran Messages ; `canAcknowledge` vient du serveur (ni l'auteur, ni déjà fait).
+final pendingMemosProvider = FutureProvider<List<api.Exchange>>((ref) async {
+  final memos = await _loadMemos(ref, archived: false);
+
+  return [
+    for (final m in memos)
+      if (m.canAcknowledge) m,
+  ];
+});
+
+Future<List<api.Exchange>> _loadMemos(Ref ref, {required bool archived}) async {
   final family = ref.watch(familyContextProvider);
   final userId = ref.watch(currentUserIdProvider);
   if (family == null || userId == null) return const [];
-  final archived = ref.watch(memosArchivedProvider);
   final members = ref
       .watch(familyMembersProvider)
       .maybeWhen(data: (m) => m, orElse: () => const <api.Member>[]);
@@ -426,7 +432,7 @@ final familyMemosProvider = FutureProvider<List<api.Exchange>>((ref) async {
           color: self?.displayColor,
         ),
       );
-});
+}
 
 /// Badge « ce qui m'attend » de la famille active (§3.3). `0` hors ligne : un badge périmé
 /// mentirait, un badge absent se contente de se taire.

@@ -22,6 +22,9 @@ import 'exports.dart'
         FamilyClient,
         FamilyLinkClient,
         ForgotPasswordRequestClient,
+        HolidayConstraintClient,
+        HolidayPlanClient,
+        HolidayPlanPreviewClient,
         InvitationClient,
         InvitationOnboardingClient,
         LoginRequestClient,
@@ -92,6 +95,13 @@ final class Api {
   );
   late final clients.ForgotPasswordRequestClient forgotPasswordRequest =
       clients.ForgotPasswordRequestClient(_client);
+  late final clients.HolidayConstraintClient holidayConstraint =
+      clients.HolidayConstraintClient(_client);
+  late final clients.HolidayPlanClient holidayPlan = clients.HolidayPlanClient(
+    _client,
+  );
+  late final clients.HolidayPlanPreviewClient holidayPlanPreview =
+      clients.HolidayPlanPreviewClient(_client);
   late final clients.InvitationClient invitation = clients.InvitationClient(
     _client,
   );

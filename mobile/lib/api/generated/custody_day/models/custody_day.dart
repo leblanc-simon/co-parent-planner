@@ -2,6 +2,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'custody_day_segments_item.dart';
+
 part 'custody_day.g.dart';
 
 /// Jour de garde effectif exposé (US-CUST-5).
@@ -54,7 +56,7 @@ class CustodyDay {
   /// échange partiel est encadré par le rythme. `parent` est le membership, `source` l'origine
   /// (`base`/`holiday`/`exception`) de la tranche.
   @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final List<Map<String, String?>>? segments;
+  final List<CustodyDaySegmentsItem>? segments;
 
   static const _knownKeys = <String>{
     "date",
@@ -84,10 +86,10 @@ class CustodyDay {
 
   static Object? _write_source(String value) => value;
 
-  static Object? _presentValue(Map json, String key) =>
+  static Object? _presentValue(Map<Object?, Object?> json, String key) =>
       json.containsKey(key) ? (value: json[key]) : null;
 
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

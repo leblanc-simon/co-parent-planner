@@ -52,9 +52,9 @@ class DaySegments {
 
     final raw = day.segments;
     final parsed = <CustodySegment>[];
-    for (final row in raw ?? const <Map<String, String?>>[]) {
-      final from = minutesOf(row['from']);
-      final to = minutesOf(row['to']);
+    for (final row in raw ?? const <api.CustodyDaySegmentsItem>[]) {
+      final from = minutesOf(row.from);
+      final to = minutesOf(row.to);
       if (from == null || to == null || from >= to) {
         parsed.clear();
         break; // découpage illisible : mieux vaut la journée unie qu'une case peinte au hasard
@@ -63,8 +63,8 @@ class DaySegments {
         CustodySegment(
           fromMinutes: from,
           toMinutes: to,
-          parentId: row['parent'],
-          source: row['source'] ?? day.source,
+          parentId: row.parent,
+          source: row.source,
         ),
       );
     }

@@ -124,6 +124,7 @@ class _TopicSheetState extends ConsumerState<TopicSheet> {
       providers
         ..invalidate(familyExchangesProvider)
         ..invalidate(familyMemosProvider)
+        ..invalidate(pendingMemosProvider)
         ..invalidate(messagesAttentionProvider);
       if (navigator.canPop()) navigator.pop();
       messenger.showSnackBar(

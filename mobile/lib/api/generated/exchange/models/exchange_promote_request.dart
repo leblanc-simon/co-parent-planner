@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'exchange_promote_request_options_item_value.dart';
+import 'exchange_promote_request_options_item.dart';
 
 part 'exchange_promote_request.g.dart';
 
@@ -53,12 +53,8 @@ class ExchangePromoteRequest {
   @JsonKey(includeIfNull: false)
   final String? remindOn;
 
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: ExchangePromoteRequest._read_options,
-    toJson: ExchangePromoteRequest._write_options,
-  )
-  final List<Map<String, ExchangePromoteRequestOptionsItemValue>>? options;
+  @JsonKey(includeIfNull: false)
+  final List<ExchangePromoteRequestOptionsItem>? options;
 
   static const _knownKeys = <String>{
     "type",
@@ -78,27 +74,7 @@ class ExchangePromoteRequest {
   )
   final Map<String, Object?> additionalProperties;
 
-  static List<Map<String, ExchangePromoteRequestOptionsItemValue>>?
-  _read_options(Object? value) => value == null
-      ? null
-      : (value as List<Object?>)
-            .map(
-              (item) => (item as Map<String, Object?>).map(
-                (key, item) => MapEntry(
-                  key,
-                  ExchangePromoteRequestOptionsItemValue.fromJson(item),
-                ),
-              ),
-            )
-            .toList();
-
-  static Object? _write_options(
-    List<Map<String, ExchangePromoteRequestOptionsItemValue>>? value,
-  ) => value
-      ?.map((item) => item.map((key, item) => MapEntry(key, item.toJson())))
-      .toList();
-
-  static Object? _extras(Map map, String _) => {
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
   };

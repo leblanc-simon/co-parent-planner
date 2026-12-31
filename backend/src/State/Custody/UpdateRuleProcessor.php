@@ -9,12 +9,13 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Dto\Custody\SchoolHolidayResource;
 use App\Dto\Custody\UpdateRuleRequest;
 use App\Entity\HolidayRule;
-use App\Entity\SchoolHoliday;
 use App\Enum\AuditAction;
 use App\Enum\HolidayRuleKind;
+use App\Exception\CustodyConflictException;
 use App\Exception\CustodyInputException;
 use App\Exception\CustodyNotFoundException;
 use App\Message\RegenerateCustody;
+use App\Repository\HolidayProposalRepository;
 use App\Repository\SchoolHolidayRepository;
 use App\Security\Auth\AuditLogger;
 use App\Security\Custody\CustodyAccess;
@@ -22,7 +23,6 @@ use App\Service\Custody\RuleValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Uid\Uuid;
 
 /**
  * US-CUST-3 — définit/met à jour la règle d'une période (custody:edit). Régénère le futur (async)
@@ -36,6 +36,7 @@ final class UpdateRuleProcessor implements ProcessorInterface
         private readonly EntityManagerInterface $em,
         private readonly CustodyAccess $access,
         private readonly SchoolHolidayRepository $holidays,
+        private readonly HolidayProposalRepository $proposals,
         private readonly RuleValidator $validator,
         private readonly MessageBusInterface $bus,
         private readonly AuditLogger $audit,
@@ -48,14 +49,20 @@ final class UpdateRuleProcessor implements ProcessorInterface
         \assert($data instanceof UpdateRuleRequest);
 
         $ctx = $this->access->write();
-        $holiday = $this->load($uriVariables['id'] ?? null, $ctx->family);
+        $holiday = $this->holidays->findInFamily($uriVariables['id'] ?? null, $ctx->family) ?? throw new CustodyNotFoundException();
+
+        // Pas d'application directe pendant une discussion (spec planning-vacances V-7) : il faut
+        // d'abord l'accepter ou la clore.
+        if (null !== $this->proposals->findOpen($holiday)) {
+            throw new CustodyConflictException('custody.error.plan_in_discussion');
+        }
 
         $kind = HolidayRuleKind::tryFrom((string) $data->kind);
         if (null === $kind) {
             throw new CustodyInputException('custody.error.rule_kind_invalid');
         }
         $params = $data->params ?? [];
-        $this->validator->validate($kind, $params);
+        $this->validator->validate($kind, $params, $holiday->getStartDate(), $holiday->getEndDate());
 
         $rule = $holiday->getRule() ?? new HolidayRule();
         $rule->setKind($kind)->setParams($params);
@@ -77,18 +84,5 @@ final class UpdateRuleProcessor implements ProcessorInterface
         $this->bus->dispatch(new RegenerateCustody((string) $ctx->family->getId()));
 
         return SchoolHolidayResource::fromHoliday($holiday);
-    }
-
-    private function load(mixed $id, \App\Entity\Family $family): SchoolHoliday
-    {
-        if (!\is_string($id) || !Uuid::isValid($id)) {
-            throw new CustodyNotFoundException();
-        }
-        $holiday = $this->holidays->find(Uuid::fromString($id));
-        if (!$holiday instanceof SchoolHoliday || !$holiday->getFamily()->getId()->equals($family->getId())) {
-            throw new CustodyNotFoundException();
-        }
-
-        return $holiday;
     }
 }

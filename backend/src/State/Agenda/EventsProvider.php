@@ -54,7 +54,7 @@ final class EventsProvider implements ProviderInterface
         if (\is_string($overlayParam) && '' !== $overlayParam) {
             $result = array_merge(
                 $result,
-                $this->overlay->overlayEvents($ctx->family, $overlayParam, $from, $to, $categories),
+                $this->overlay->overlayEvents($ctx->membership, $overlayParam, $from, $to, $categories),
             );
             usort($result, static fn ($a, $b): int => [$a->startsAt, $a->title] <=> [$b->startsAt, $b->title]);
         }

@@ -45,11 +45,13 @@ class OverlayRepository {
 
   final ApiClients _clients;
 
+  /// Liens dont le membre courant peut afficher l'overlay. Le serveur en décide (lien actif, et lui
+  /// membre des deux familles) ; un gestionnaire reçoit aussi les autres liens, pour les Réglages.
   Future<List<api.FamilyLink>> activeLinks(String familyId) async {
     try {
       final links = await _clients.familyLinks
           .apiFamiliesFamilyIdlinksGetCollection(familyId: familyId);
-      return links.where((l) => l.status == 'active').toList();
+      return links.where((l) => l.overlayAvailable).toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -118,7 +120,7 @@ final overlayRepositoryProvider = Provider<OverlayRepository>(
   (ref) => OverlayRepository(ref.watch(apiClientsProvider)),
 );
 
-/// Liens de famille **actifs** de la famille active.
+/// Liens de la famille active dont le membre courant peut afficher l'overlay.
 final activeLinksProvider = FutureProvider<List<api.FamilyLink>>((ref) async {
   final family = ref.watch(familyContextProvider);
   if (family == null) {

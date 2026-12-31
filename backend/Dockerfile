@@ -2,8 +2,8 @@
 # worker Messenger et le scheduler (commande différente). Cf. cdc §4.8.
 # Version exacte épinglée : un tag flottant (`1-php8.x`) restait figé sur l'image en cache local
 # (`docker build` ne la retélécharge pas), si bien qu'une build pouvait garder un PHP vulnérable.
-# 1.13.3 embarque PHP 8.5.12 (correctifs PHP2Shell, CVE-2026-109618/109619).
-FROM dunglas/frankenphp:1.13.3-php8.5
+# 1.14.3 embarque PHP 8.5.14 (dont CVE-2026-128988, CVE-2026-151070) et le hub Mercure 1.1.10.
+FROM dunglas/frankenphp:1.14.3-php8.5
 
 # Sert en HTTP simple sur :80 en dev (TLS terminé en amont en prod).
 ENV SERVER_NAME=:80 \

@@ -237,7 +237,8 @@ final class SendNotificationHandler
         $path = match ($type->category()) {
             NotificationCategory::Exchanges => '/messages'.(isset($refs['exchangeId']) ? '/sujets/'.rawurlencode($refs['exchangeId']) : ''),
             NotificationCategory::Agenda => '/agenda',
-            NotificationCategory::Custody => '/garde',
+            // Une proposition de planning ouvre la page de sa période, pas le calendrier.
+            NotificationCategory::Custody => '/garde'.(isset($refs['holidayId']) && Uuid::isValid($refs['holidayId']) ? '/vacances/'.$refs['holidayId'] : ''),
             NotificationCategory::Expenses => '/depenses',
             default => '/',
         };

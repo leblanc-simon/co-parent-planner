@@ -41,7 +41,7 @@ docker run -d --name "$MERCURE_NAME" -p 13000:80 \
   -e MERCURE_TRUSTED_ISSUERS="http://127.0.0.1:$APP_PORT" \
   -e MERCURE_EXTRA_DIRECTIVES="cors_origins http://127.0.0.1:$APP_PORT
 cookie_name mercure_access_token" \
-  dunglas/mercure:v1.1.2 >/dev/null
+  dunglas/mercure:v1.1.10 >/dev/null
 
 echo "== Migrations (base dev) =="
 (cd "$BACKEND" && symfony console doctrine:database:create --if-not-exists >/dev/null 2>&1 || true)

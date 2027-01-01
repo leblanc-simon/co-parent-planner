@@ -50,6 +50,8 @@ docker compose down -v         # arrête + supprime les volumes (base, clés JWT
 
 ## B. Bare-metal (sans Docker)
 
+Développement : B.1, B.2 et B.4. **Production** (`co-parent-planner.fr`) : B.1 puis **B.3**.
+
 ### B.1 Prérequis et versions
 
 | Outil | Version | Notes |
@@ -57,7 +59,7 @@ docker compose down -v         # arrête + supprime les volumes (base, clés JWT
 | PHP | **8.5+** | extensions : `pdo_pgsql`, `pgsql`, `intl`, `sodium`, `openssl`, `mbstring`, `ctype`, `iconv`, `zip`, `redis`, `apcu`, `opcache` |
 | Composer | 2.x | |
 | PostgreSQL | **16** | l'extension `citext` est créée par la 1ʳᵉ migration |
-| Redis | 7 | recommandé (cache, rate-limit) ; optionnel en dev (repli filesystem) |
+| Redis | 7 | optionnel : la configuration livrée utilise le disque (cache, rate-limit) ; utile en multi-instances (§D) |
 | Symfony CLI | ≥ 5 | recommandé (`symfony server`, injection d'env) |
 | Binaire Mercure | **1.1.x** (protocole 1.0) | optionnel en dev (temps réel) ; un hub 0.x ne comprend ni `match=` ni les jetons RFC 9068 |
 | Node.js | optionnel | AssetMapper ne requiert pas Node |
@@ -67,7 +69,7 @@ docker compose down -v         # arrête + supprime les volumes (base, clés JWT
 
 Vérifier : `php -v && php -m | grep -E 'pdo_pgsql|sodium|intl|redis'`.
 
-### B.2 Backend — installation pas à pas
+### B.2 Backend — développement, pas à pas
 
 ```bash
 cd backend
@@ -78,11 +80,15 @@ composer install
 ```dotenv
 # Base locale
 DATABASE_URL="postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8"
-# Clé de chiffrement AES-256-GCM (32 octets, base64) — UNIQUE par environnement
-APP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+# Clé de chiffrement AES-256-GCM (32 octets, base64) — UNIQUE par environnement.
+# Coller le RÉSULTAT de `openssl rand -base64 32`.
+APP_ENCRYPTION_KEY="<résultat de la commande>"
 # Mailer local (MailHog/Mailpit) ; ou null://null pour ne rien envoyer
 MAILER_DSN="smtp://127.0.0.1:1025"
 ```
+> ⚠ Ne jamais écrire `"$(openssl …)"` dans `.env.local` : Symfony Dotenv exécute la commande à
+> **chaque chargement**. La clé changerait à chaque requête et les données chiffrées seraient perdues.
+>
 > L'application **refuse de démarrer** (fail-fast) si `APP_ENCRYPTION_KEY` ou les clés JWT manquent.
 > En `APP_ENV=prod`, elle refuse aussi de démarrer si `APP_SECRET`, `APP_ENCRYPTION_KEY`,
 > `JWT_PASSPHRASE` ou `MERCURE_JWT_SECRET` vaut une **valeur de développement versionnée** (`.env`,
@@ -147,7 +153,7 @@ MERCURE_TRUSTED_ISSUERS='https://localhost' \
 MERCURE_EXTRA_DIRECTIVES=$'cors_origins http://127.0.0.1:8000 http://localhost:8000\ncookie_name mercure_access_token' \
 ./mercure run --config Caddyfile
 ```
-> **Production** : `MERCURE_JWT_ISSUER` et `MERCURE_TRUSTED_ISSUERS` valent l'URL publique de l'app.
+> **Production** (fichiers prêts à l'emploi : §B.3) : `MERCURE_JWT_ISSUER` et `MERCURE_TRUSTED_ISSUERS` valent l'URL publique de l'app.
 > En HTTPS, `MERCURE_COOKIE_NAME=__Secure-mercure_access_token` (le défaut du hub, sans
 > `cookie_name`). Derrière un proxy qui termine TLS, le hub voit `http://…` et en déduit une audience
 > qui ne correspond plus à `MERCURE_PUBLIC_URL` : épingler
@@ -189,7 +195,179 @@ curl -s -X POST http://127.0.0.1:8000/api/auth/register \
   -d '{"email":"demo@example.com","password":"CorrectHorse42!"}'
 ```
 
-### B.3 Mobile (Flutter)
+### B.3 Production : `https://co-parent-planner.fr`
+
+Serveur Debian/Ubuntu avec systemd, nginx ≥ 1.25.1 et PHP 8.5-FPM. Toute la configuration est dans
+[`infra/bare-metal/`](bare-metal/) :
+
+| Fichier | Destination | Rôle |
+|---|---|---|
+| `backend/env.local.example` | `/home/co-parent-planner.fr/backend/.env.local` | configuration et secrets de l'application |
+| `php-fpm/coparentplanner.conf` | `/etc/php/8.5/fpm/pool.d/` | pool FPM dédié |
+| `nginx/co-parent-planner.fr.conf` | `/etc/nginx/sites-available/` | HTTPS, application et hub Mercure |
+| `mercure/Caddyfile` | `/etc/mercure/Caddyfile` | configuration du hub |
+| `mercure/mercure.env.example` | `/etc/mercure/mercure.env` | secret du hub |
+| `systemd/coparentplanner-mercure.service` | `/etc/systemd/system/` | hub Mercure |
+| `systemd/coparentplanner-worker.service` | `/etc/systemd/system/` | e-mails, push, jobs asynchrones |
+| `systemd/coparentplanner-scheduler.service` | `/etc/systemd/system/` | tâches planifiées |
+
+**Utilisateurs** : l'application (FPM, worker, scheduler) tourne sous `coparentplanner`, le hub sous
+`mercure`, qui n'a accès ni au code ni à `.env.local`.
+
+**Domaine du hub** : `https://co-parent-planner.fr/.well-known/mercure`, derrière le même nginx.
+Aucun sous-domaine n'est nécessaire, et le cookie d'abonnement reste limité à l'hôte de l'app.
+Le port 3000 n'écoute que sur `127.0.0.1`.
+
+**Crons** : aucune entrée crontab à créer. Les tâches récurrentes sont déclarées dans
+`backend/src/Schedule.php` et exécutées par `coparentplanner-scheduler` (**une seule instance**).
+
+#### 1. Paquets et utilisateurs
+
+Sauf mention contraire, les commandes se lancent en root.
+
+```bash
+apt install nginx postgresql-16 certbot git unzip \
+  php8.5-fpm php8.5-cli php8.5-pgsql php8.5-intl php8.5-mbstring php8.5-xml php8.5-zip php8.5-curl php8.5-apcu
+useradd --system --no-create-home --home-dir /home/co-parent-planner.fr --shell /bin/bash coparentplanner
+useradd --system --no-create-home --home-dir /var/lib/mercure --shell /usr/sbin/nologin mercure
+# nginx (groupe www-data) doit pouvoir traverser le dossier pour servir backend/public.
+install -d -o coparentplanner -g www-data -m 710 /home/co-parent-planner.fr
+```
+
+PHP 8.5 et PostgreSQL 16 peuvent demander les dépôts `packages.sury.org` et `apt.postgresql.org`.
+Redis n'est pas requis : la configuration livrée met le cache et les limites de débit sur disque.
+
+#### 2. Base de données
+
+```bash
+openssl rand -hex 24                              # mot de passe, à reporter dans DATABASE_URL
+sudo -u postgres createuser --pwprompt coparentplanner
+sudo -u postgres createdb --owner=coparentplanner coparentplanner
+```
+
+#### 3. Application
+
+Déposer le dépôt dans `/home/co-parent-planner.fr` (le backend se trouve alors dans `backend/`) :
+
+```bash
+sudo -u coparentplanner git clone <URL_DU_DÉPÔT> /home/co-parent-planner.fr
+cd /home/co-parent-planner.fr/backend
+install -o coparentplanner -g coparentplanner -m 600 ../infra/bare-metal/backend/env.local.example .env.local
+```
+
+Remplacer dans `.env.local` chaque `A_REMPLACER` et le `MAILER_DSN` (les commandes de génération y
+sont en commentaire). **Sauvegarder `APP_ENCRYPTION_KEY` hors du serveur** : sans elle, les champs
+chiffrés sont irrécupérables, même avec une sauvegarde de la base. Puis, **sous `coparentplanner`** :
+
+```bash
+sudo -iu coparentplanner
+cd /home/co-parent-planner.fr/backend
+composer install --no-dev --optimize-autoloader
+php8.5 bin/console lexik:jwt:generate-keypair
+php8.5 bin/console doctrine:migrations:migrate -n
+php8.5 bin/console asset-map:compile
+exit
+```
+
+#### 4. Hub Mercure
+
+```bash
+mkdir /tmp/mercure && cd /tmp/mercure
+curl -fLO https://github.com/dunglas/mercure/releases/download/v1.1.10/mercure_Linux_x86_64.tar.gz
+curl -fLO https://github.com/dunglas/mercure/releases/download/v1.1.10/checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+tar xzf mercure_Linux_x86_64.tar.gz mercure
+install -m 755 mercure /usr/local/bin/mercure
+
+cd /home/co-parent-planner.fr/infra/bare-metal
+install -d -m 755 /etc/mercure
+install -m 644 mercure/Caddyfile /etc/mercure/Caddyfile
+install -m 600 mercure/mercure.env.example /etc/mercure/mercure.env
+```
+
+Reporter dans `/etc/mercure/mercure.env` le `MERCURE_JWT_SECRET` de `.env.local`. Ces réglages
+doivent rester identiques des deux côtés :
+
+| `.env.local` | `/etc/mercure/` |
+|---|---|
+| `MERCURE_JWT_SECRET` | `MERCURE_JWT_SECRET` (`mercure.env`) |
+| `MERCURE_JWT_ISSUER` | `issuer` (`Caddyfile`) |
+| `MERCURE_PUBLIC_URL` | `resource_identifier` (`Caddyfile`) |
+| `MERCURE_COOKIE_NAME` | `cookie_name` (`Caddyfile`) |
+
+> Le hub garde `transport local`, **sans historique**. Les notes publiées contiennent leur texte en
+> clair : le transport `bolt` les écrirait sur disque, alors qu'elles sont chiffrées en base. En
+> contrepartie, une mise à jour émise pendant une coupure n'apparaît qu'au rechargement de l'écran.
+
+#### 5. PHP-FPM, certificat et nginx
+
+Le DNS de `co-parent-planner.fr` doit déjà pointer vers le serveur. Le certificat s'obtient pendant
+que le site par défaut de nginx sert encore `/var/www/html` ; le vhost garde ce chemin pour les
+renouvellements (`certbot.timer`).
+
+```bash
+cd /home/co-parent-planner.fr/infra/bare-metal
+install -m 644 php-fpm/coparentplanner.conf /etc/php/8.5/fpm/pool.d/
+php-fpm8.5 -t && systemctl restart php8.5-fpm
+
+certbot certonly --webroot -w /var/www/html -d co-parent-planner.fr \
+  --deploy-hook "systemctl reload nginx"
+install -m 644 nginx/co-parent-planner.fr.conf /etc/nginx/sites-available/
+ln -s /etc/nginx/sites-available/co-parent-planner.fr.conf /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
+```
+
+Pare-feu : n'ouvrir au public que 80 et 443 (plus SSH).
+
+> L'application envoie HSTS avec `includeSubDomains` : tout sous-domaine de `co-parent-planner.fr`
+> ouvert dans un navigateur devra lui aussi être en HTTPS.
+
+#### 6. Services
+
+```bash
+install -m 644 systemd/*.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now coparentplanner-mercure coparentplanner-worker coparentplanner-scheduler
+```
+
+#### 7. Vérification
+
+```bash
+systemctl status 'coparentplanner-*'
+curl -fsS https://co-parent-planner.fr/api/docs.json | head -c 200
+# 401 attendu : le hub répond et refuse un abonné sans jeton.
+curl -s -o /dev/null -w '%{http_code}\n' 'https://co-parent-planner.fr/.well-known/mercure?match=test'
+```
+
+Créer ensuite un compte : l'e-mail de vérification prouve que le worker et le SMTP fonctionnent.
+
+| Journal | Commande |
+|---|---|
+| Application (web) | `tail -f /var/log/php8.5-fpm.log` |
+| Worker, scheduler, hub | `journalctl -u coparentplanner-worker -f` (ou `-scheduler`, `-mercure`) |
+| nginx | `/var/log/nginx/co-parent-planner.fr.*.log` |
+| Messages en échec | `php8.5 bin/console messenger:failed:show` |
+
+#### 8. Mettre à jour
+
+Sauvegarder la base, puis :
+
+```bash
+systemctl stop coparentplanner-worker coparentplanner-scheduler
+sudo -iu coparentplanner
+cd /home/co-parent-planner.fr && git pull --ff-only && cd backend
+composer install --no-dev --optimize-autoloader
+php8.5 bin/console doctrine:migrations:migrate -n
+php8.5 bin/console app:custody:regenerate
+php8.5 bin/console asset-map:compile
+exit
+systemctl reload php8.5-fpm       # obligatoire : OPcache ne relit pas le code sur disque
+systemctl start coparentplanner-worker coparentplanner-scheduler
+```
+
+Si `infra/bare-metal/` a changé, recopier les fichiers concernés et redémarrer leur service.
+
+### B.4 Mobile (Flutter)
 
 Prérequis : **Flutter 3.50.x / Dart 3.14.x** (`flutter doctor` au vert pour Android ; iOS nécessite
 un macOS + Xcode). **Aucune JVM n'est requise pour la génération du client** (elle est pure Dart).
@@ -261,13 +439,17 @@ php bin/console api:openapi:export --output=../contracts/openapi.json   # contra
 | `DATABASE_URL` | connexion PostgreSQL | `…@127.0.0.1:5432/app` |
 | `JWT_PASSPHRASE` | passphrase de la clé privée JWT | dev-only (`.env`) — **prod : valeur propre, la valeur versionnée est refusée** |
 | `MERCURE_JWT_SECRET` | secret de signature des JWT Mercure | dev-only — **prod : valeur propre, la valeur versionnée est refusée** |
-| `MERCURE_JWT_ISSUER` | claim `iss` des jetons Mercure ; doit figurer dans `MERCURE_TRUSTED_ISSUERS` du hub | `https://localhost` (défaut du hub) — **prod : URL publique de l'app** |
+| `MERCURE_JWT_ISSUER` | claim `iss` des jetons Mercure ; doit figurer dans `MERCURE_TRUSTED_ISSUERS` du hub | `https://localhost` (défaut du hub) — **prod : `https://co-parent-planner.fr`** |
 | `MERCURE_COOKIE_NAME` | nom du cookie d'abonnement web ; doit égaler `cookie_name` du hub | `mercure_access_token` — **prod HTTPS : `__Secure-mercure_access_token`** |
-| `MERCURE_COOKIE_DOMAIN` | domaine du cookie d'abonnement temps réel du web ; à renseigner (domaine parent, ex. `.example.org`) **seulement** si le hub est sur un autre sous-domaine que l'app | vide (hôte de l'app) |
+| `MERCURE_COOKIE_DOMAIN` | domaine du cookie d'abonnement temps réel du web ; à renseigner (domaine parent, ex. `.example.org`) **seulement** si le hub est sur un autre sous-domaine que l'app | vide (hôte de l'app) — **prod : vide**, le hub partage l'hôte de l'app |
+| `APP_WEB_BASE_URL` / `DEFAULT_URI` | URL publique de l'app (liens des e-mails, URL générées hors requête) | `http://localhost:8000` / `http://localhost` — **prod : `https://co-parent-planner.fr`** |
+| `CORS_ALLOW_ORIGIN` | origines autorisées (expression régulière) | localhost — **prod : `^https://co-parent-planner\.fr$`** |
+| `MERCURE_URL` / `MERCURE_PUBLIC_URL` | hub vu du serveur / des clients | `http://localhost:3000/.well-known/mercure` — **prod : `http://127.0.0.1:3000/…` / `https://co-parent-planner.fr/…`** |
+| `MAILER_FROM` | expéditeur des e-mails | `no-reply@coparentplanner.test` — **prod : `no-reply@co-parent-planner.fr`** |
 | `MAILER_DSN` | transport e-mail | `smtp://127.0.0.1:1025` |
 | `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` / `ONE_TIME_TOKEN_TTL` | durées de vie (s) ; `ACCESS_TOKEN_TTL` = tolérance d'inactivité du web (session glissante : chaque navigation ré-émet le JWT) | 3600 / 2592000 / 3600 |
 | `COOKIE_SECURE` | force le flag Secure des cookies d'auth | `false` (dev) — **`true` en prod** |
-| `TRUSTED_PROXIES` | proxies de confiance (CIDR) | vide — **à définir derrière un LB** |
+| `TRUSTED_PROXIES` | proxies de confiance (CIDR) | vide — **prod §B.3 : vide** (nginx parle directement à FPM) ; à définir derrière un LB |
 | `RGPD_EXPORT_DIR` | répertoire des archives d'export RGPD (hors web-root) | `%kernel.project_dir%/var/exports` — **prod : stockage objet UE** |
 | `RGPD_EXPORT_LINK_TTL` | TTL (s) du lien signé de téléchargement d'export | `3600` |
 | `RGPD_ADMIN_STEP_UP_TTL` | TTL (s) du grant step-up admin technique (auth renforcée) | `900` |
@@ -444,7 +626,7 @@ keyPassword=…
 
 ```bash
 cd mobile
-flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example.tld
+flutter build appbundle --release --dart-define=API_BASE_URL=https://co-parent-planner.fr
 ```
 
 L'URL d'API **doit** être passée en `--dart-define` : la valeur par défaut
@@ -529,7 +711,10 @@ déposer **hors du dépôt et hors web-root**, lisible du seul utilisateur PHP, 
 ```bash
 # .env.local (bare-metal) ou variable d'environnement du conteneur (Docker) :
 FCM_CREDENTIALS_FILE=/etc/coparentplanner/fcm-service-account.json
+install -d -o root -g coparentplanner -m 750 /etc/coparentplanner
+chown coparentplanner: /etc/coparentplanner/fcm-service-account.json
 chmod 600 /etc/coparentplanner/fcm-service-account.json
+systemctl reload php8.5-fpm && systemctl restart coparentplanner-worker coparentplanner-scheduler
 ```
 
 En Docker, monter le fichier en lecture seule (secret compose ou volume `:ro`) et pointer

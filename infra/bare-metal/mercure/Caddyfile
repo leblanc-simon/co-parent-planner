@@ -1,0 +1,42 @@
+# Hub Mercure 1.x de CoParentPlanner.
+# Destination : /etc/mercure/Caddyfile (infra/INSTALL.md §B.3)
+#
+# Écoute en HTTP sur la boucle locale ; nginx termine TLS et expose le hub sur
+# https://co-parent-planner.fr/.well-known/mercure.
+{
+	# nginx gère le HTTPS.
+	auto_https off
+	# Pas d'API d'administration : après une modification, `systemctl restart`.
+	admin off
+	persist_config off
+}
+
+http://:3000 {
+	bind 127.0.0.1
+
+	mercure {
+		# Égal à MERCURE_JWT_ISSUER de l'application.
+		issuer https://co-parent-planner.fr {
+			publisher {
+				jwt {env.MERCURE_JWT_SECRET} HS256
+			}
+			subscriber {
+				jwt {env.MERCURE_JWT_SECRET} HS256
+			}
+		}
+
+		# Égal à MERCURE_PUBLIC_URL : audience exigée des jetons. Derrière nginx, le hub la
+		# déduirait à tort en http://.
+		resource_identifier https://co-parent-planner.fr/.well-known/mercure
+
+		# Égal à MERCURE_COOKIE_NAME.
+		cookie_name __Secure-mercure_access_token
+		cors_origins https://co-parent-planner.fr
+
+		# Aucun historique sur disque : les notes publiées y seraient en clair, alors qu'elles
+		# sont chiffrées en base. Ne pas passer à `bolt`.
+		transport local
+	}
+
+	respond "Not Found" 404
+}

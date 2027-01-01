@@ -504,6 +504,14 @@ web-e2e/scripts/e2e-local.sh --project=desktop  # seulement le parcours desktop
 
 ## 6. Journal (du plus récent au plus ancien)
 
+### 2027-01-01 — Installation de production sans Docker (`co-parent-planner.fr`)
+
+`infra/bare-metal/` : pool PHP-FPM, vhost nginx, hub Mercure 1.1.10, unités systemd (hub, worker,
+scheduler) et modèle de `.env.local` ; procédure dans `INSTALL.md §B.3`. Le hub est servi sous le
+domaine de l'app, tourne sous l'utilisateur `mercure` et ne garde **aucun historique** (le HTML des
+notes y passe en clair). Corrigé dans la doc : `APP_ENCRYPTION_KEY="$(openssl …)"` était réexécuté par
+Dotenv à chaque chargement, donc avec une clé différente à chaque fois.
+
 ### 2026-12-12 — Revue de sécurité : constats bas corrigés
 
 Suite de la revue du jour, constats de sévérité basse :

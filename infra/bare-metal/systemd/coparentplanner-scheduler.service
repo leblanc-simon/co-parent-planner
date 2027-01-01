@@ -1,0 +1,35 @@
+# Destination : /etc/systemd/system/coparentplanner-scheduler.service
+[Unit]
+Description=CoParentPlanner - tâches planifiées (remplace cron)
+After=network-online.target postgresql.service
+Wants=network-online.target
+# Ne jamais abandonner les redémarrages (base momentanément arrêtée, par exemple).
+StartLimitIntervalSec=0
+
+[Service]
+User=coparentplanner
+Group=coparentplanner
+WorkingDirectory=/home/co-parent-planner.fr/backend
+# Exécute src/Schedule.php. Une seule instance : deux doubleraient les tâches.
+ExecStart=/usr/bin/php8.5 bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=192M
+# Le processus s'arrête de lui-même toutes les heures ; systemd le relance.
+Restart=always
+RestartSec=5
+# SIGTERM : le message en cours se termine avant l'arrêt.
+TimeoutStopSec=60
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/co-parent-planner.fr/backend/var
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

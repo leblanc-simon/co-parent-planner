@@ -1,0 +1,37 @@
+# Destination : /etc/systemd/system/coparentplanner-mercure.service
+[Unit]
+Description=CoParentPlanner - hub Mercure (temps réel)
+Documentation=https://mercure.rocks/docs/hub/config
+After=network.target
+
+[Service]
+# Utilisateur dédié : le hub n'a accès ni au code ni aux secrets de l'application.
+User=mercure
+Group=mercure
+EnvironmentFile=/etc/mercure/mercure.env
+Environment=XDG_DATA_HOME=/var/lib/mercure XDG_CONFIG_HOME=/var/lib/mercure
+StateDirectory=mercure
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/mercure
+ExecStart=/usr/local/bin/mercure run --config /etc/mercure/Caddyfile --adapter caddyfile
+Restart=always
+RestartSec=2
+# Les abonnements sont des connexions longues : ne pas attendre leur fin.
+TimeoutStopSec=10
+LimitNOFILE=65536
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
